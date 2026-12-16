@@ -54,6 +54,7 @@ export function createOpenAiCompatibleClient(
     throw new Error("LLM_MODEL wajib diatur untuk adapter openai-compatible.");
   }
 
+  const configuredModel = environment.model;
   const fetchImplementation = options.fetchImplementation ?? fetch;
 
   return {
@@ -71,7 +72,7 @@ export function createOpenAiCompatibleClient(
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            model: environment.model,
+            model: configuredModel,
             messages: [
               { role: "system", content: request.system },
               { role: "user", content: request.user },
@@ -93,7 +94,7 @@ export function createOpenAiCompatibleClient(
         if (!response.ok) {
           console.info("ai.llm", {
             provider: "openai-compatible",
-            model: environment.model,
+            model: configuredModel,
             durationMs: Date.now() - startedAt,
             status,
           });
@@ -108,14 +109,14 @@ export function createOpenAiCompatibleClient(
         if (result.text.trim().length === 0) {
           console.info("ai.llm", {
             provider: "openai-compatible",
-            model: result.model ?? environment.model,
+            model: result.model ?? configuredModel,
             durationMs: Date.now() - startedAt,
             status: "empty_response",
           });
           throw new AiError("AI_EMPTY_RESPONSE", "Provider returned an empty completion.");
         }
 
-        const model = result.model ?? environment.model;
+        const model = result.model ?? configuredModel;
         console.info("ai.llm", {
           provider: "openai-compatible",
           model,
@@ -129,7 +130,7 @@ export function createOpenAiCompatibleClient(
         status = isAbortError(error) || controller.signal.aborted ? "timeout" : status;
         console.info("ai.llm", {
           provider: "openai-compatible",
-          model: environment.model,
+          model: configuredModel,
           durationMs: Date.now() - startedAt,
           status,
         });
