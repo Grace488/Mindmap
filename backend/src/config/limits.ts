@@ -21,22 +21,31 @@ const booleanFromEnv = (defaultValue: boolean) =>
     return value;
   }, z.boolean().default(defaultValue));
 
+const originUrlSchema = z
+  .string()
+  .min(1)
+  .refine((val) => {
+    try {
+      const url = new URL(val);
+      return url.protocol === 'http:' || url.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }, 'Origin harus berupa URL http/https yang valid');
+
 const originsFromEnv = (defaultOrigins: string[]) =>
-  z.preprocess(
-    (value) => {
-      if (Array.isArray(value)) return value;
-      if (typeof value === 'string') {
-        const trimmed = value.trim();
-        if (trimmed === '') return undefined;
-        return trimmed
-          .split(',')
-          .map((origin) => origin.trim())
-          .filter((origin) => origin.length > 0);
-      }
-      return value;
-    },
-    z.array(z.string().min(1)).default(defaultOrigins),
-  );
+  z.preprocess((value) => {
+    if (Array.isArray(value)) return value;
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (trimmed === '') return undefined;
+      return trimmed
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter((origin) => origin.length > 0);
+    }
+    return value;
+  }, z.array(originUrlSchema).default(defaultOrigins));
 
 const LimitsSchema = z.object({
   // Batas input & graph (BR-01, BR-09, NFR-17)
@@ -47,7 +56,7 @@ const LimitsSchema = z.object({
   maxNodesPerGeneration: positiveIntFromEnv(50),
   maxTreeDepth: positiveIntFromEnv(4),
   expandMinChildren: positiveIntFromEnv(3),
-  expandMaxChildren: positiveIntFromEnv(7),
+  expandMaxChildren: positiveIntFromEnv(6),
 
   // Batas layanan LLM
   llmTimeoutMs: positiveIntFromEnv(30000),

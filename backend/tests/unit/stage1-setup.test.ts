@@ -15,6 +15,8 @@ describe('Stage 1 Setup — limits, errors, response, health', () => {
       expect(parsed.maxNodeDescLength).toBe(500);
       expect(parsed.maxNodesPerGeneration).toBe(50);
       expect(parsed.maxTreeDepth).toBe(4);
+      expect(parsed.expandMinChildren).toBe(3);
+      expect(parsed.expandMaxChildren).toBe(6);
       expect(parsed.llmTimeoutMs).toBe(30000);
       expect(parsed.llmMaxRepairAttempts).toBe(1);
       expect(parsed.llmFallbackEnabled).toBe(false);
@@ -40,6 +42,7 @@ describe('Stage 1 Setup — limits, errors, response, health', () => {
     it('menolak nilai ENV yang tidak valid', () => {
       expect(() => parseLimits({ MAX_TEXT_LENGTH: 'bukan-angka' })).toThrow();
       expect(() => parseLimits({ EXPAND_MIN_CHILDREN: '8', EXPAND_MAX_CHILDREN: '3' })).toThrow();
+      expect(() => parseLimits({ ALLOWED_ORIGINS: 'bukan-url-valid' })).toThrow();
     });
   });
 
@@ -69,11 +72,15 @@ describe('Stage 1 Setup — limits, errors, response, health', () => {
       }
     });
 
-    it('menyembunyikan detail error internal yang tidak dikenal', () => {
+    it('menyembunyikan detail error internal termasuk SyntaxError non-request', () => {
       const appErr = toAppError(new Error('secret database password'));
       expect(appErr.code).toBe('INTERNAL_ERROR');
       expect(appErr.statusCode).toBe(500);
       expect(appErr.message).not.toContain('secret');
+
+      const syntaxErr = toAppError(new SyntaxError('Unexpected token in internal parser'));
+      expect(syntaxErr.code).toBe('INTERNAL_ERROR');
+      expect(syntaxErr.statusCode).toBe(500);
     });
   });
 

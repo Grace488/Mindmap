@@ -31,17 +31,20 @@ export const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
 };
 
 export const DEFAULT_ERROR_MESSAGES: Record<ErrorCode, string> = {
-  VALIDATION_ERROR: 'Data permintaan tidak valid.',
-  UNAUTHORIZED: 'Autentikasi diperlukan. Silakan masuk terlebih dahulu.',
-  FORBIDDEN: 'Anda tidak memiliki izin untuk mengakses sumber daya ini.',
-  NOT_FOUND: 'Data yang diminta tidak ditemukan.',
-  INPUT_TOO_LONG: 'Ukuran atau panjang input melebihi batas yang diizinkan.',
-  RATE_LIMITED: 'Terlalu banyak permintaan. Silakan coba lagi beberapa saat lagi.',
+  VALIDATION_ERROR: 'Data permintaan tidak valid. Periksa kembali isian Anda lalu coba lagi.',
+  UNAUTHORIZED:
+    'Sesi tidak ditemukan atau telah berakhir. Silakan masuk kembali untuk melanjutkan.',
+  FORBIDDEN: 'Anda tidak memiliki izin untuk mengakses atau mengubah proyek ini.',
+  NOT_FOUND: 'Data atau proyek yang diminta tidak ditemukan.',
+  INPUT_TOO_LONG:
+    'Panjang input melebihi batas maksimal yang diizinkan. Ringkas teks Anda lalu coba lagi.',
+  RATE_LIMITED: 'Batas pemakaian sementara tercapai. Silakan tunggu beberapa saat lalu coba lagi.',
   LLM_TIMEOUT: 'Layanan AI melebihi batas waktu pemrosesan. Silakan coba lagi.',
-  LLM_UNAVAILABLE: 'Layanan AI sedang tidak tersedia. Silakan coba lagi nanti.',
-  LLM_INVALID_OUTPUT: 'Layanan AI menghasilkan format yang tidak valid. Silakan coba lagi.',
-  DB_ERROR: 'Terjadi kesalahan pada penyimpanan data. Silakan coba lagi.',
-  INTERNAL_ERROR: 'Terjadi kesalahan internal pada server.',
+  LLM_UNAVAILABLE: 'Layanan AI sedang tidak tersedia. Silakan coba lagi beberapa saat lagi.',
+  LLM_INVALID_OUTPUT:
+    'Layanan AI menghasilkan format mind map yang tidak valid. Silakan coba lagi.',
+  DB_ERROR: 'Gagal menyimpan atau mengambil data dari database. Silakan coba lagi.',
+  INTERNAL_ERROR: 'Terjadi kesalahan internal pada server. Silakan coba lagi nanti.',
 };
 
 export interface AppErrorOptions {
@@ -83,14 +86,13 @@ export function toAppError(err: unknown): AppError {
       message: issue.message,
       code: issue.code,
     }));
-    return new AppError('VALIDATION_ERROR', 'Validasi input gagal.', {
-      details: { issues },
-      cause: err,
-    });
-  }
+    const firstMessage = err.issues[0]?.message;
+    const message = firstMessage
+      ? `Validasi input gagal: ${firstMessage}`
+      : 'Validasi input gagal. Periksa kembali data yang dikirim.';
 
-  if (err instanceof SyntaxError) {
-    return new AppError('VALIDATION_ERROR', 'Format JSON pada body permintaan tidak valid.', {
+    return new AppError('VALIDATION_ERROR', message, {
+      details: { issues },
       cause: err,
     });
   }

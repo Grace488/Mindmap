@@ -1,0 +1,53 @@
+{
+  "root": {
+    "id": "demo-root",
+    "label": "MindMap AI (Mode Cadangan Demo)",
+    "description": "Contoh mind map cadangan saat layanan AI utama sedang tidak tersedia.",
+    "children": [
+      {
+        "id": "demo-1",
+        "label": "Tujuan Utama",
+        "description": "Mengubah catatan teks menjadi struktur visual yang mudah dipahami.",
+        "children": [
+          {
+            "id": "demo-1-1",
+            "label": "Ringkas Gagasan",
+            "description": "Menangkap inti pembicaraan secara cepat.",
+            "children": []
+          },
+          {
+            "id": "demo-1-2",
+            "label": "Visualisasi Hierarki",
+            "description": "Menampilkan hubungan antar topik dalam cabang.",
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "demo-2",
+        "label": "Alur Kerja",
+        "description": "Proses dari input teks hingga penyimpanan proyek.",
+        "children": [
+          {
+            "id": "demo-2-1",
+            "label": "Input & Validasi",
+            "description": "Memastikan judul dan teks sesuai batas aman.",
+            "children": []
+          },
+          {
+            "id": "demo-2-2",
+            "label": "Edit & Simpan",
+            "description": "Menyesuaikan node lalu menyimpannya secara atomik.",
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "demo-3",
+        "label": "Langkah Berikutnya",
+        "description": "Anda dapat mengedit node ini atau mencoba generate ulang nanti.",
+        "children": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,114 @@
+@baseUrl = http://localhost:3001
+@token = GANTI_DENGAN_SUPABASE_ACCESS_TOKEN
+@projectId = GANTI_DENGAN_UUID_PROYEK
+
+### 1. Health Check
+GET {{baseUrl}}/api/health
+
+### 2. Generate Mind Map (tidak menyimpan ke DB)
+POST {{baseUrl}}/api/generate
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "title": "Arsitektur MindMap AI",
+  "text": "MindMap AI menerima catatan teks, membersihkannya, memanggil LLM untuk membuat struktur pohon maksimal 4 tingkat dan 50 node, lalu menghitung posisi awal sebelum dikirim ke frontend React Flow.",
+  "mapType": "summary"
+}
+
+### 3. Expand Node (pratinjau 3-6 anak baru, tidak mengubah DB)
+POST {{baseUrl}}/api/expand
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "node": {
+    "label": "Keamanan Backend",
+    "description": "Proteksi data pengguna dan API key"
+  },
+  "parentContext": ["Arsitektur MindMap AI"],
+  "instruction": "Tambahkan aspek autentikasi dan rate limiting",
+  "existingChildLabels": ["Validasi Input"],
+  "currentDepth": 2
+}
+
+### 4. List Proyek Pengguna
+GET {{baseUrl}}/api/projects
+Authorization: Bearer {{token}}
+
+### 5. Buat Proyek Baru + Graph Awal
+POST {{baseUrl}}/api/projects
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "title": "Arsitektur MindMap AI",
+  "description": "Proyek hasil generate",
+  "mapType": "summary",
+  "nodes": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "parentId": null,
+      "label": "Arsitektur MindMap AI",
+      "description": "Topik utama",
+      "nodeType": "root",
+      "position": { "x": 0, "y": 0 },
+      "orderIndex": 0
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "parentId": "11111111-1111-4111-8111-111111111111",
+      "label": "Keamanan",
+      "description": "RLS dan validasi",
+      "nodeType": "leaf",
+      "position": { "x": 280, "y": 0 },
+      "orderIndex": 0
+    }
+  ],
+  "edges": [
+    {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "source": "11111111-1111-4111-8111-111111111111",
+      "target": "22222222-2222-4222-8222-222222222222",
+      "relationLabel": ""
+    }
+  ]
+}
+
+### 6. Buka Detail Proyek
+GET {{baseUrl}}/api/projects/{{projectId}}
+Authorization: Bearer {{token}}
+
+### 7. Simpan Perubahan Editor (Atomic PUT)
+PUT {{baseUrl}}/api/projects/{{projectId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "title": "Arsitektur MindMap AI v2",
+  "nodes": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "parentId": null,
+      "label": "Arsitektur MindMap AI v2",
+      "description": "Topik utama",
+      "nodeType": "root",
+      "position": { "x": 0, "y": 0 },
+      "orderIndex": 0
+    }
+  ],
+  "edges": []
+}
+
+### 8. Rename Proyek
+PATCH {{baseUrl}}/api/projects/{{projectId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "title": "Arsitektur Final"
+}
+
+### 9. Hapus Proyek
+DELETE {{baseUrl}}/api/projects/{{projectId}}
+Authorization: Bearer {{token}}
