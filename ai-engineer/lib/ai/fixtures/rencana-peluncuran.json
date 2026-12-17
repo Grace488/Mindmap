@@ -1,0 +1,59 @@
+{
+  "root": {
+    "id": "root",
+    "label": "Rencana Peluncuran Produk",
+    "description": "Urutan kerja untuk menyiapkan, menguji, dan meninjau peluncuran produk.",
+    "children": [
+      {
+        "id": "n1",
+        "label": "Persiapan",
+        "description": "Tetapkan tujuan, ruang lingkup, dan kebutuhan awal.",
+        "children": [
+          { "id": "n2", "label": "Tujuan peluncuran", "description": "Sepakati hasil yang ingin dicapai bersama tim.", "children": [] },
+          { "id": "n3", "label": "Target pengguna", "description": "Rangkum kelompok pengguna yang akan dilayani.", "children": [] },
+          { "id": "n4", "label": "Rencana kerja", "description": "Susun jadwal dan penanggung jawab tiap pekerjaan.", "children": [] }
+        ]
+      },
+      {
+        "id": "n5",
+        "label": "Pengembangan",
+        "description": "Bangun produk dan siapkan materi pendukung.",
+        "children": [
+          { "id": "n6", "label": "Fitur utama", "description": "Prioritaskan fungsi yang dibutuhkan untuk versi awal.", "children": [] },
+          { "id": "n7", "label": "Materi produk", "description": "Siapkan panduan ringkas dan informasi produk.", "children": [] },
+          { "id": "n8", "label": "Kesiapan tim", "description": "Pastikan anggota tim memahami peran masing-masing.", "children": [] }
+        ]
+      },
+      {
+        "id": "n9",
+        "label": "Uji Coba",
+        "description": "Periksa pengalaman produk sebelum dibuka lebih luas.",
+        "children": [
+          { "id": "n10", "label": "Skenario uji", "description": "Pilih alur penting yang perlu dicoba.", "children": [] },
+          { "id": "n11", "label": "Masukan pengguna", "description": "Kumpulkan tanggapan dengan pertanyaan yang jelas.", "children": [] },
+          { "id": "n12", "label": "Perbaikan prioritas", "description": "Tentukan masalah yang perlu ditangani sebelum rilis.", "children": [] }
+        ]
+      },
+      {
+        "id": "n13",
+        "label": "Peluncuran",
+        "description": "Koordinasikan publikasi dan dukungan pada hari peluncuran.",
+        "children": [
+          { "id": "n14", "label": "Jadwal publikasi", "description": "Selaraskan waktu pengumuman dengan kesiapan produk.", "children": [] },
+          { "id": "n15", "label": "Kanal komunikasi", "description": "Pilih saluran yang digunakan untuk menyampaikan kabar.", "children": [] },
+          { "id": "n16", "label": "Dukungan pengguna", "description": "Siapkan cara menerima pertanyaan dan laporan kendala.", "children": [] }
+        ]
+      },
+      {
+        "id": "n17",
+        "label": "Evaluasi",
+        "description": "Tinjau hasil dan tentukan tindak lanjut setelah peluncuran.",
+        "children": [
+          { "id": "n18", "label": "Kumpulkan data", "description": "Gunakan indikator yang telah disepakati sebelumnya.", "children": [] },
+          { "id": "n19", "label": "Tinjau masukan", "description": "Kelompokkan pengalaman dan kendala yang dilaporkan.", "children": [] },
+          { "id": "n20", "label": "Langkah berikutnya", "description": "Susun perbaikan berdasarkan hasil evaluasi.", "children": [] }
+        ]
+      }
+    ]
+  }
+}

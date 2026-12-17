@@ -45,6 +45,13 @@ describe("getEnv", () => {
     expect(() => getEnv()).toThrow("LLM_API_KEY wajib diatur saat MOCK_AI=false.");
   });
 
+  it("mengizinkan API key kosong jika klien disediakan oleh pemanggil", () => {
+    process.env.MOCK_AI = "false";
+    process.env.LLM_API_KEY = "";
+
+    expect(getEnv({ requireApiKey: false }).apiKey).toBe("");
+  });
+
   it("memvalidasi timeout dan mengonversi variabel environment", () => {
     process.env.MOCK_AI = "false";
     process.env.LLM_API_KEY = "  test-secret  ";

@@ -1,0 +1,11 @@
+{
+  "fixture": "strategi-belajar",
+  "nodeLabel": "Manajemen Waktu",
+  "variant": "regenerate",
+  "suggestions": [
+    { "id": "s1", "label": "Ritual memulai", "description": "Gunakan langkah awal yang konsisten untuk masuk ke sesi belajar.", "children": [] },
+    { "id": "s2", "label": "Pengingat jeda", "description": "Pasang pengingat agar waktu istirahat tidak terlewat.", "children": [] },
+    { "id": "s3", "label": "Ruang penyangga", "description": "Sisakan waktu untuk tugas yang mungkin berlangsung lebih lama.", "children": [] },
+    { "id": "s4", "label": "Catatan waktu", "description": "Amati penggunaan waktu untuk membantu rencana berikutnya.", "children": [] }
+  ]
+}

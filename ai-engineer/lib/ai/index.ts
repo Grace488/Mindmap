@@ -27,3 +27,10 @@ export type {
   NodePosition,
 } from "./tree/layout";
 export type { FlatNodeInput } from "./tree/fromFlat";
+
+export { generateMindMap } from "./generate";
+export type { GenerateDependencies } from "./generate";
+export { getMockGenerate, getMockExpand } from "./mock/index";
+export { createMockClient } from "./mock/mockClient";
+export type { MockClientBehavior, MockClientOptions } from "./mock/mockClient";
+export { sampleTrees, sampleTexts, sampleExpansions } from "./fixtures";

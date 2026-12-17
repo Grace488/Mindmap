@@ -1,0 +1,59 @@
+{
+  "root": {
+    "id": "root",
+    "label": "Ide Kedai Kopi Kecil",
+    "description": "Ruang untuk mengeksplorasi konsep kedai kopi skala kecil secara bertahap.",
+    "children": [
+      {
+        "id": "n1",
+        "label": "Produk",
+        "description": "Rancang pilihan minuman dan pendamping yang praktis.",
+        "children": [
+          { "id": "n2", "label": "Kopi utama", "description": "Tawarkan beberapa pilihan kopi yang mudah disiapkan.", "children": [] },
+          { "id": "n3", "label": "Minuman nonkopi", "description": "Sediakan alternatif sederhana bagi pelanggan yang tidak minum kopi.", "children": [] },
+          { "id": "n4", "label": "Camilan ringan", "description": "Pilih pendamping yang sesuai dengan konsep kedai.", "children": [] }
+        ]
+      },
+      {
+        "id": "n5",
+        "label": "Pelanggan",
+        "description": "Pahami kebutuhan orang yang mungkin datang.",
+        "children": [
+          { "id": "n6", "label": "Pekerja sekitar", "description": "Pertimbangkan layanan yang praktis untuk waktu istirahat.", "children": [] },
+          { "id": "n7", "label": "Mahasiswa", "description": "Sediakan suasana yang mendukung percakapan atau belajar.", "children": [] },
+          { "id": "n8", "label": "Warga lingkungan", "description": "Bangun pengalaman yang ramah bagi pengunjung sekitar.", "children": [] }
+        ]
+      },
+      {
+        "id": "n9",
+        "label": "Pemasaran",
+        "description": "Kenalkan kedai dengan cara yang sesuai skala usaha.",
+        "children": [
+          { "id": "n10", "label": "Media sosial", "description": "Bagikan menu, suasana, dan kabar kedai secara rutin.", "children": [] },
+          { "id": "n11", "label": "Program loyalitas", "description": "Coba apresiasi sederhana untuk pelanggan yang kembali.", "children": [] },
+          { "id": "n12", "label": "Kolaborasi lokal", "description": "Jajaki kerja sama dengan komunitas atau usaha sekitar.", "children": [] }
+        ]
+      },
+      {
+        "id": "n13",
+        "label": "Operasional",
+        "description": "Rencanakan alur kerja harian dan kebutuhan dasar.",
+        "children": [
+          { "id": "n14", "label": "Lokasi dan jam", "description": "Tentukan tempat dan waktu buka yang realistis.", "children": [] },
+          { "id": "n15", "label": "Persediaan bahan", "description": "Atur jumlah bahan agar mudah dipantau.", "children": [] },
+          { "id": "n16", "label": "Alur pelayanan", "description": "Buat proses pemesanan yang jelas dan sederhana.", "children": [] }
+        ]
+      },
+      {
+        "id": "n17",
+        "label": "Risiko",
+        "description": "Kenali hal yang perlu diuji sebelum usaha berkembang.",
+        "children": [
+          { "id": "n18", "label": "Biaya awal", "description": "Susun daftar kebutuhan dan batas anggaran.", "children": [] },
+          { "id": "n19", "label": "Permintaan berubah", "description": "Mulai dengan menu yang mudah disesuaikan.", "children": [] },
+          { "id": "n20", "label": "Kapasitas terbatas", "description": "Sesuaikan jumlah pesanan dengan tenaga dan alat.", "children": [] }
+        ]
+      }
+    ]
+  }
+}

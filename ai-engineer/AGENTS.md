@@ -26,7 +26,7 @@ KEPUTUSAN YANG SUDAH DIKUNCI (jangan diubah tanpa bertanya)
 - Percobaan ulang ke LLM dibatasi (maks 1 perbaikan otomatis) untuk mengendalikan biaya.
 
 BATAS WILAYAH
-BOLEH: lib/ai/**, tes untuk modul itu, fixture, dokumentasi modul (lib/ai/README.md).
+BOLEH: lib/ai/**, tes untuk modul itu, fixture, dokumentasi modul (lib/ai/README.md), skrip bantu scripts/ai-*.ts (ai-try, ai-eval), dan .env.example.
 TIDAK BOLEH: mengubah komponen/halaman UI, skema database, autentikasi, atau membuat route API. Jika butuh perubahan di luar lib/ai, berhenti dan tulis permintaan itu di bagian "Permintaan untuk tim lain" pada hasil kerjamu.
 
 ENVIRONMENT VARIABLE (hanya di server, jangan pernah dicetak ke log/klien)

@@ -167,7 +167,7 @@ describe("OpenAI-compatible LLM client", () => {
     expect(logged).toContain("test-model");
   });
 
-  it("factory memilih adapter configurasi dan menolak mode mock sampai T7 tersedia", () => {
+  it("factory memilih adapter konfigurasi dan mock client untuk mode mock", () => {
     const keys = ["LLM_PROVIDER", "LLM_API_KEY", "LLM_MODEL", "LLM_BASE_URL", "MOCK_AI"];
     const previous = new Map(keys.map((key) => [key, process.env[key]]));
 
@@ -180,7 +180,7 @@ describe("OpenAI-compatible LLM client", () => {
       expect(createLlmClient()).toBeDefined();
 
       process.env.MOCK_AI = "true";
-      expect(() => createLlmClient()).toThrow(/adapter mock T7 belum tersedia/);
+      expect(createLlmClient()).toBeDefined();
     } finally {
       for (const key of keys) {
         const value = previous.get(key);

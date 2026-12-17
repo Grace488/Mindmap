@@ -1,0 +1,11 @@
+{
+  "fixture": "strategi-belajar",
+  "nodeLabel": "Manajemen Waktu",
+  "variant": "default",
+  "suggestions": [
+    { "id": "s1", "label": "Prioritas harian", "description": "Pilih materi yang paling perlu diselesaikan lebih dahulu.", "children": [] },
+    { "id": "s2", "label": "Perkiraan durasi", "description": "Perkirakan waktu untuk tiap tugas sebelum menyusun jadwal.", "children": [] },
+    { "id": "s3", "label": "Tinjau jadwal", "description": "Periksa kembali rencana saat kegiatan harian berubah.", "children": [] },
+    { "id": "s4", "label": "Batas sesi", "description": "Tentukan waktu mulai dan selesai agar sesi tetap terarah.", "children": [] }
+  ]
+}

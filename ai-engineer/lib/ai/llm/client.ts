@@ -1,5 +1,6 @@
 import { getEnv } from "../config";
 import { createOpenAiCompatibleClient } from "./providers/openai-compatible";
+import { createMockClient } from "../mock/mockClient";
 
 export interface CompleteJsonRequest {
   system: string;
@@ -28,9 +29,7 @@ export function createLlmClient(): LlmClient {
   const environment = getEnv();
 
   if (environment.mock) {
-    throw new Error(
-      "MOCK_AI=true belum dapat digunakan: adapter mock T7 belum tersedia.",
-    );
+    return createMockClient({ behavior: "ok" });
   }
 
   const provider = environment.provider;

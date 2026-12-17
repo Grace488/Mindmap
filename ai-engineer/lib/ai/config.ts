@@ -15,6 +15,8 @@ export const LIMITS = {
   MAX_LLM_CALLS_PER_REQUEST: 2,
 } as const;
 
+export const MOCK_DELAY_MS = 800;
+
 export interface AIEnvironment {
   provider: string | undefined;
   apiKey: string;
@@ -56,7 +58,7 @@ function readServerEnvironment(): RuntimeEnvironment {
   return runtime.process?.env ?? {};
 }
 
-export function getEnv(): AIEnvironment {
+export function getEnv(options: { requireApiKey?: boolean } = {}): AIEnvironment {
   const parsed = environmentSchema.safeParse(readServerEnvironment());
 
   if (!parsed.success) {
@@ -67,7 +69,7 @@ export function getEnv(): AIEnvironment {
   }
 
   const value = parsed.data;
-  if (!value.MOCK_AI && value.LLM_API_KEY.length === 0) {
+  if (!value.MOCK_AI && options.requireApiKey !== false && value.LLM_API_KEY.length === 0) {
     throw new Error("LLM_API_KEY wajib diatur saat MOCK_AI=false.");
   }
 

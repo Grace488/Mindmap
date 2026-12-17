@@ -1,0 +1,11 @@
+{
+  "fixture": "ide-usaha-kopi",
+  "nodeLabel": "Pemasaran",
+  "variant": "default",
+  "suggestions": [
+    { "id": "s1", "label": "Cerita menu", "description": "Kenalkan bahan dan pilihan menu dengan bahasa sederhana.", "children": [] },
+    { "id": "s2", "label": "Foto suasana", "description": "Tampilkan suasana kedai secara wajar dan konsisten.", "children": [] },
+    { "id": "s3", "label": "Agenda komunitas", "description": "Coba kegiatan kecil bersama komunitas sekitar.", "children": [] },
+    { "id": "s4", "label": "Umpan balik", "description": "Ajak pelanggan berbagi saran secara sukarela.", "children": [] }
+  ]
+}

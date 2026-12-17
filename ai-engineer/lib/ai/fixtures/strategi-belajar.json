@@ -1,0 +1,59 @@
+{
+  "root": {
+    "id": "root",
+    "label": "Strategi Belajar Efektif",
+    "description": "Cara mengatur proses belajar dengan kebiasaan yang terencana dan evaluasi rutin.",
+    "children": [
+      {
+        "id": "n1",
+        "label": "Manajemen Waktu",
+        "description": "Atur sesi belajar agar fokus dan istirahat seimbang.",
+        "children": [
+          { "id": "n2", "label": "Jadwal realistis", "description": "Pilih waktu yang sesuai rutinitas harian.", "children": [] },
+          { "id": "n3", "label": "Sesi fokus", "description": "Bagi pekerjaan menjadi sesi yang mudah dimulai.", "children": [] },
+          { "id": "n4", "label": "Waktu istirahat", "description": "Sisipkan jeda singkat di antara sesi.", "children": [] }
+        ]
+      },
+      {
+        "id": "n5",
+        "label": "Teknik Belajar",
+        "description": "Gunakan cara belajar aktif dan pengulangan bertahap.",
+        "children": [
+          { "id": "n6", "label": "Active recall", "description": "Coba mengingat materi tanpa melihat catatan.", "children": [] },
+          { "id": "n7", "label": "Spaced repetition", "description": "Ulangi materi dengan jarak waktu yang terencana.", "children": [] },
+          { "id": "n8", "label": "Latihan soal", "description": "Gunakan pertanyaan untuk memeriksa pemahaman.", "children": [] }
+        ]
+      },
+      {
+        "id": "n9",
+        "label": "Lingkungan Belajar",
+        "description": "Siapkan ruang dan perlengkapan yang mendukung perhatian.",
+        "children": [
+          { "id": "n10", "label": "Ruang nyaman", "description": "Pilih tempat yang cukup terang dan tertata.", "children": [] },
+          { "id": "n11", "label": "Kurangi gangguan", "description": "Jauhkan hal yang sering memecah fokus.", "children": [] },
+          { "id": "n12", "label": "Perlengkapan siap", "description": "Siapkan bahan belajar sebelum memulai.", "children": [] }
+        ]
+      },
+      {
+        "id": "n13",
+        "label": "Evaluasi Diri",
+        "description": "Tinjau pemahaman dan kebiasaan belajar secara berkala.",
+        "children": [
+          { "id": "n14", "label": "Catatan kemajuan", "description": "Tulis bagian yang sudah dan belum dipahami.", "children": [] },
+          { "id": "n15", "label": "Refleksi mingguan", "description": "Periksa strategi yang terasa membantu.", "children": [] },
+          { "id": "n16", "label": "Sesuaikan rencana", "description": "Ubah jadwal atau teknik bila diperlukan.", "children": [] }
+        ]
+      },
+      {
+        "id": "n17",
+        "label": "Menjaga Konsistensi",
+        "description": "Bangun rutinitas yang mudah dipertahankan.",
+        "children": [
+          { "id": "n18", "label": "Target kecil", "description": "Mulai dari langkah yang jelas dan terukur.", "children": [] },
+          { "id": "n19", "label": "Pemicu kebiasaan", "description": "Hubungkan belajar dengan rutinitas yang sudah ada.", "children": [] },
+          { "id": "n20", "label": "Apresiasi usaha", "description": "Akui kemajuan tanpa menuntut hasil sempurna.", "children": [] }
+        ]
+      }
+    ]
+  }
+}

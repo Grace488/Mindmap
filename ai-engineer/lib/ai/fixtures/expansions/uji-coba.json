@@ -1,0 +1,11 @@
+{
+  "fixture": "rencana-peluncuran",
+  "nodeLabel": "Uji Coba",
+  "variant": "default",
+  "suggestions": [
+    { "id": "s1", "label": "Daftar pengamatan", "description": "Catat bagian alur yang berjalan lancar atau membingungkan.", "children": [] },
+    { "id": "s2", "label": "Kelompok penguji", "description": "Pilih peserta yang bersedia mencoba versi awal.", "children": [] },
+    { "id": "s3", "label": "Ringkasan temuan", "description": "Kelompokkan masukan menjadi tema yang mudah ditindaklanjuti.", "children": [] },
+    { "id": "s4", "label": "Uji ulang", "description": "Periksa kembali perubahan penting setelah diperbaiki.", "children": [] }
+  ]
+}
