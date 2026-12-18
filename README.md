@@ -21,7 +21,7 @@ MindMap AI memangkas proses tersebut menjadi satu alur pendek: **Tempel teks →
 
 ## Struktur Repositori
 
-- `frontend/` — UI Next.js (App Router), TypeScript, Tailwind CSS, React Flow (`@xyflow/react`), dan `html-to-image` (**selesai diimplementasikan sesuai SKPL**)
+- `frontend/` — UI Next.js (App Router), TypeScript, Tailwind CSS, React Flow (`@xyflow/react`), dan `html-to-image` (**dalam pengembangan**)
 - `backend/` — REST API Next.js Route Handlers, Supabase (PostgreSQL + Auth + RLS), dan layanan AI terabstraksi (**selesai diimplementasikan sesuai SKPL**)
 - `ai-engineer/` — Modul eksplorasi AI, kontrak, dan *fixtures* contoh data
 
