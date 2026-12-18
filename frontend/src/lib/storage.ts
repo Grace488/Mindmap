@@ -1,0 +1,97 @@
+import type { FlatMindMapNode, MapType, MindMapEdge } from '@/types/mindmap';
+
+const PENDING_DRAFT_KEY = 'mindmap:pending-new-draft';
+const BACKUP_PREFIX = 'mindmap:editor-backup:';
+const PREVIEW_PREFIX = 'mindmap:project-preview:';
+
+export interface PendingNewDraft {
+  title: string;
+  sourceText: string | null;
+  mapType: MapType;
+  nodes: FlatMindMapNode[];
+  edges: MindMapEdge[];
+  fromAi: boolean;
+  createdAt: string;
+}
+
+export interface EditorBackupDraft {
+  title: string;
+  nodes: FlatMindMapNode[];
+  edges: MindMapEdge[];
+  updatedAt: string;
+}
+
+export function savePendingNewDraft(draft: PendingNewDraft): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(PENDING_DRAFT_KEY, JSON.stringify(draft));
+  } catch {
+    // Abaikan jika storage penuh
+  }
+}
+
+export function loadPendingNewDraft(): PendingNewDraft | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(PENDING_DRAFT_KEY);
+    return raw ? (JSON.parse(raw) as PendingNewDraft) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingNewDraft(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(PENDING_DRAFT_KEY);
+  } catch {
+    // Abaikan
+  }
+}
+
+export function saveEditorBackup(projectId: string, backup: EditorBackupDraft): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(`${BACKUP_PREFIX}${projectId}`, JSON.stringify(backup));
+  } catch {
+    // Abaikan
+  }
+}
+
+export function loadEditorBackup(projectId: string): EditorBackupDraft | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(`${BACKUP_PREFIX}${projectId}`);
+    return raw ? (JSON.parse(raw) as EditorBackupDraft) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearEditorBackup(projectId: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(`${BACKUP_PREFIX}${projectId}`);
+  } catch {
+    // Abaikan
+  }
+}
+
+export function saveProjectPreviewNodes(projectId: string, nodes: FlatMindMapNode[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(`${PREVIEW_PREFIX}${projectId}`, JSON.stringify(nodes));
+  } catch {
+    // Abaikan
+  }
+}
+
+export function loadProjectPreviewNodes(projectId: string): FlatMindMapNode[] | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(`${PREVIEW_PREFIX}${projectId}`);
+    return raw ? (JSON.parse(raw) as FlatMindMapNode[]) : null;
+  } catch {
+    return null;
+  }
+}
