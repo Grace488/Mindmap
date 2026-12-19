@@ -2,7 +2,7 @@
 
 import React, { memo, useRef } from 'react';
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
-import { ChevronRight, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { APP_LIMITS } from '@/config/limits';
 import { BRANCH_STYLES, getNodeDimensions } from '@/lib/mindmap-utils';
 
@@ -18,6 +18,7 @@ export interface MindMapNodeData extends Record<string, unknown> {
   hiddenChildCount: number;
   isHighlighted: boolean;
   isDimmed: boolean;
+  isLinkingTarget: boolean;
   onStartEdit: (id: string) => void;
   onCommitEdit: (id: string, nextLabel: string) => void;
   onAddChild: (id: string) => void;
@@ -30,16 +31,17 @@ function MindMapNodeCardComponent({ id, data, selected }: NodeProps<MindMapFlowN
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [baseWidth, minHeight, fontSize] = getNodeDimensions(data.depth);
   const branchStyle = BRANCH_STYLES[Math.max(data.groupIndex, 0)] ?? BRANCH_STYLES[0]!;
+  const canAddChild = data.depth < APP_LIMITS.maxTreeDepth - 1;
 
   const cardStyle = data.isRoot
     ? {
-        background: 'linear-gradient(135deg,#6B4FD8,#8B7CF6)',
-        color: '#fff',
-        border: '3px solid #fff',
+        background: '#141414',
+        color: '#F5F3EE',
+        border: '2px solid #141414',
       }
     : {
         background: branchStyle.bg,
-        color: '#1E1B4B',
+        color: '#141414',
         border: `${data.depth === 1 ? branchStyle.width : 2}px ${branchStyle.borderStyle} ${branchStyle.bd}`,
       };
 
@@ -69,24 +71,32 @@ function MindMapNodeCardComponent({ id, data, selected }: NodeProps<MindMapFlowN
           if (e.key === 'Enter' && e.target === e.currentTarget) {
             e.preventDefault();
             data.onStartEdit(id);
-          } else if (e.key === 'Tab' && e.target === e.currentTarget) {
+          } else if (e.key === 'Tab' && e.target === e.currentTarget && canAddChild) {
             e.preventDefault();
             data.onAddChild(id);
           }
         }}
-        className={`flex select-none items-center gap-1.5 rounded-2xl px-3 py-2 shadow-[0_6px_16px_-6px_rgba(99,102,241,0.45)] transition-shadow ${
+        className={`flex select-none items-center gap-1.5 rounded-[14px] px-3 py-2 shadow-[0_10px_20px_-12px_rgba(20,20,20,0.45)] transition-shadow ${
           selected
-            ? 'ring-4 ring-[#6B4FD8]/40'
-            : data.isHighlighted
-              ? 'ring-2 ring-[#6B4FD8]/30'
-              : ''
-        } ${data.isEditing ? 'cursor-text' : 'cursor-grab active:cursor-grabbing'}`}
+            ? 'ring-4 ring-[#5E60E8]/40'
+            : data.isLinkingTarget
+              ? 'ring-2 ring-[#5E60E8]/50 hover:ring-4'
+              : data.isHighlighted
+                ? 'ring-2 ring-[#5E60E8]/30'
+                : ''
+        } ${
+          data.isEditing
+            ? 'cursor-text'
+            : data.isLinkingTarget
+              ? 'cursor-crosshair'
+              : 'cursor-grab active:cursor-grabbing'
+        }`}
         style={{
           minWidth: baseWidth,
           maxWidth: baseWidth + 56,
           minHeight,
           fontSize,
-          fontWeight: data.isRoot ? 900 : data.depth === 1 ? 800 : 700,
+          fontWeight: data.isRoot ? 700 : data.depth === 1 ? 700 : 600,
           ...cardStyle,
         }}
       >
@@ -107,7 +117,7 @@ function MindMapNodeCardComponent({ id, data, selected }: NodeProps<MindMapFlowN
             defaultValue={data.label}
             maxLength={APP_LIMITS.maxNodeLabelLength}
             aria-label="Ubah label"
-            className="nodrag nopan w-full rounded-lg bg-white/90 px-1 text-[#1E1B4B] outline-none"
+            className="nodrag nopan w-full rounded-lg bg-white/90 px-1 text-[#141414] outline-none"
             onPointerDown={(e) => e.stopPropagation()}
             onFocus={(e) => e.target.select()}
             onBlur={(e) => data.onCommitEdit(id, e.target.value)}
@@ -130,22 +140,17 @@ function MindMapNodeCardComponent({ id, data, selected }: NodeProps<MindMapFlowN
         {data.hasChildren && !data.isRoot && !data.isEditing && (
           <button
             type="button"
-            aria-label={data.isCollapsed ? 'Buka cabang' : 'Lipat cabang'}
-            title={data.isCollapsed ? 'Buka cabang' : 'Lipat cabang'}
+            aria-label={`${data.isCollapsed ? 'Buka' : 'Ciutkan'} cabang ${data.label}`}
+            title={data.isCollapsed ? 'Buka cabang' : 'Ciutkan cabang'}
             data-export-ignore="true"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               data.onToggleCollapse(id);
             }}
-            className="nodrag nopan ml-auto inline-flex h-6 shrink-0 cursor-pointer items-center gap-0.5 rounded-full bg-white/80 px-1.5 text-[11px] font-extrabold text-[#4C3BA8] hover:bg-white"
+            className="nodrag nopan absolute -right-3 top-1/2 z-10 inline-flex h-6 min-w-[24px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[#141414] bg-white px-1 text-[11px] font-semibold text-[#141414] before:absolute before:-inset-[10px] before:content-['']"
           >
-            <ChevronRight
-              size={12}
-              className={`transition-transform ${data.isCollapsed ? 'rotate-0' : 'rotate-90'}`}
-              aria-hidden="true"
-            />
-            {data.isCollapsed && <span>{data.hiddenChildCount}</span>}
+            {data.isCollapsed ? `+${data.hiddenChildCount}` : '−'}
           </button>
         )}
       </div>
@@ -157,7 +162,7 @@ function MindMapNodeCardComponent({ id, data, selected }: NodeProps<MindMapFlowN
         className="!pointer-events-none !h-2 !w-2 !border-0 !bg-transparent !opacity-0"
       />
 
-      {selected && !data.isEditing && (
+      {selected && !data.isEditing && canAddChild && !data.isLinkingTarget && (
         <button
           type="button"
           aria-label="Tambah anak"
@@ -168,7 +173,7 @@ function MindMapNodeCardComponent({ id, data, selected }: NodeProps<MindMapFlowN
             e.stopPropagation();
             data.onAddChild(id);
           }}
-          className="nodrag nopan absolute -right-13 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[#6B4FD8] text-white shadow-lg transition hover:bg-[#5A3FC4]"
+          className="nodrag nopan absolute -right-[68px] top-1/2 inline-flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[#5E60E8] text-white shadow-lg transition hover:bg-[#4E50D4]"
         >
           <Plus size={22} aria-hidden="true" />
         </button>

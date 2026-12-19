@@ -3,6 +3,7 @@ import type { FlatMindMapNode, MapType, MindMapEdge } from '@/types/mindmap';
 const PENDING_DRAFT_KEY = 'mindmap:pending-new-draft';
 const BACKUP_PREFIX = 'mindmap:editor-backup:';
 const PREVIEW_PREFIX = 'mindmap:project-preview:';
+const GUEST_SAVE_ACK_KEY = 'mindmap:guest-save-ack';
 
 export interface PendingNewDraft {
   title: string;
@@ -93,5 +94,23 @@ export function loadProjectPreviewNodes(projectId: string): FlatMindMapNode[] | 
     return raw ? (JSON.parse(raw) as FlatMindMapNode[]) : null;
   } catch {
     return null;
+  }
+}
+
+export function getGuestSaveAck(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return localStorage.getItem(GUEST_SAVE_ACK_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setGuestSaveAck(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(GUEST_SAVE_ACK_KEY, '1');
+  } catch {
+    // Abaikan
   }
 }

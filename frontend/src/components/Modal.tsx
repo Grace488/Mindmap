@@ -20,7 +20,7 @@ export function Modal({ title, onClose, children }: ModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E1B4B]/50 p-4 sm:items-center"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-[#141414]/50 p-4 sm:items-center"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -31,7 +31,7 @@ export function Modal({ title, onClose, children }: ModalProps) {
         aria-label={title}
         className={`${UI_CLASSES.card} w-full max-w-md p-6`}
       >
-        <h2 className="mb-3 text-xl font-extrabold">{title}</h2>
+        <h2 className="mb-3 font-serif text-3xl">{title}</h2>
         {children}
       </div>
     </div>

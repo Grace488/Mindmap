@@ -3,14 +3,50 @@
 
 @layer base {
   body {
-    background-color: #fafaff;
-    color: #1e1b4b;
-    font-family: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+    background-color: #f5f3ee;
+    color: #141414;
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   }
 
   *:focus-visible {
-    outline: 3px solid #6b4fd8;
+    outline: 2px solid #5e60e8;
     outline-offset: 2px;
+  }
+}
+
+.font-sans {
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.font-serif {
+  font-family: var(--font-serif), ui-serif, Georgia, serif;
+  font-weight: 600;
+}
+
+@keyframes mm-fl {
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes mm-rot {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.mm-fl {
+  animation: mm-fl 5s ease-in-out infinite;
+}
+
+.mm-rot {
+  animation: mm-rot 28s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-fl,
+  .mm-rot {
+    animation: none;
   }
 }
 

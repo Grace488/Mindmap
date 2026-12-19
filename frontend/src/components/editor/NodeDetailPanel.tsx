@@ -1,11 +1,21 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AlertTriangle, Loader2, Plus, Trash2, Wand2, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Link2,
+  Loader2,
+  Minus,
+  Plus,
+  Trash2,
+  Wand2,
+  X,
+} from 'lucide-react';
+import { useTr } from '@/components/LangProvider';
 import { APP_LIMITS, UI_CLASSES } from '@/config/limits';
 import { ApiClientError, expandMindMapNode } from '@/lib/api';
 import { getAncestorLabels } from '@/lib/mindmap-utils';
-import type { FlatMindMapNode } from '@/types/mindmap';
+import type { FlatMindMapNode, MindMapEdge } from '@/types/mindmap';
 
 interface SuggestionOption {
   label: string;
@@ -16,12 +26,20 @@ interface SuggestionOption {
 interface NodeDetailPanelProps {
   node: FlatMindMapNode;
   allNodes: FlatMindMapNode[];
+  outgoingLinks: MindMapEdge[];
   depth: number;
+  hasChildren: boolean;
+  isCollapsed: boolean;
+  hiddenChildCount: number;
   onClose: () => void;
   onStartEdit: () => void;
   onUpdateNode: (id: string, patch: Partial<Pick<FlatMindMapNode, 'label' | 'description'>>) => void;
   onCommitLabelFallback: (id: string) => void;
   onAddChild: (parentId: string) => void;
+  onToggleCollapse: (id: string) => void;
+  onStartLinkMode: (sourceId: string) => void;
+  onUpdateLinkLabel: (edgeId: string, label: string) => void;
+  onDeleteLink: (edgeId: string) => void;
   onAskDelete: (id: string) => void;
   onApplyExpansion: (parentId: string, items: { label: string; description: string }[]) => void;
 }
@@ -29,26 +47,39 @@ interface NodeDetailPanelProps {
 export function NodeDetailPanel({
   node,
   allNodes,
+  outgoingLinks,
   depth,
+  hasChildren,
+  isCollapsed,
+  hiddenChildCount,
   onClose,
   onStartEdit,
   onUpdateNode,
   onCommitLabelFallback,
   onAddChild,
+  onToggleCollapse,
+  onStartLinkMode,
+  onUpdateLinkLabel,
+  onDeleteLink,
   onAskDelete,
   onApplyExpansion,
 }: NodeDetailPanelProps) {
+  const tr = useTr();
   const [aiOpen, setAiOpen] = useState(false);
   const [instruction, setInstruction] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [aiTries, setAiTries] = useState(0);
   const [suggestions, setSuggestions] = useState<SuggestionOption[]>([]);
 
   const isMaxDepth = depth >= APP_LIMITS.maxTreeDepth - 1; // depth 0..3 -> tingkat 4 adalah depth === 3
+  const triesExhausted = aiTries >= APP_LIMITS.maxExpandAttemptsPerNode;
 
   const fetchSuggestions = async () => {
+    if (aiTries >= APP_LIMITS.maxExpandAttemptsPerNode) return;
     setAiLoading(true);
     setAiError(null);
+    setAiTries((prev) => prev + 1);
     try {
       const existingChildLabels = allNodes
         .filter((n) => n.parentId === node.id)
@@ -88,6 +119,7 @@ export function NodeDetailPanel({
     setAiOpen(true);
     setInstruction('');
     setAiError(null);
+    setAiTries(0);
     setSuggestions([]);
     void fetchSuggestions();
   };
@@ -95,24 +127,24 @@ export function NodeDetailPanel({
   return (
     <aside
       aria-label="Detail Node"
-      className="absolute inset-x-0 bottom-0 z-30 max-h-[70%] overflow-y-auto rounded-t-3xl border-t-2 border-[#E4E0FB] bg-white p-4 shadow-[0_-12px_40px_-12px_rgba(99,102,241,0.45)] md:inset-x-auto md:inset-y-0 md:right-0 md:max-h-none md:w-[340px] md:rounded-none md:border-l-2 md:border-t-0"
+      className="absolute inset-x-0 bottom-0 z-30 max-h-[70%] overflow-y-auto rounded-t-3xl border-t-2 border-[#DAD6CC] bg-white p-4 shadow-[0_-12px_40px_-12px_rgba(99,102,241,0.45)] md:inset-x-auto md:inset-y-0 md:right-0 md:max-h-none md:w-[340px] md:rounded-none md:border-l-2 md:border-t-0"
     >
       {!aiOpen ? (
         <div>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xl font-black">Detail Node</h2>
+            <h2 className="font-serif text-3xl">{tr('Detail Node')}</h2>
             <button
               type="button"
-              aria-label="Tutup panel"
-              title="Tutup panel"
+              aria-label={tr('Tutup panel')}
+              title={tr('Tutup panel')}
               onClick={onClose}
-              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#4C3BA8] hover:bg-[#EDE9FE]"
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
             >
               <X size={18} aria-hidden="true" />
             </button>
           </div>
 
-          <label htmlFor="node-label-input" className="font-extrabold">
+          <label htmlFor="node-label-input" className="font-semibold">
             Label{' '}
             <span className="text-red-600" aria-hidden="true">
               *
@@ -134,7 +166,7 @@ export function NodeDetailPanel({
           />
           <p
             className={`mt-1 text-sm font-semibold ${
-              node.label.trim() ? 'text-[#5B5488]' : 'text-red-600'
+              node.label.trim() ? 'text-[#6B675F]' : 'text-red-600'
             }`}
           >
             {node.label.trim()
@@ -142,7 +174,7 @@ export function NodeDetailPanel({
               : 'Label wajib diisi'}
           </p>
 
-          <label htmlFor="node-desc-input" className="mt-3 block font-extrabold">
+          <label htmlFor="node-desc-input" className="mt-3 block font-semibold">
             Deskripsi
           </label>
           <textarea
@@ -155,7 +187,7 @@ export function NodeDetailPanel({
             placeholder="Opsional"
             className={`${UI_CLASSES.input} mt-1`}
           />
-          <p className="text-sm font-semibold text-[#5B5488]">
+          <p className="text-sm font-semibold text-[#6B675F]">
             {node.description.length}/{APP_LIMITS.maxNodeDescLength}
           </p>
 
@@ -169,19 +201,81 @@ export function NodeDetailPanel({
             Expand with AI
           </button>
           {isMaxDepth && (
-            <p className="mt-1 text-sm font-semibold text-[#5B5488]">
+            <p className="mt-1 text-sm font-semibold text-[#6B675F]">
               Kedalaman maksimum (tingkat 4) sudah tercapai.
             </p>
           )}
 
           <button
             type="button"
+            disabled={isMaxDepth}
             onClick={() => onAddChild(node.id)}
             className={`${UI_CLASSES.btnSecondary} mt-2 w-full`}
           >
             <Plus size={18} aria-hidden="true" />
             Tambah anak
           </button>
+
+          {hasChildren && (
+            <button
+              type="button"
+              onClick={() => onToggleCollapse(node.id)}
+              className={`${UI_CLASSES.btnSecondary} mt-2 w-full`}
+            >
+              {isCollapsed ? (
+                <>
+                  <Plus size={18} aria-hidden="true" />
+                  Buka cabang ({hiddenChildCount} tersembunyi)
+                </>
+              ) : (
+                <>
+                  <Minus size={18} aria-hidden="true" />
+                  Ciutkan cabang
+                </>
+              )}
+            </button>
+          )}
+
+          <div className="mt-4 border-t border-[#DAD6CC] pt-3">
+            <p className="font-semibold">Relasi tambahan</p>
+            {outgoingLinks.map((link) => {
+              const targetLabel = allNodes.find((n) => n.id === link.target)?.label ?? 'Node';
+              return (
+                <div key={link.id} className="mt-2 flex items-end gap-2">
+                  <div className="min-w-0 flex-1">
+                    <span className="block truncate text-sm text-[#6B675F]">
+                      Ke “{targetLabel}”
+                    </span>
+                    <input
+                      aria-label="Label relasi"
+                      maxLength={APP_LIMITS.maxLinkLabelLength}
+                      value={link.relationLabel}
+                      onFocus={onStartEdit}
+                      onChange={(e) => onUpdateLinkLabel(link.id, e.target.value)}
+                      className={UI_CLASSES.input}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Hapus relasi"
+                    title="Hapus relasi"
+                    onClick={() => onDeleteLink(link.id)}
+                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
+                  >
+                    <Trash2 size={18} aria-hidden="true" />
+                  </button>
+                </div>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => onStartLinkMode(node.id)}
+              className={`${UI_CLASSES.btnSecondary} mt-2 w-full`}
+            >
+              <Link2 size={18} aria-hidden="true" />
+              Hubungkan ke node lain
+            </button>
+          </div>
 
           <button
             type="button"
@@ -193,7 +287,7 @@ export function NodeDetailPanel({
             Hapus
           </button>
           {!node.parentId && (
-            <p className="mt-1 text-sm font-semibold text-[#5B5488]">
+            <p className="mt-1 text-sm font-semibold text-[#6B675F]">
               Node akar tidak bisa dihapus.
             </p>
           )}
@@ -201,21 +295,21 @@ export function NodeDetailPanel({
       ) : (
         <div>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xl font-black">Saran AI</h2>
+            <h2 className="font-serif text-3xl">{tr('Saran AI')}</h2>
             <button
               type="button"
-              aria-label="Tutup saran"
-              title="Tutup saran"
+              aria-label={tr('Tutup saran')}
+              title={tr('Tutup saran')}
               onClick={() => setAiOpen(false)}
-              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#4C3BA8] hover:bg-[#EDE9FE]"
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
             >
               <X size={18} aria-hidden="true" />
             </button>
           </div>
 
-          <p className="mb-2 font-semibold text-[#5B5488]">Subtopik untuk “{node.label}”</p>
+          <p className="mb-2 font-semibold text-[#6B675F]">Subtopik untuk “{node.label}”</p>
 
-          <label htmlFor="expand-instruction" className="font-extrabold">
+          <label htmlFor="expand-instruction" className="font-semibold">
             Instruksi opsional
           </label>
           <div className="mt-1 flex gap-2">
@@ -229,30 +323,31 @@ export function NodeDetailPanel({
             />
             <button
               type="button"
-              disabled={aiLoading}
+              disabled={aiLoading || triesExhausted}
               onClick={() => void fetchSuggestions()}
               className={`${UI_CLASSES.btnSecondary} shrink-0`}
             >
               Buat saran
             </button>
           </div>
-          <p className="text-sm font-semibold text-[#5B5488]">
+          <p className="text-sm font-semibold text-[#6B675F]">
             {instruction.length}/{APP_LIMITS.maxExpandInstructionLength}
           </p>
 
           {aiLoading ? (
-            <p aria-live="polite" className="my-4 flex items-center gap-2 font-extrabold">
+            <p aria-live="polite" className="my-4 flex items-center gap-2 font-semibold">
               <Loader2 size={18} className="animate-spin" aria-hidden="true" />
               Menyusun saran...
             </p>
           ) : aiError ? (
             <div role="alert" className="my-3 rounded-2xl border-2 border-red-200 bg-red-50 p-3">
-              <p className="flex items-center gap-1.5 text-sm font-extrabold text-red-700">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-red-700">
                 <AlertTriangle size={16} aria-hidden="true" />
                 {aiError}
               </p>
               <button
                 type="button"
+                disabled={triesExhausted}
                 onClick={() => void fetchSuggestions()}
                 className={`${UI_CLASSES.btnSecondary} mt-2 !min-h-[36px] text-sm`}
               >
@@ -264,7 +359,7 @@ export function NodeDetailPanel({
               {suggestions.map((item, idx) => (
                 <li key={`${item.label}-${idx}`}>
                   <label
-                    className={`${UI_CLASSES.card} flex min-h-[44px] cursor-pointer items-center gap-3 !rounded-2xl px-3 py-2 font-bold`}
+                    className={`${UI_CLASSES.card} flex min-h-[44px] cursor-pointer items-center gap-3 !rounded-2xl px-3 py-2 font-medium`}
                   >
                     <input
                       type="checkbox"
@@ -274,12 +369,12 @@ export function NodeDetailPanel({
                           prev.map((x, j) => (j === idx ? { ...x, checked: !x.checked } : x)),
                         )
                       }
-                      className="h-5 w-5 shrink-0 accent-[#6B4FD8]"
+                      className="h-5 w-5 shrink-0 accent-[#5E60E8]"
                     />
                     <div className="min-w-0">
                       <span className="block">{item.label}</span>
                       {item.description && (
-                        <span className="block text-xs font-semibold text-[#5B5488]">
+                        <span className="block text-xs font-semibold text-[#6B675F]">
                           {item.description}
                         </span>
                       )}
@@ -309,7 +404,7 @@ export function NodeDetailPanel({
             </button>
             <button
               type="button"
-              disabled={aiLoading}
+              disabled={aiLoading || triesExhausted}
               onClick={() => void fetchSuggestions()}
               className={UI_CLASSES.btnSecondary}
             >
@@ -318,10 +413,15 @@ export function NodeDetailPanel({
             <button
               type="button"
               onClick={() => setAiOpen(false)}
-              className="min-h-[44px] cursor-pointer px-3 font-bold text-[#5B5488] underline"
+              className="min-h-[44px] cursor-pointer px-3 font-medium text-[#6B675F] underline"
             >
               Cancel
             </button>
+            <p className="w-full text-sm font-semibold text-[#6B675F]">
+              {triesExhausted
+                ? 'Batas percobaan tercapai untuk node ini. Pilih saran yang ada atau Cancel.'
+                : `Sisa percobaan: ${APP_LIMITS.maxExpandAttemptsPerNode - aiTries} dari ${APP_LIMITS.maxExpandAttemptsPerNode}`}
+            </p>
           </div>
         </div>
       )}

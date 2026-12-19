@@ -1,6 +1,10 @@
+'use client';
+
 import { useId } from 'react';
+import { useTr } from '@/components/LangProvider';
 
 export function Mascot({ className = '' }: { className?: string }) {
+  const tr = useTr();
   const uid = useId().replace(/:/g, '');
   const id = (name: string) => `${name}-${uid}`;
 
@@ -9,7 +13,7 @@ export function Mascot({ className = '' }: { className?: string }) {
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 1240 1240"
       role="img"
-      aria-label="Mindi, maskot awan MindMap AI"
+      aria-label={tr('Mindi, maskot MindMap AI')}
       className={`h-auto select-none ${className}`}
     >
       <defs>

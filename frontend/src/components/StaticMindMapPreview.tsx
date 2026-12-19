@@ -75,27 +75,27 @@ export function StaticMindMapPreview({ nodes, scale }: StaticMindMapPreviewProps
           const style = BRANCH_STYLES[Math.max(m.groupIndex, 0)] ?? BRANCH_STYLES[0]!;
           const cardStyle = isRoot
             ? {
-                background: 'linear-gradient(135deg,#6B4FD8,#8B7CF6)',
-                color: '#fff',
-                border: '3px solid #fff',
+                background: '#141414',
+                color: '#F5F3EE',
+                border: '2px solid #141414',
               }
             : {
                 background: style.bg,
-                color: '#1E1B4B',
+                color: '#141414',
                 border: `${m.depth === 1 ? style.width : 2}px ${style.borderStyle} ${style.bd}`,
               };
 
           return (
             <div
               key={node.id}
-              className="absolute flex items-center gap-1.5 rounded-2xl px-3 shadow-[0_6px_16px_-6px_rgba(99,102,241,0.5)] select-none"
+              className="absolute flex select-none items-center gap-1.5 rounded-[14px] px-3 shadow-[0_10px_20px_-12px_rgba(20,20,20,0.45)]"
               style={{
                 left: node.position.x,
                 top: node.position.y,
                 width: w,
                 height: h,
                 fontSize,
-                fontWeight: isRoot ? 900 : m.depth === 1 ? 800 : 700,
+                fontWeight: isRoot ? 700 : m.depth === 1 ? 700 : 600,
                 ...cardStyle,
               }}
             >

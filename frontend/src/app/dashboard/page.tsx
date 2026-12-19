@@ -7,14 +7,18 @@ import {
   AlertTriangle,
   FolderOpen,
   Loader2,
+  Lock,
   MoreVertical,
   Network,
   Pencil,
   Plus,
   Search,
   Trash2,
+  X,
 } from 'lucide-react';
 import { AuthModal } from '@/components/AuthModal';
+import { LangSwitch, useTr } from '@/components/LangProvider';
+import { Logo } from '@/components/Logo';
 import { Mascot } from '@/components/Mascot';
 import { Modal } from '@/components/Modal';
 import { StaticMindMapPreview } from '@/components/StaticMindMapPreview';
@@ -43,6 +47,7 @@ const MAP_TYPE_LABEL: Record<MapType, string> = {
 };
 
 export default function DashboardPage() {
+  const tr = useTr();
   const router = useRouter();
   const { showToast } = useToast();
 
@@ -58,15 +63,20 @@ export default function DashboardPage() {
   const [mutating, setMutating] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [userLabel, setUserLabel] = useState<string | null>(null);
+  const [isGuest, setIsGuest] = useState(true);
+  const [guestBannerOpen, setGuestBannerOpen] = useState(true);
 
   const refreshUser = useCallback(async () => {
     const user = await getCurrentUser();
     if (!user) {
       setUserLabel(null);
+      setIsGuest(true);
     } else if (user.is_anonymous) {
       setUserLabel('Guest');
+      setIsGuest(true);
     } else {
       setUserLabel(user.email ?? 'Akun');
+      setIsGuest(false);
     }
   }, []);
 
@@ -180,58 +190,89 @@ export default function DashboardPage() {
       <header className="mb-6 flex flex-wrap items-center gap-3">
         <Link
           href="/"
-          aria-label="Ke beranda"
-          className="flex min-h-[44px] items-center gap-2 text-xl font-black text-[#1E1B4B]"
+          aria-label={tr('Ke beranda')}
+          className="flex min-h-[44px] items-center gap-2 text-xl font-normal text-[#141414]"
         >
-          <Network size={26} className="text-[#6B4FD8]" aria-hidden="true" />
-          MindMap AI
+          <Logo />
+          <span className="font-serif text-2xl">MindMap AI</span>
         </Link>
         <div className="flex-1" />
+        <LangSwitch />
         <button
           type="button"
           onClick={() => setAuthOpen(true)}
           className={UI_CLASSES.btnSecondary}
         >
-          {userLabel ? `Sesi: ${userLabel}` : 'Masuk'}
+          {userLabel ? tr('Sesi: {name}', { name: userLabel }) : tr('Masuk')}
         </button>
         <Link href="/create" className={UI_CLASSES.btnPrimary}>
           <Plus size={18} aria-hidden="true" />
-          Mind Map Baru
+          {tr('Mind Map Baru')}
         </Link>
       </header>
 
-      <h1 className="mb-4 text-3xl font-black">Mind map saya</h1>
+      <h1 className="mb-6 font-serif text-5xl tracking-[-0.005em] sm:text-6xl">
+        {tr('Mind map')} <em>{tr('saya')}</em>
+      </h1>
+
+      {isGuest && guestBannerOpen && (
+        <div
+          role="status"
+          className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-[#DAD6CC] bg-white/70 px-4 py-1 text-sm"
+        >
+          <Lock size={14} aria-hidden="true" />
+          <span className="min-w-[200px] flex-1">
+            {tr('Mode tamu: proyek tersimpan sementara di browser. Masuk untuk menyimpan permanen.')}
+          </span>
+          <button
+            type="button"
+            onClick={() => setAuthOpen(true)}
+            className="min-h-[44px] cursor-pointer px-3 font-semibold underline"
+          >
+            {tr('Masuk')}
+          </button>
+          <button
+            type="button"
+            aria-label={tr('Tutup info mode tamu')}
+            title={tr('Tutup info mode tamu')}
+            onClick={() => setGuestBannerOpen(false)}
+            className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <div className="mb-6 flex flex-wrap gap-3">
         <label className="relative min-w-[200px] flex-1">
-          <span className="sr-only">Cari judul</span>
-          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6B4FD8]">
+          <span className="sr-only">{tr('Cari judul')}</span>
+          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#5E60E8]">
             <Search size={18} aria-hidden="true" />
           </span>
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari judul"
+            placeholder={tr('Cari judul')}
             className={`${UI_CLASSES.input} !pl-11`}
           />
         </label>
-        <label className="flex items-center gap-2 font-bold">
-          Urutkan
+        <label className="flex items-center gap-2 font-medium">
+          {tr('Urutkan')}
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as 'new' | 'az')}
             className={`${UI_CLASSES.input} !w-auto`}
           >
-            <option value="new">Terbaru</option>
-            <option value="az">Nama A-Z</option>
+            <option value="new">{tr('Terbaru')}</option>
+            <option value="az">{tr('Nama A-Z')}</option>
           </select>
         </label>
       </div>
 
       {loading ? (
         <div className={`${UI_CLASSES.card} mx-auto flex max-w-md flex-col items-center p-10 text-center`}>
-          <Loader2 size={28} className="animate-spin text-[#6B4FD8]" aria-hidden="true" />
-          <p className="mt-3 font-extrabold text-[#5B5488]">Memuat daftar proyek...</p>
+          <Loader2 size={28} className="animate-spin text-[#5E60E8]" aria-hidden="true" />
+          <p className="mt-3 font-semibold text-[#6B675F]">Memuat daftar proyek...</p>
         </div>
       ) : fetchError ? (
         <div
@@ -263,10 +304,10 @@ export default function DashboardPage() {
       ) : sortedProjects.length === 0 ? (
         <div className={`${UI_CLASSES.card} mx-auto max-w-md p-8 text-center`}>
           <Mascot className="mx-auto w-28" />
-          <h2 className="mt-2 text-2xl font-black">
+          <h2 className="mt-2 font-serif text-4xl">
             {isEmpty ? 'Belum ada mind map' : 'Tidak ada hasil'}
           </h2>
-          <p className="mt-1 font-semibold text-[#5B5488]">
+          <p className="mt-1 font-semibold text-[#6B675F]">
             {isEmpty
               ? 'Mulai dari teks apa pun, AI yang menatanya.'
               : 'Coba kata kunci lain.'}
@@ -297,24 +338,24 @@ export default function DashboardPage() {
                   aria-label={`Buka ${project.title}`}
                   className="block w-full text-left"
                 >
-                  <div className="relative flex h-32 items-center justify-center overflow-hidden bg-[#F5F3FF]">
+                  <div className="relative flex h-32 items-center justify-center overflow-hidden bg-[#F1EEE7] [background-image:radial-gradient(#CFCABD_1px,transparent_1px)] [background-size:18px_18px]">
                     {previewNodes ? (
                       <StaticMindMapPreview nodes={previewNodes} scale={0.13} />
                     ) : (
-                      <div className="flex items-center gap-2 text-[#8B7CF6]/80">
+                      <div className="flex items-center gap-2 text-[#5E60E8]/80">
                         <Network size={28} aria-hidden="true" />
-                        <span className="text-xs font-extrabold uppercase tracking-wider">
+                        <span className="font-mono text-xs font-medium uppercase tracking-wider">
                           {MAP_TYPE_LABEL[project.mapType] ?? 'Mind Map'}
                         </span>
                       </div>
                     )}
-                    <span className="absolute left-3 top-3 rounded-full border border-[#E4E0FB] bg-white/95 px-2.5 py-0.5 text-xs font-extrabold text-[#4C3BA8]">
+                    <span className="absolute left-3 top-3 rounded-full border border-[#DAD6CC] bg-white/95 px-2.5 py-0.5 text-xs font-medium text-[#2B2A27]">
                       {MAP_TYPE_LABEL[project.mapType] ?? 'Ringkasan'}
                     </span>
                   </div>
                   <div className="p-4 pr-14">
-                    <h3 className="truncate text-lg font-extrabold">{project.title}</h3>
-                    <p className="text-sm font-semibold text-[#5B5488]">
+                    <h3 className="truncate text-lg font-semibold">{project.title}</h3>
+                    <p className="text-sm font-semibold text-[#6B675F]">
                       Diubah {formatRelativeTime(project.updatedAt)}
                       {previewNodes ? ` • ${previewNodes.length} node` : ''}
                     </p>
@@ -331,7 +372,7 @@ export default function DashboardPage() {
                   onClick={() =>
                     setOpenMenuId(openMenuId === project.projectId ? null : project.projectId)
                   }
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-[#4C3BA8] transition hover:bg-[#EDE9FE]"
+                  className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] transition hover:bg-[#ECE9E1]"
                 >
                   <MoreVertical size={18} aria-hidden="true" />
                 </button>
@@ -347,7 +388,7 @@ export default function DashboardPage() {
                         setOpenMenuId(null);
                         router.push(`/editor/${project.projectId}`);
                       }}
-                      className="flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3 font-bold hover:bg-[#F3F0FF]"
+                      className="flex min-h-[44px] w-full cursor-pointer items-center gap-2 rounded-xl px-3 font-medium hover:bg-[#F1EEE7]"
                     >
                       <FolderOpen size={16} aria-hidden="true" />
                       Buka
@@ -359,7 +400,7 @@ export default function DashboardPage() {
                         setOpenMenuId(null);
                         setRenameTarget({ id: project.projectId, title: project.title });
                       }}
-                      className="flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3 font-bold hover:bg-[#F3F0FF]"
+                      className="flex min-h-[44px] w-full cursor-pointer items-center gap-2 rounded-xl px-3 font-medium hover:bg-[#F1EEE7]"
                     >
                       <Pencil size={16} aria-hidden="true" />
                       Ganti nama
@@ -371,7 +412,7 @@ export default function DashboardPage() {
                         setOpenMenuId(null);
                         setDeleteTarget(project);
                       }}
-                      className="flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3 font-bold text-red-600 hover:bg-[#F3F0FF]"
+                      className="flex min-h-[44px] w-full cursor-pointer items-center gap-2 rounded-xl px-3 font-medium text-red-600 hover:bg-[#F1EEE7]"
                     >
                       <Trash2 size={16} aria-hidden="true" />
                       Hapus
@@ -403,7 +444,7 @@ export default function DashboardPage() {
             }}
             className={UI_CLASSES.input}
           />
-          <p className="mt-1 text-sm font-semibold text-[#5B5488]">
+          <p className="mt-1 text-sm font-semibold text-[#6B675F]">
             {renameTarget.title.length}/{APP_LIMITS.maxTitleLength}
           </p>
           <div className="mt-4 flex justify-end gap-2">
@@ -433,7 +474,7 @@ export default function DashboardPage() {
           title={`Hapus Proyek ${deleteTarget.title}?`}
           onClose={() => !mutating && setDeleteTarget(null)}
         >
-          <p className="font-semibold text-[#5B5488]">Tidak dapat dibatalkan.</p>
+          <p className="font-semibold text-[#6B675F]">Tidak dapat dibatalkan.</p>
           <div className="mt-4 flex justify-end gap-2">
             <button
               type="button"

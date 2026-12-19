@@ -2,21 +2,25 @@ export const APP_LIMITS = {
   maxTitleLength: 100,
   maxTextLength: 8000,
   warnTextLength: 7200,
+  shortTextThreshold: 40,
   maxNodeLabelLength: 120,
   maxNodeDescLength: 500,
+  maxLinkLabelLength: 40,
   maxExpandInstructionLength: 200,
-  maxTreeDepth: 4,
+  maxTreeDepth: 4, // tingkat 1..4 (depth 0..3)
   maxNodesPerGeneration: 50,
+  maxGenerateRetries: 3,
+  maxExpandAttemptsPerNode: 5,
 } as const;
 
 export const UI_CLASSES = {
   btnPrimary:
-    'inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-full font-extrabold text-white bg-[#6B4FD8] hover:bg-[#5A3FC4] shadow-[0_6px_16px_-4px_rgba(107,79,216,0.45)] active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none transition cursor-pointer',
+    'inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-full font-semibold text-[#F5F3EE] bg-[#141414] hover:bg-[#2B2A27] active:translate-y-px disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer',
   btnSecondary:
-    'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-full font-bold text-[#4C3BA8] bg-white border border-[#DDD6FE] hover:border-[#C4B5FD] hover:bg-[#F5F3FF] active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer',
+    'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-full font-semibold text-[#141414] bg-white/70 border border-[#D3CFC4] hover:bg-white active:translate-y-px disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer',
   btnDanger:
-    'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-full font-bold text-white bg-red-600 hover:bg-red-700 active:translate-y-px disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer',
-  card: 'bg-white border border-[#E4E0FB] rounded-3xl shadow-[0_2px_12px_-4px_rgba(30,27,75,0.08)]',
+    'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-full font-medium text-white bg-[#C2381F] hover:bg-[#A82E18] active:translate-y-px disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer',
+  card: 'bg-white/70 backdrop-blur-sm border border-[#DAD6CC] rounded-[28px] shadow-[0_1px_0_rgba(255,255,255,0.9)_inset,0_24px_48px_-30px_rgba(20,20,20,0.3)]',
   input:
-    'w-full min-h-[44px] px-4 py-2 rounded-2xl border border-[#DDD6FE] bg-white text-base font-semibold placeholder:text-[#9A93C9] focus:border-[#6B4FD8]',
+    'w-full min-h-[44px] px-4 py-2 rounded-xl border border-[#CFCABD] bg-white/80 text-base placeholder:text-[#9B968B] focus:border-[#141414]',
 } as const;

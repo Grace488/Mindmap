@@ -20,6 +20,7 @@ import {
   Download,
   HelpCircle,
   Lightbulb,
+  Link2,
   Loader2,
   Maximize,
   Network,
@@ -29,11 +30,13 @@ import {
   Sparkles,
   Trash2,
   Undo2,
+  WifiOff,
   X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 import { AuthModal } from '@/components/AuthModal';
+import { LangSwitch, useTr } from '@/components/LangProvider';
 import { Mascot } from '@/components/Mascot';
 import { Modal } from '@/components/Modal';
 import { useToast } from '@/components/ToastProvider';
@@ -49,28 +52,33 @@ import {
   computeNodeMeta,
   getAncestorIds,
   getDescendantIds,
+  isCrossEdge,
   makeUuid,
   normalizeNodeTypes,
 } from '@/lib/mindmap-utils';
 import {
   clearEditorBackup,
   clearPendingNewDraft,
+  getGuestSaveAck,
   loadEditorBackup,
   saveEditorBackup,
   saveProjectPreviewNodes,
+  setGuestSaveAck,
 } from '@/lib/storage';
+import { getCurrentUser } from '@/lib/supabase';
 import type { FlatMindMapNode, MapType, MindMapEdge, SaveStatus } from '@/types/mindmap';
 
 const NODE_TYPES = { mindmapNode: MindMapNodeCard };
 const EDGE_TYPES = { mindmapEdge: MindMapEdgeLine };
 
 const SHORTCUTS: readonly [string, string][] = [
-  ['Enter', 'Edit / simpan label'],
+  ['Enter', 'Selesai edit'],
   ['Tab', 'Tambah anak'],
   ['Delete', 'Hapus node'],
-  ['Ctrl+S', 'Simpan proyek'],
+  ['Ctrl+S', 'Simpan'],
   ['Ctrl+Z / Ctrl+Y', 'Undo / Redo'],
   ['F', 'Fit view'],
+  ['Esc', 'Batal mode hubungkan'],
 ];
 
 interface EditorWorkspaceProps {
@@ -94,6 +102,7 @@ function EditorWorkspaceInner({
   initialStatus,
   showAiBanner,
 }: EditorWorkspaceProps) {
+  const tr = useTr();
   const router = useRouter();
   const { showToast } = useToast();
   const { fitView, zoomIn, zoomOut } = useReactFlow();
@@ -106,29 +115,40 @@ function EditorWorkspaceInner({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(() => new Set());
+  const [linkSourceId, setLinkSourceId] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(initialStatus);
   const [bannerOpen, setBannerOpen] = useState(showAiBanner);
   const [hintOpen, setHintOpen] = useState(true);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [isOffline, setIsOffline] = useState(
+    typeof navigator !== 'undefined' && navigator.onLine === false,
+  );
   const [modalState, setModalState] = useState<
-    { type: 'delete'; id: string } | { type: 'exit' } | { type: 'restore-backup' } | null
+    | { type: 'delete'; id: string }
+    | { type: 'exit' }
+    | { type: 'restore-backup' }
+    | { type: 'guest-save'; afterSave?: () => void }
+    | { type: 'expired'; afterSave?: () => void }
+    | null
   >(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const pendingAfterAuthRef = useRef<(() => void) | null>(null);
 
   const pastRef = useRef<FlatMindMapNode[][]>([]);
   const futureRef = useRef<FlatMindMapNode[][]>([]);
   const nodesRef = useRef(nodes);
   const edgesRef = useRef(edges);
   const titleRef = useRef(title);
+  const saveStatusRef = useRef(saveStatus);
   const canvasWrapperRef = useRef<HTMLDivElement | null>(null);
 
   nodesRef.current = nodes;
   edgesRef.current = edges;
   titleRef.current = title;
+  saveStatusRef.current = saveStatus;
 
   const backupKey = projectId ?? 'new';
 
-  // Periksa cadangan lokal jika pernah gagal simpan/koneksi putus sebelumnya
   useEffect(() => {
     const existingBackup = loadEditorBackup(backupKey);
     if (existingBackup && existingBackup.nodes.length > 0 && initialProjectId) {
@@ -177,15 +197,18 @@ function EditorWorkspaceInner({
     futureRef.current = [];
   }, []);
 
-  const commitGraph = useCallback((nextNodes: FlatMindMapNode[]) => {
-    const normalized = normalizeNodeTypes(nextNodes);
-    const nextEdges = buildHierarchyEdges(normalized, edgesRef.current);
-    nodesRef.current = normalized;
-    edgesRef.current = nextEdges;
-    setNodes(normalized);
-    setEdges(nextEdges);
-    setSaveStatus('unsaved');
-  }, []);
+  const commitGraph = useCallback(
+    (nextNodes: FlatMindMapNode[], nextEdgesInput?: MindMapEdge[]) => {
+      const normalized = normalizeNodeTypes(nextNodes);
+      const nextEdges = buildHierarchyEdges(normalized, nextEdgesInput ?? edgesRef.current);
+      nodesRef.current = normalized;
+      edgesRef.current = nextEdges;
+      setNodes(normalized);
+      setEdges(nextEdges);
+      setSaveStatus('unsaved');
+    },
+    [],
+  );
 
   const undo = useCallback(() => {
     const prev = pastRef.current.pop();
@@ -219,9 +242,7 @@ function EditorWorkspaceInner({
       const target = nodesRef.current.find((n) => n.id === id);
       if (!target || !clean || clean === target.label) return;
       pushHistory();
-      commitGraph(
-        nodesRef.current.map((n) => (n.id === id ? { ...n, label: clean } : n)),
-      );
+      commitGraph(nodesRef.current.map((n) => (n.id === id ? { ...n, label: clean } : n)));
     },
     [commitGraph, pushHistory],
   );
@@ -232,13 +253,31 @@ function EditorWorkspaceInner({
       const parent = current.find((n) => n.id === parentId);
       if (!parent) return [];
 
+      const meta = computeNodeMeta(current);
+      if ((meta[parentId]?.depth ?? 0) >= APP_LIMITS.maxTreeDepth - 1) {
+        showToast('info', 'Maksimum 4 tingkat. Node ini tidak bisa punya anak lagi.');
+        return [];
+      }
+
+      const room = APP_LIMITS.maxNodesPerGeneration - current.length;
+      if (room <= 0) {
+        showToast('info', 'Maksimum 50 node tercapai. Hapus sebagian node untuk menambah.');
+        return [];
+      }
+
+      let limitedItems = items;
+      if (items.length > room) {
+        limitedItems = items.slice(0, room);
+        showToast('info', `Hanya ${room} node yang muat (maksimum 50).`);
+      }
+
       const siblings = current.filter((n) => n.parentId === parentId);
       const startY =
         siblings.length > 0
           ? Math.max(...siblings.map((s) => s.position.y)) + 74
-          : parent.position.y - ((items.length - 1) * 37);
+          : parent.position.y - (limitedItems.length - 1) * 37;
 
-      const created: FlatMindMapNode[] = items.map((item, idx) => ({
+      const created: FlatMindMapNode[] = limitedItems.map((item, idx) => ({
         id: makeUuid(),
         parentId,
         label: item.label.slice(0, APP_LIMITS.maxNodeLabelLength),
@@ -253,9 +292,15 @@ function EditorWorkspaceInner({
 
       pushHistory();
       commitGraph([...current, ...created]);
+      setCollapsedIds((prev) => {
+        if (!prev.has(parentId)) return prev;
+        const next = new Set(prev);
+        next.delete(parentId);
+        return next;
+      });
       return created.map((c) => c.id);
     },
-    [commitGraph, pushHistory],
+    [commitGraph, pushHistory, showToast],
   );
 
   const handleAddSingleChild = useCallback(
@@ -301,70 +346,123 @@ function EditorWorkspaceInner({
     [executeDeleteNode, showToast],
   );
 
-  const handleSave = useCallback(async (): Promise<boolean> => {
-    const cleanTitle = titleRef.current.trim() || 'Mind Map Tanpa Judul';
-    const currentNodes = nodesRef.current;
-    if (currentNodes.length === 0) {
-      showToast('err', 'Tambahkan minimal satu node sebelum menyimpan.');
-      return false;
-    }
+  const performSave = useCallback(
+    async (afterSave?: () => void): Promise<boolean> => {
+      const cleanTitle = titleRef.current.trim() || 'Mind Map Tanpa Judul';
+      const currentNodes = nodesRef.current;
+      if (currentNodes.length === 0) {
+        showToast('err', 'Tambahkan minimal satu node sebelum menyimpan.');
+        return false;
+      }
 
-    setSaveStatus('saving');
-    try {
-      const currentEdges = buildHierarchyEdges(currentNodes, edgesRef.current);
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setSaveStatus('failed');
+        showToast('err', 'Gagal menyimpan. Perubahan Anda masih ada di layar', {
+          label: 'Coba lagi',
+          onClick: () => void performSave(afterSave),
+        });
+        return false;
+      }
 
-      if (!projectId) {
-        const created = await createProject({
+      setSaveStatus('saving');
+      try {
+        const currentEdges = buildHierarchyEdges(currentNodes, edgesRef.current);
+
+        if (!projectId) {
+          const created = await createProject({
+            title: cleanTitle,
+            description: '',
+            sourceText: initialSourceText,
+            mapType: initialMapType,
+            nodes: currentNodes,
+            edges: currentEdges,
+          });
+          clearPendingNewDraft();
+          clearEditorBackup('new');
+          saveProjectPreviewNodes(created.projectId, currentNodes);
+          setProjectId(created.projectId);
+          setSaveStatus('saved');
+          showToast('ok', 'Tersimpan');
+          window.history.replaceState(null, '', `/editor/${created.projectId}`);
+          afterSave?.();
+          return true;
+        }
+
+        await saveProjectGraph(projectId, {
           title: cleanTitle,
-          description: '',
-          sourceText: initialSourceText,
-          mapType: initialMapType,
           nodes: currentNodes,
           edges: currentEdges,
         });
-        clearPendingNewDraft();
-        clearEditorBackup('new');
-        saveProjectPreviewNodes(created.projectId, currentNodes);
-        setProjectId(created.projectId);
+        clearEditorBackup(projectId);
+        saveProjectPreviewNodes(projectId, currentNodes);
         setSaveStatus('saved');
         showToast('ok', 'Tersimpan');
-        window.history.replaceState(null, '', `/editor/${created.projectId}`);
+        afterSave?.();
         return true;
+      } catch (err) {
+        setSaveStatus('failed');
+        if (err instanceof ApiClientError && err.code === 'UNAUTHORIZED') {
+          setModalState({ type: 'expired', afterSave });
+        } else if (err instanceof ApiClientError) {
+          showToast('err', err.message, {
+            label: 'Coba lagi',
+            onClick: () => void performSave(afterSave),
+          });
+        } else {
+          showToast('err', 'Gagal menyimpan. Perubahan Anda masih ada di layar', {
+            label: 'Coba lagi',
+            onClick: () => void performSave(afterSave),
+          });
+        }
+        return false;
       }
+    },
+    [initialMapType, initialSourceText, projectId, showToast],
+  );
 
-      await saveProjectGraph(projectId, {
-        title: cleanTitle,
-        nodes: currentNodes,
-        edges: currentEdges,
-      });
-      clearEditorBackup(projectId);
-      saveProjectPreviewNodes(projectId, currentNodes);
-      setSaveStatus('saved');
-      showToast('ok', 'Tersimpan');
-      return true;
-    } catch (err) {
-      setSaveStatus('failed');
-      if (err instanceof ApiClientError && err.code === 'UNAUTHORIZED') {
-        showToast('err', 'Sesi berakhir. Masuk lagi untuk menyimpan.');
-        setAuthOpen(true);
-      } else if (err instanceof ApiClientError) {
-        showToast('err', err.message);
-      } else {
-        showToast('err', 'Gagal menyimpan. Perubahan Anda masih ada di layar.');
+  const handleSave = useCallback(
+    async (afterSave?: () => void) => {
+      const user = await getCurrentUser();
+      const isGuestUser = !user || user.is_anonymous;
+      if (isGuestUser && !getGuestSaveAck() && !projectId) {
+        setModalState({ type: 'guest-save', afterSave });
+        return;
       }
-      return false;
-    }
-  }, [initialMapType, initialSourceText, projectId, showToast]);
+      await performSave(afterSave);
+    },
+    [performSave, projectId],
+  );
+
+  // Deteksi status offline / online (otomatis coba simpan lagi saat terhubung kembali)
+  useEffect(() => {
+    const onOffline = () => setIsOffline(true);
+    const onOnline = () => {
+      setIsOffline(false);
+      showToast('ok', 'Terhubung kembali');
+      if (saveStatusRef.current === 'failed') {
+        void performSave();
+      }
+    };
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [performSave, showToast]);
 
   const handleExportPng = useCallback(async () => {
     const targetEl = canvasWrapperRef.current?.querySelector('.react-flow') as HTMLElement | null;
     if (!targetEl) {
-      showToast('err', 'Gagal ekspor');
+      showToast('err', 'Gagal ekspor. Gambar gagal dibuat', {
+        label: 'Coba lagi',
+        onClick: () => void handleExportPng(),
+      });
       return;
     }
     try {
       const dataUrl = await toPng(targetEl, {
-        backgroundColor: '#FAFAFF',
+        backgroundColor: '#F5F3EE',
         pixelRatio: 2,
         filter: (domNode) => {
           if (!(domNode instanceof HTMLElement)) return true;
@@ -385,9 +483,48 @@ function EditorWorkspaceInner({
       anchor.click();
       showToast('ok', 'Gambar terunduh');
     } catch {
-      showToast('err', 'Gagal ekspor');
+      showToast('err', 'Gagal ekspor. Gambar gagal dibuat', {
+        label: 'Coba lagi',
+        onClick: () => void handleExportPng(),
+      });
     }
   }, [showToast]);
+
+  const handleCompleteLink = useCallback(
+    (targetId: string) => {
+      const sourceId = linkSourceId;
+      setLinkSourceId(null);
+      if (!sourceId) return;
+
+      const currentNodes = nodesRef.current;
+      const sourceNode = currentNodes.find((n) => n.id === sourceId);
+      const targetNode = currentNodes.find((n) => n.id === targetId);
+
+      if (!sourceNode || !targetNode || sourceId === targetId) {
+        showToast('info', 'Pilih node lain sebagai tujuan relasi');
+        return;
+      }
+      if (targetNode.parentId === sourceId || sourceNode.parentId === targetId) {
+        showToast('info', 'Node ini sudah terhubung sebagai induk-anak');
+        return;
+      }
+      if (edgesRef.current.some((e) => e.source === sourceId && e.target === targetId)) {
+        showToast('info', 'Relasi ini sudah ada');
+        return;
+      }
+
+      pushHistory();
+      const newEdge: MindMapEdge = {
+        id: makeUuid(),
+        source: sourceId,
+        target: targetId,
+        relationLabel: 'berhubungan',
+      };
+      commitGraph(currentNodes, [...edgesRef.current, newEdge]);
+      showToast('ok', 'Relasi ditambahkan');
+    },
+    [commitGraph, linkSourceId, pushHistory, showToast],
+  );
 
   // Pintasan keyboard editor
   useEffect(() => {
@@ -412,6 +549,10 @@ function EditorWorkspaceInner({
         redo();
         return;
       }
+      if (key === 'escape' && linkSourceId) {
+        setLinkSourceId(null);
+        return;
+      }
       if (isTyping || modalState || mod) return;
 
       if (key === 'f') {
@@ -423,19 +564,25 @@ function EditorWorkspaceInner({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [fitView, handleAskDelete, handleSave, modalState, redo, selectedId, undo]);
+  }, [fitView, handleAskDelete, handleSave, linkSourceId, modalState, redo, selectedId, undo]);
 
-  const handleToggleCollapse = useCallback((id: string) => {
-    setCollapsedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-  }, []);
+  const handleToggleCollapse = useCallback(
+    (id: string) => {
+      setCollapsedIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) {
+          next.delete(id);
+        } else {
+          if (selectedId && getDescendantIds(nodesRef.current, id).includes(selectedId)) {
+            setSelectedId(id);
+          }
+          next.add(id);
+        }
+        return next;
+      });
+    },
+    [selectedId],
+  );
 
   const hiddenNodeIds = useMemo(() => {
     const hidden = new Set<string>();
@@ -446,9 +593,9 @@ function EditorWorkspaceInner({
   }, [collapsedIds, nodes]);
 
   const highlightedPathIds = useMemo(() => {
-    if (!selectedId) return null;
+    if (!selectedId || linkSourceId) return null;
     return new Set<string>([selectedId, ...getAncestorIds(nodes, selectedId)]);
-  }, [nodes, selectedId]);
+  }, [linkSourceId, nodes, selectedId]);
 
   const flowNodes: MindMapFlowNode[] = useMemo(
     () =>
@@ -476,6 +623,7 @@ function EditorWorkspaceInner({
               hiddenChildCount: descendants.length,
               isHighlighted,
               isDimmed,
+              isLinkingTarget: Boolean(linkSourceId && linkSourceId !== node.id),
               onStartEdit: handleStartEdit,
               onCommitEdit: handleCommitEdit,
               onAddChild: handleAddSingleChild,
@@ -492,6 +640,7 @@ function EditorWorkspaceInner({
       handleToggleCollapse,
       hiddenNodeIds,
       highlightedPathIds,
+      linkSourceId,
       nodeMeta,
       nodes,
       selectedId,
@@ -503,6 +652,7 @@ function EditorWorkspaceInner({
       edges
         .filter((edge) => !hiddenNodeIds.has(edge.source) && !hiddenNodeIds.has(edge.target))
         .map((edge) => {
+          const cross = isCrossEdge(nodes, edge);
           const targetMeta = nodeMeta[edge.target] ?? { depth: 1, groupIndex: 0 };
           const isHighlighted = highlightedPathIds
             ? highlightedPathIds.has(edge.source) && highlightedPathIds.has(edge.target)
@@ -517,47 +667,44 @@ function EditorWorkspaceInner({
               depth: targetMeta.depth,
               groupIndex: targetMeta.groupIndex,
               relationLabel: edge.relationLabel,
+              isCross: cross,
               isHighlighted,
               isDimmed,
             },
           };
         }),
-    [edges, hiddenNodeIds, highlightedPathIds, nodeMeta],
+    [edges, hiddenNodeIds, highlightedPathIds, nodeMeta, nodes],
   );
 
-  const handleNodesChange = useCallback(
-    (changes: NodeChange<MindMapFlowNode>[]) => {
-      let moved = false;
-      let startedDrag = false;
-      const updated = new Map<string, { x: number; y: number }>();
+  const handleNodesChange = useCallback((changes: NodeChange<MindMapFlowNode>[]) => {
+    let moved = false;
+    const updated = new Map<string, { x: number; y: number }>();
 
-      for (const change of changes) {
-        if (change.type === 'position' && change.position) {
-          if (change.dragging) startedDrag = true;
-          updated.set(change.id, change.position);
-          moved = true;
-        }
+    for (const change of changes) {
+      if (change.type === 'position' && change.position) {
+        updated.set(change.id, change.position);
+        moved = true;
       }
+    }
 
-      if (!moved) return;
-      if (startedDrag && pastRef.current[pastRef.current.length - 1] !== nodesRef.current) {
-        // Simpan titik sebelum drag dimulai hanya sekali
-      }
-      const next = nodesRef.current.map((n) => {
-        const pos = updated.get(n.id);
-        return pos ? { ...n, position: pos } : n;
-      });
-      nodesRef.current = next;
-      setNodes(next);
-      setSaveStatus('unsaved');
-    },
-    [],
-  );
-
-  const handleSelectionChange = useCallback((params: OnSelectionChangeParams) => {
-    const first = params.nodes[0];
-    setSelectedId(first ? first.id : null);
+    if (!moved) return;
+    const next = nodesRef.current.map((n) => {
+      const pos = updated.get(n.id);
+      return pos ? { ...n, position: pos } : n;
+    });
+    nodesRef.current = next;
+    setNodes(next);
+    setSaveStatus('unsaved');
   }, []);
+
+  const handleSelectionChange = useCallback(
+    (params: OnSelectionChangeParams) => {
+      if (linkSourceId) return;
+      const first = params.nodes[0];
+      setSelectedId(first ? first.id : null);
+    },
+    [linkSourceId],
+  );
 
   const handleBack = () => {
     if (saveStatus === 'unsaved' || saveStatus === 'failed') {
@@ -567,19 +714,27 @@ function EditorWorkspaceInner({
     }
   };
 
+  const selectedOutgoingLinks = useMemo(
+    () =>
+      selectedNode
+        ? edges.filter((e) => e.source === selectedNode.id && isCrossEdge(nodes, e))
+        : [],
+    [edges, nodes, selectedNode],
+  );
+
   const statusBadge = {
     saved: { text: 'Tersimpan', Icon: Check, cls: 'bg-green-100 text-green-800' },
     unsaved: { text: 'Belum tersimpan', Icon: AlertTriangle, cls: 'bg-amber-100 text-amber-800' },
-    saving: { text: 'Menyimpan...', Icon: Loader2, cls: 'bg-[#EDE9FE] text-[#4C3BA8]' },
+    saving: { text: 'Menyimpan...', Icon: Loader2, cls: 'bg-[#ECE9E1] text-[#2B2A27]' },
     failed: { text: 'Gagal menyimpan', Icon: AlertTriangle, cls: 'bg-red-100 text-red-700' },
   }[saveStatus];
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="relative z-40 flex flex-wrap items-center gap-2 border-b-2 border-[#E4E0FB] bg-white px-3 py-2">
+      <header className="relative z-40 flex flex-wrap items-center gap-2 border-b-2 border-[#DAD6CC] bg-white px-3 py-2">
         <button type="button" onClick={handleBack} className={UI_CLASSES.btnSecondary}>
           <ArrowLeft size={18} aria-hidden="true" />
-          Kembali
+          {tr('Kembali')}
         </button>
 
         {titleEditing ? (
@@ -606,7 +761,7 @@ function EditorWorkspaceInner({
             type="button"
             onClick={() => setTitleEditing(true)}
             title="Klik untuk ganti judul"
-            className="min-h-[44px] max-w-[180px] cursor-pointer truncate rounded-xl px-2 text-lg font-black hover:bg-[#F3F0FF] sm:max-w-xs"
+            className="min-h-[44px] max-w-[180px] cursor-pointer truncate rounded-xl px-2 font-serif text-xl hover:bg-[#F1EEE7] sm:max-w-xs"
           >
             {title}
           </button>
@@ -614,7 +769,7 @@ function EditorWorkspaceInner({
 
         <span
           aria-live="polite"
-          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-sm font-extrabold ${statusBadge.cls}`}
+          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-sm font-semibold ${statusBadge.cls}`}
         >
           <statusBadge.Icon
             size={14}
@@ -622,16 +777,17 @@ function EditorWorkspaceInner({
             aria-hidden="true"
           />
           {statusBadge.text}
-          {saveStatus === 'failed' && (
-            <button
-              type="button"
-              onClick={() => void handleSave()}
-              className="ml-1 min-h-[28px] cursor-pointer underline"
-            >
-              Coba lagi
-            </button>
-          )}
         </span>
+
+        {saveStatus === 'failed' && (
+          <button
+            type="button"
+            onClick={() => void handleSave()}
+            className={UI_CLASSES.btnSecondary}
+          >
+            Coba lagi
+          </button>
+        )}
 
         <div className="flex-1" />
 
@@ -640,7 +796,7 @@ function EditorWorkspaceInner({
           aria-label="Undo (Ctrl+Z)"
           title="Undo (Ctrl+Z)"
           onClick={undo}
-          className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#4C3BA8] hover:bg-[#EDE9FE]"
+          className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
         >
           <Undo2 size={18} aria-hidden="true" />
         </button>
@@ -649,7 +805,7 @@ function EditorWorkspaceInner({
           aria-label="Redo (Ctrl+Y)"
           title="Redo (Ctrl+Y)"
           onClick={redo}
-          className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#4C3BA8] hover:bg-[#EDE9FE]"
+          className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
         >
           <Redo2 size={18} aria-hidden="true" />
         </button>
@@ -660,17 +816,17 @@ function EditorWorkspaceInner({
             aria-label="Bantuan pintasan keyboard"
             title="Bantuan pintasan keyboard"
             onClick={() => setHelpOpen((prev) => !prev)}
-            className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#4C3BA8] hover:bg-[#EDE9FE]"
+            className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
           >
             <HelpCircle size={18} aria-hidden="true" />
           </button>
           {helpOpen && (
             <div className={`${UI_CLASSES.card} absolute right-0 top-12 z-50 w-64 p-3`}>
-              <p className="mb-1 font-extrabold">Pintasan keyboard</p>
+              <p className="mb-1 font-semibold">Pintasan keyboard</p>
               <dl className="text-sm font-semibold">
                 {SHORTCUTS.map(([keyLabel, desc]) => (
                   <div key={keyLabel} className="flex justify-between gap-2 py-0.5">
-                    <dt className="font-extrabold">{keyLabel}</dt>
+                    <dt className="font-semibold">{keyLabel}</dt>
                     <dd>{desc}</dd>
                   </div>
                 ))}
@@ -679,7 +835,13 @@ function EditorWorkspaceInner({
           )}
         </div>
 
-        <button type="button" onClick={() => void handleExportPng()} className={UI_CLASSES.btnSecondary}>
+        <LangSwitch />
+
+        <button
+          type="button"
+          onClick={() => void handleExportPng()}
+          className={UI_CLASSES.btnSecondary}
+        >
           <Download size={18} aria-hidden="true" />
           <span className="hidden sm:inline">Export PNG</span>
           <span className="sm:hidden">PNG</span>
@@ -703,6 +865,23 @@ function EditorWorkspaceInner({
         style={{ minHeight: 'calc(100vh - 66px)' }}
       >
         <div className="relative flex-1">
+          {/* Defs marker panah untuk relasi silang antar-node */}
+          <svg className="pointer-events-none absolute h-0 w-0" aria-hidden="true">
+            <defs>
+              <marker
+                id="mm-cross-arrow"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto-start-reverse"
+              >
+                <path d="M0 0L10 5L0 10z" fill="#141414" />
+              </marker>
+            </defs>
+          </svg>
+
           <ReactFlow
             nodes={flowNodes}
             edges={flowEdges}
@@ -710,20 +889,26 @@ function EditorWorkspaceInner({
             edgeTypes={EDGE_TYPES}
             onNodesChange={handleNodesChange}
             onNodeDragStart={() => pushHistory()}
+            onNodeClick={(_e, node) => {
+              if (linkSourceId) {
+                handleCompleteLink(node.id);
+              }
+            }}
             onSelectionChange={handleSelectionChange}
             onPaneClick={() => {
               setSelectedId(null);
               setEditingNodeId(null);
+              setLinkSourceId(null);
               setHelpOpen(false);
             }}
             minZoom={0.25}
             maxZoom={2}
             fitView
-            className="bg-[#FAFAFF]"
+            className="bg-[#F5F3EE]"
           >
             <Background
               variant={BackgroundVariant.Dots}
-              color="#D9D4F7"
+              color="#CFCABD"
               gap={24}
               size={1.5}
             />
@@ -731,26 +916,51 @@ function EditorWorkspaceInner({
               <MiniMap
                 pannable
                 zoomable
-                className="!hidden !rounded-2xl !border-2 !border-[#E4E0FB] !bg-white !shadow-[0_10px_30px_-12px_rgba(99,102,241,0.35)] md:!block"
+                className="!hidden !rounded-2xl !border !border-[#DAD6CC] !bg-white !shadow-sm md:!block"
                 nodeColor={(n) => {
                   const depth = (n.data as { depth?: number } | undefined)?.depth ?? 0;
                   const gi = (n.data as { groupIndex?: number } | undefined)?.groupIndex ?? 0;
-                  if (depth === 0) return '#6B4FD8';
+                  if (depth === 0) return '#5E60E8';
                   return (BRANCH_STYLES[Math.max(0, gi)] ?? BRANCH_STYLES[0]!).bd;
                 }}
               />
             )}
           </ReactFlow>
 
-          {/* Banner & Petunjuk */}
+          {/* Banner Offline, Mode Hubungkan, Hasil AI, & Petunjuk */}
           <div
             data-export-ignore="true"
             className="pointer-events-none absolute left-4 right-4 top-3 z-20 flex flex-col items-center gap-2"
           >
+            {isOffline && (
+              <div
+                role="alert"
+                className="pointer-events-auto flex min-h-[44px] items-center gap-2 rounded-full bg-[#2B2A27] px-4 text-sm font-medium text-[#F5F3EE]"
+              >
+                <WifiOff size={16} aria-hidden="true" />
+                Koneksi terputus. Perubahan tidak akan hilang
+              </div>
+            )}
+            {linkSourceId && (
+              <div
+                role="status"
+                className="pointer-events-auto flex items-center gap-2 rounded-full bg-[#5E60E8] pl-4 pr-1 text-sm font-medium text-white"
+              >
+                <Link2 size={16} aria-hidden="true" />
+                Pilih node tujuan relasi
+                <button
+                  type="button"
+                  onClick={() => setLinkSourceId(null)}
+                  className="min-h-[44px] cursor-pointer px-3 underline"
+                >
+                  Batal
+                </button>
+              </div>
+            )}
             {bannerOpen && (
               <div
                 role="status"
-                className="pointer-events-auto flex items-center gap-2 rounded-full border-2 border-amber-200 bg-amber-50 pl-4 pr-1 text-sm font-bold text-amber-900"
+                className="pointer-events-auto flex items-center gap-2 rounded-full border-2 border-amber-200 bg-amber-50 pl-4 pr-1 text-sm font-medium text-amber-900"
               >
                 <Sparkles size={16} aria-hidden="true" />
                 Hasil AI perlu ditinjau
@@ -765,14 +975,14 @@ function EditorWorkspaceInner({
               </div>
             )}
             {hintOpen && (
-              <div className="pointer-events-auto flex items-center gap-2 rounded-full border-2 border-[#DDD6FE] bg-white pl-4 pr-1 text-sm font-bold text-[#4C3BA8]">
+              <div className="pointer-events-auto flex items-center gap-2 rounded-full border-2 border-[#D3CFC4] bg-white pl-4 pr-1 text-sm font-medium text-[#2B2A27]">
                 <Lightbulb size={16} aria-hidden="true" />
                 Klik dua kali untuk mengubah, tarik untuk memindah
                 <button
                   type="button"
                   aria-label="Tutup petunjuk"
                   onClick={() => setHintOpen(false)}
-                  className="inline-flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center rounded-full hover:bg-[#EDE9FE]"
+                  className="inline-flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center rounded-full hover:bg-[#ECE9E1]"
                 >
                   <X size={16} aria-hidden="true" />
                 </button>
@@ -786,7 +996,7 @@ function EditorWorkspaceInner({
               className={`${UI_CLASSES.card} absolute inset-x-6 top-1/3 z-20 mx-auto max-w-sm p-6 text-center`}
             >
               <Mascot className="mx-auto w-24" />
-              <p className="text-lg font-extrabold">Kanvas masih kosong</p>
+              <p className="text-lg font-semibold">Kanvas masih kosong</p>
               <button
                 type="button"
                 onClick={() => {
@@ -820,7 +1030,7 @@ function EditorWorkspaceInner({
               aria-label="Zoom in"
               title="Zoom in"
               onClick={() => void zoomIn({ duration: 200 })}
-              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#4C3BA8] hover:bg-[#EDE9FE]"
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
             >
               <ZoomIn size={18} aria-hidden="true" />
             </button>
@@ -829,7 +1039,7 @@ function EditorWorkspaceInner({
               aria-label="Zoom out"
               title="Zoom out"
               onClick={() => void zoomOut({ duration: 200 })}
-              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#4C3BA8] hover:bg-[#EDE9FE]"
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
             >
               <ZoomOut size={18} aria-hidden="true" />
             </button>
@@ -838,19 +1048,29 @@ function EditorWorkspaceInner({
               aria-label="Fit view (F)"
               title="Fit view (F)"
               onClick={() => void fitView({ padding: 0.2, duration: 250 })}
-              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#4C3BA8] hover:bg-[#EDE9FE]"
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
             >
               <Maximize size={18} aria-hidden="true" />
             </button>
-            <span className="mx-1 h-6 w-px bg-[#E4E0FB]" aria-hidden="true" />
+            <span className="mx-1 h-6 w-px bg-[#DAD6CC]" aria-hidden="true" />
             <button
               type="button"
               aria-label="Tambah node"
               title="Tambah node"
               onClick={() => handleAddSingleChild(selectedId ?? undefined)}
-              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#4C3BA8] hover:bg-[#EDE9FE]"
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
             >
               <Plus size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="Hubungkan node"
+              title="Hubungkan node"
+              disabled={!selectedNode}
+              onClick={() => selectedNode && setLinkSourceId(selectedNode.id)}
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Link2 size={18} aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -858,11 +1078,11 @@ function EditorWorkspaceInner({
               title="Hapus node (Delete)"
               disabled={!selectedNode}
               onClick={() => selectedNode && handleAskDelete(selectedNode.id)}
-              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-red-600 hover:bg-[#EDE9FE] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-red-600 hover:bg-[#ECE9E1] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Trash2 size={18} aria-hidden="true" />
             </button>
-            <span className="mx-1 h-6 w-px bg-[#E4E0FB]" aria-hidden="true" />
+            <span className="mx-1 h-6 w-px bg-[#DAD6CC]" aria-hidden="true" />
             <button
               type="button"
               aria-label="Rapikan otomatis"
@@ -872,20 +1092,32 @@ function EditorWorkspaceInner({
                 commitGraph(computeAutoLayout(nodesRef.current));
                 setTimeout(() => void fitView({ padding: 0.2, duration: 250 }), 40);
               }}
-              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#4C3BA8] hover:bg-[#EDE9FE]"
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
             >
               <Network size={18} aria-hidden="true" />
             </button>
+            <span
+              title="Jumlah node / batas maksimum"
+              className={`whitespace-nowrap px-2 text-sm font-semibold ${
+                nodes.length >= 45 ? 'text-amber-800' : 'text-[#6B675F]'
+              }`}
+            >
+              {nodes.length}/{APP_LIMITS.maxNodesPerGeneration} node
+            </span>
           </div>
         </div>
 
         {/* Panel Detail Node */}
-        {selectedNode && (
+        {selectedNode && !linkSourceId && (
           <NodeDetailPanel
             key={selectedNode.id}
             node={selectedNode}
             allNodes={nodes}
+            outgoingLinks={selectedOutgoingLinks}
             depth={nodeMeta[selectedNode.id]?.depth ?? 0}
+            hasChildren={nodes.some((n) => n.parentId === selectedNode.id)}
+            isCollapsed={collapsedIds.has(selectedNode.id)}
+            hiddenChildCount={getDescendantIds(nodes, selectedNode.id).length}
             onClose={() => setSelectedId(null)}
             onStartEdit={pushHistory}
             onUpdateNode={(id, patch) => {
@@ -903,10 +1135,27 @@ function EditorWorkspaceInner({
               }
             }}
             onAddChild={(pid) => handleAddSingleChild(pid)}
+            onToggleCollapse={handleToggleCollapse}
+            onStartLinkMode={(sourceId) => setLinkSourceId(sourceId)}
+            onUpdateLinkLabel={(edgeId, relationLabel) => {
+              const nextEdges = edgesRef.current.map((edge) =>
+                edge.id === edgeId ? { ...edge, relationLabel } : edge,
+              );
+              edgesRef.current = nextEdges;
+              setEdges(nextEdges);
+              setSaveStatus('unsaved');
+            }}
+            onDeleteLink={(edgeId) => {
+              pushHistory();
+              const nextEdges = edgesRef.current.filter((edge) => edge.id !== edgeId);
+              commitGraph(nodesRef.current, nextEdges);
+            }}
             onAskDelete={handleAskDelete}
             onApplyExpansion={(pid, items) => {
-              addChildrenToParent(pid, items);
-              showToast('ok', 'Subtopik ditambahkan');
+              const ids = addChildrenToParent(pid, items);
+              if (ids.length > 0) {
+                showToast('ok', 'Subtopik ditambahkan');
+              }
             }}
           />
         )}
@@ -915,7 +1164,7 @@ function EditorWorkspaceInner({
       {/* Modal Konfirmasi Hapus Node Beranak */}
       {modalState?.type === 'delete' && (
         <Modal title="Hapus node?" onClose={() => setModalState(null)}>
-          <p className="font-semibold text-[#5B5488]">
+          <p className="font-semibold text-[#6B675F]">
             Node {nodes.find((n) => n.id === modalState.id)?.label ?? ''} punya{' '}
             {getDescendantIds(nodes, modalState.id).length} subnode. Hapus node dan semua
             turunannya?
@@ -942,7 +1191,7 @@ function EditorWorkspaceInner({
       {/* Modal Konfirmasi Keluar Belum Tersimpan */}
       {modalState?.type === 'exit' && (
         <Modal title="Keluar tanpa menyimpan?" onClose={() => setModalState(null)}>
-          <p className="font-semibold text-[#5B5488]">Ada perubahan yang belum tersimpan.</p>
+          <p className="font-semibold text-[#6B675F]">Ada perubahan yang belum tersimpan.</p>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             <button
               type="button"
@@ -963,9 +1212,9 @@ function EditorWorkspaceInner({
             </button>
             <button
               type="button"
-              onClick={async () => {
-                const ok = await handleSave();
-                if (ok) router.push('/dashboard');
+              onClick={() => {
+                setModalState(null);
+                void handleSave(() => router.push('/dashboard'));
               }}
               className={UI_CLASSES.btnPrimary}
             >
@@ -975,10 +1224,81 @@ function EditorWorkspaceInner({
         </Modal>
       )}
 
+      {/* Modal Simpan Sebagai Tamu */}
+      {modalState?.type === 'guest-save' && (
+        <Modal title="Simpan proyek ini?" onClose={() => setModalState(null)}>
+          <p className="font-semibold text-[#6B675F]">
+            Masuk dengan satu langkah agar proyek tersimpan permanen di akunmu, atau simpan
+            sementara di browser sebagai tamu.
+          </p>
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setModalState(null)}
+              className={UI_CLASSES.btnSecondary}
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const after = modalState.afterSave;
+                setGuestSaveAck();
+                setModalState(null);
+                void performSave(after);
+              }}
+              className={UI_CLASSES.btnSecondary}
+            >
+              Simpan sementara
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                pendingAfterAuthRef.current = modalState.afterSave ?? null;
+                setModalState(null);
+                setAuthOpen(true);
+              }}
+              className={UI_CLASSES.btnPrimary}
+            >
+              Masuk &amp; simpan
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {/* Modal Sesi Berakhir */}
+      {modalState?.type === 'expired' && (
+        <Modal title="Sesi berakhir" onClose={() => setModalState(null)}>
+          <p className="font-semibold text-[#6B675F]">
+            Sesi berakhir. Masuk lagi untuk menyimpan. Perubahan di layar tetap aman.
+          </p>
+          <div className="mt-4 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setModalState(null)}
+              className={UI_CLASSES.btnSecondary}
+            >
+              Nanti
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                pendingAfterAuthRef.current = modalState.afterSave ?? null;
+                setModalState(null);
+                setAuthOpen(true);
+              }}
+              className={UI_CLASSES.btnPrimary}
+            >
+              Masuk
+            </button>
+          </div>
+        </Modal>
+      )}
+
       {/* Modal Pulihkan Cadangan Lokal (jika koneksi putus sebelumnya) */}
       {modalState?.type === 'restore-backup' && (
         <Modal title="Pulihkan perubahan terakhir?" onClose={() => setModalState(null)}>
-          <p className="font-semibold text-[#5B5488]">
+          <p className="font-semibold text-[#6B675F]">
             Ditemukan perubahan lokal yang belum sempat tersimpan ke server. Ingin memulihkannya?
           </p>
           <div className="mt-4 flex justify-end gap-2">
@@ -1017,7 +1337,9 @@ function EditorWorkspaceInner({
         <AuthModal
           onClose={() => setAuthOpen(false)}
           onAuthenticated={() => {
-            void handleSave();
+            const after = pendingAfterAuthRef.current ?? undefined;
+            pendingAfterAuthRef.current = null;
+            void performSave(after);
           }}
         />
       )}

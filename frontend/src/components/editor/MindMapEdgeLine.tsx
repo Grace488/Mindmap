@@ -8,6 +8,7 @@ export interface MindMapEdgeData extends Record<string, unknown> {
   depth: number;
   groupIndex: number;
   relationLabel?: string;
+  isCross?: boolean;
   isHighlighted?: boolean;
   isDimmed?: boolean;
 }
@@ -24,7 +25,7 @@ function MindMapEdgeLineComponent({
   targetPosition,
   data,
 }: EdgeProps<MindMapFlowEdge>) {
-  const [edgePath] = getBezierPath({
+  const [edgePath, labelX, labelY] = getBezierPath({
     sourceX,
     sourceY,
     sourcePosition,
@@ -32,6 +33,38 @@ function MindMapEdgeLineComponent({
     targetY,
     targetPosition,
   });
+
+  if (data?.isCross) {
+    return (
+      <g>
+        <path
+          id={id}
+          d={edgePath}
+          fill="none"
+          stroke="#141414"
+          strokeWidth={1.5}
+          strokeDasharray="5 4"
+          markerEnd="url(#mm-cross-arrow)"
+          opacity={data.isDimmed ? 0.3 : 0.9}
+        />
+        {data.relationLabel && (
+          <text
+            x={labelX}
+            y={labelY - 6}
+            textAnchor="middle"
+            fontSize={14}
+            fontWeight={600}
+            fill="#141414"
+            stroke="#F5F3EE"
+            strokeWidth={5}
+            paintOrder="stroke"
+          >
+            {data.relationLabel}
+          </text>
+        )}
+      </g>
+    );
+  }
 
   const depth = data?.depth ?? 1;
   const groupIndex = data?.groupIndex ?? 0;

@@ -102,18 +102,16 @@ export default function EditorPage() {
 
   if (errorMsg) {
     return (
-      <div className="flex min-h-screen items-center justify-center px-4">
-        <div role="alert" className={`${UI_CLASSES.card} max-w-md p-8 text-center`}>
-          <Mascot className="mx-auto w-24" />
-          <h1 className="mt-3 flex items-center justify-center gap-2 text-xl font-black text-red-700">
-            <AlertTriangle size={20} aria-hidden="true" />
-            Proyek tidak dapat dibuka
-          </h1>
-          <p className="mt-2 font-semibold text-[#5B5488]">{errorMsg}</p>
-          <Link href="/dashboard" className={`${UI_CLASSES.btnPrimary} mt-5`}>
-            Kembali ke Dashboard
-          </Link>
-        </div>
+      <div className="mx-auto max-w-md px-4 py-20 text-center">
+        <Mascot className="mx-auto w-40" />
+        <h1 className="mt-4 font-serif text-4xl">Proyek tidak ditemukan</h1>
+        <p className="mt-2 flex items-center justify-center gap-1.5 text-[#6B675F]">
+          <AlertTriangle size={16} className="shrink-0 text-red-700" aria-hidden="true" />
+          <span>{errorMsg}</span>
+        </p>
+        <Link href="/dashboard" className={`${UI_CLASSES.btnPrimary} mt-6`}>
+          Kembali ke Dashboard
+        </Link>
       </div>
     );
   }
@@ -121,8 +119,8 @@ export default function EditorPage() {
   if (!loaded) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
-        <Loader2 size={32} className="animate-spin text-[#6B4FD8]" aria-hidden="true" />
-        <p className="mt-3 font-extrabold text-[#5B5488]">Membuka editor mind map...</p>
+        <Loader2 size={32} className="animate-spin text-[#5E60E8]" aria-hidden="true" />
+        <p className="mt-3 font-semibold text-[#6B675F]">Membuka editor mind map...</p>
       </div>
     );
   }

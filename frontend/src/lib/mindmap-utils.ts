@@ -10,12 +10,12 @@ export interface BranchVisualStyle {
 }
 
 export const BRANCH_STYLES: readonly BranchVisualStyle[] = [
-  { bg: '#EDE9FE', bd: '#6B4FD8', borderStyle: 'solid', width: 3, glyph: '●', dashArray: '' },
-  { bg: '#DBEAFE', bd: '#2563EB', borderStyle: 'dashed', width: 2, glyph: '■', dashArray: '9 6' },
-  { bg: '#FCE7F3', bd: '#DB2777', borderStyle: 'dotted', width: 3, glyph: '▲', dashArray: '2 6' },
+  { bg: '#E4E4FD', bd: '#5E60E8', borderStyle: 'solid', width: 3, glyph: '●', dashArray: '' },
+  { bg: '#E1ECF8', bd: '#2F6FB8', borderStyle: 'dashed', width: 2, glyph: '■', dashArray: '9 6' },
+  { bg: '#F8E4DC', bd: '#C2573A', borderStyle: 'dotted', width: 3, glyph: '▲', dashArray: '2 6' },
   {
-    bg: '#DCFCE7',
-    bd: '#15803D',
+    bg: '#E6EDDA',
+    bd: '#4E7A2C',
     borderStyle: 'double',
     width: 4,
     glyph: '◆',
@@ -126,13 +126,27 @@ export function buildHierarchyEdges(
   nodes: FlatMindMapNode[],
   existingEdges: MindMapEdge[] = [],
 ): MindMapEdge[] {
+  const validNodeIds = new Set(nodes.map((n) => n.id));
+  const nodeById = new Map(nodes.map((n) => [n.id, n]));
   const existingMap = new Map<string, MindMapEdge>();
+  const crossEdges: MindMapEdge[] = [];
+
   for (const edge of existingEdges) {
     existingMap.set(`${edge.source}:${edge.target}`, edge);
+    const targetNode = nodeById.get(edge.target);
+    if (
+      validNodeIds.has(edge.source) &&
+      validNodeIds.has(edge.target) &&
+      edge.source !== edge.target &&
+      targetNode &&
+      targetNode.parentId !== edge.source
+    ) {
+      crossEdges.push(edge);
+    }
   }
 
-  return nodes
-    .filter((n) => n.parentId !== null)
+  const hierarchyEdges = nodes
+    .filter((n) => n.parentId !== null && validNodeIds.has(n.parentId))
     .map((n) => {
       const key = `${n.parentId}:${n.id}`;
       const prev = existingMap.get(key);
@@ -143,6 +157,13 @@ export function buildHierarchyEdges(
         relationLabel: prev?.relationLabel ?? '',
       };
     });
+
+  return [...hierarchyEdges, ...crossEdges];
+}
+
+export function isCrossEdge(nodes: FlatMindMapNode[], edge: MindMapEdge): boolean {
+  const target = nodes.find((n) => n.id === edge.target);
+  return target ? target.parentId !== edge.source : false;
 }
 
 export function getAncestorLabels(nodes: FlatMindMapNode[], nodeId: string): string[] {
@@ -294,6 +315,78 @@ export interface DemoScenario {
   mapType: MapType;
   sourceText: string;
   nodes: FlatMindMapNode[];
+}
+
+const LAUNCH_TREE_EN: TreeSeed = [
+  'Product Launch',
+  [
+    ['Goals', ['Reach 1,000 users', 'Success metrics']],
+    ['Steps', ['Research', ['Design', [['Wireframe', ['Usability test']]]], 'Release']],
+    ['Risks', ['Budget', 'Schedule', 'Team', 'Market']],
+    ['Schedule', ['Week 1', 'Week 2']],
+  ],
+];
+
+const SAMPLE_SOURCE_TEXT_EN =
+  'Kickoff meeting for a note-taking app. Goal: release the beta next month with 1,000 early users. Steps: user research, wireframe design, usability testing, then release. Risks: limited budget, tight schedule, small team, and a crowded market. Week 1 for research, week 2 for design.';
+
+export function getSampleSourceText(lang: 'id' | 'en'): string {
+  return lang === 'en' ? SAMPLE_SOURCE_TEXT_EN : SAMPLE_SOURCE_TEXT;
+}
+
+export function getDemoScenarios(lang: 'id' | 'en'): DemoScenario[] {
+  if (lang === 'en') {
+    return [
+      {
+        id: 'meeting',
+        tabLabel: 'Meeting Notes',
+        title: 'Product Launch',
+        mapType: 'planning',
+        sourceText: SAMPLE_SOURCE_TEXT_EN,
+        nodes: buildTreeNodes(LAUNCH_TREE_EN, 0),
+      },
+      {
+        id: 'lecture',
+        tabLabel: 'Lecture Notes',
+        title: 'Effective Study Strategy',
+        mapType: 'summary',
+        sourceText:
+          'Studying feels much clearer when time, method, and environment work together. Build a realistic schedule with short focus blocks and rest breaks. Avoid passive rereading—use active recall, spaced repetition, and practice quizzes to check understanding. Set up a quiet, well-lit desk and review progress every week.',
+        nodes: buildTreeNodes(
+          [
+            'Study Strategy',
+            [
+              ['Time Management', ['Realistic schedule', 'Focus blocks + breaks']],
+              ['Active Methods', ['Active recall', 'Spaced repetition', 'Practice quizzes']],
+              ['Environment', ['Minimal distractions', 'Weekly review']],
+            ],
+          ],
+          100,
+        ),
+      },
+      {
+        id: 'idea',
+        tabLabel: 'Business Idea',
+        title: 'Neighborhood Coffee Shop',
+        mapType: 'brainstorming',
+        sourceText:
+          'A small coffee shop can start with a simple, testable concept. Build a focused core menu with signature coffee, non-coffee drinks, and light snacks. Understand nearby customers: commuters want quick service, students need a cozy study spot, and locals enjoy a friendly vibe. Promote via local social media and track inventory and hours weekly.',
+        nodes: buildTreeNodes(
+          [
+            'Local Coffee Shop',
+            [
+              ['Core Menu', ['Signature coffee', 'Non-coffee', 'Light snacks']],
+              ['Customer Segments', ['Commuters', 'Students', 'Locals']],
+              ['Promotion', ['Local social media', 'Community events']],
+              ['Operations', ['Opening hours', 'Track inventory']],
+            ],
+          ],
+          200,
+        ),
+      },
+    ];
+  }
+  return DEMO_SCENARIOS;
 }
 
 export const DEMO_SCENARIOS: DemoScenario[] = [
