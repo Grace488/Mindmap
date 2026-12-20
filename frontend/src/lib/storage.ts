@@ -4,6 +4,71 @@ const PENDING_DRAFT_KEY = 'mindmap:pending-new-draft';
 const BACKUP_PREFIX = 'mindmap:editor-backup:';
 const PREVIEW_PREFIX = 'mindmap:project-preview:';
 const GUEST_SAVE_ACK_KEY = 'mindmap:guest-save-ack';
+const DECORATIONS_PREFIX = 'mindmap:decorations:';
+
+export type StickyColorKey = 'butter' | 'peach' | 'blush' | 'mint' | 'sky' | 'lavender';
+export type StickerKind =
+  | 'star'
+  | 'sparkle'
+  | 'heart'
+  | 'lightbulb'
+  | 'flag'
+  | 'check'
+  | 'pin'
+  | 'trophy';
+
+export interface StickyNoteItem {
+  id: string;
+  text: string;
+  color: StickyColorKey;
+  position: { x: number; y: number };
+  rotation: number;
+}
+
+export interface StickerItem {
+  id: string;
+  kind: StickerKind;
+  position: { x: number; y: number };
+  scale: number;
+}
+
+export interface EditorDecorations {
+  stickies: StickyNoteItem[];
+  stickers: StickerItem[];
+  nodeColors: Record<string, string>;
+}
+
+const EMPTY_DECORATIONS: EditorDecorations = {
+  stickies: [],
+  stickers: [],
+  nodeColors: {},
+};
+
+export function saveEditorDecorations(projectKey: string, data: EditorDecorations): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(`${DECORATIONS_PREFIX}${projectKey}`, JSON.stringify(data));
+  } catch {
+    // Abaikan jika storage penuh
+  }
+}
+
+export function loadEditorDecorations(projectKey: string): EditorDecorations {
+  if (typeof window === 'undefined') return EMPTY_DECORATIONS;
+  try {
+    const raw = localStorage.getItem(`${DECORATIONS_PREFIX}${projectKey}`);
+    if (!raw) return EMPTY_DECORATIONS;
+    const parsed = JSON.parse(raw) as Partial<EditorDecorations>;
+    return {
+      stickies: Array.isArray(parsed.stickies) ? parsed.stickies : [],
+      stickers: Array.isArray(parsed.stickers) ? parsed.stickers : [],
+      nodeColors:
+        parsed.nodeColors && typeof parsed.nodeColors === 'object' ? parsed.nodeColors : {},
+    };
+  } catch {
+    return EMPTY_DECORATIONS;
+  }
+}
 
 export interface PendingNewDraft {
   title: string;

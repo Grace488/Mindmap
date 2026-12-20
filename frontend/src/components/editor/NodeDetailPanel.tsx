@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useTr } from '@/components/LangProvider';
+import { NODE_CUSTOM_COLORS } from '@/components/editor/decorations';
 import { APP_LIMITS, UI_CLASSES } from '@/config/limits';
 import { ApiClientError, expandMindMapNode } from '@/lib/api';
 import { getAncestorLabels } from '@/lib/mindmap-utils';
@@ -42,6 +43,8 @@ interface NodeDetailPanelProps {
   onDeleteLink: (edgeId: string) => void;
   onAskDelete: (id: string) => void;
   onApplyExpansion: (parentId: string, items: { label: string; description: string }[]) => void;
+  nodeColor?: string;
+  onChangeNodeColor: (id: string, colorKey: string | null) => void;
 }
 
 export function NodeDetailPanel({
@@ -63,6 +66,8 @@ export function NodeDetailPanel({
   onDeleteLink,
   onAskDelete,
   onApplyExpansion,
+  nodeColor,
+  onChangeNodeColor,
 }: NodeDetailPanelProps) {
   const tr = useTr();
   const [aiOpen, setAiOpen] = useState(false);
@@ -190,6 +195,39 @@ export function NodeDetailPanel({
           <p className="text-sm font-semibold text-[#6B675F]">
             {node.description.length}/{APP_LIMITS.maxNodeDescLength}
           </p>
+
+          <div className="mt-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold">{tr('Warna node')}</span>
+              {nodeColor && (
+                <button
+                  type="button"
+                  onClick={() => onChangeNodeColor(node.id, null)}
+                  className="cursor-pointer text-xs font-semibold text-[#5E60E8] hover:underline"
+                >
+                  {tr('Reset')}
+                </button>
+              )}
+            </div>
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {NODE_CUSTOM_COLORS.map((c) => {
+                const active = nodeColor === c.key;
+                return (
+                  <button
+                    key={c.key}
+                    type="button"
+                    aria-label={`Color ${c.label}`}
+                    title={c.label}
+                    onClick={() => onChangeNodeColor(node.id, active ? null : c.key)}
+                    style={{ backgroundColor: c.bg, borderColor: c.bd }}
+                    className={`h-7 w-7 cursor-pointer rounded-full border-2 transition-transform hover:scale-110 ${
+                      active ? 'scale-110 ring-2 ring-[#5E60E8] ring-offset-1' : ''
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          </div>
 
           <button
             type="button"

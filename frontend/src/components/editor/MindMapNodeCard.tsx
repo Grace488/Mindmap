@@ -19,6 +19,7 @@ export interface MindMapNodeData extends Record<string, unknown> {
   isHighlighted: boolean;
   isDimmed: boolean;
   isLinkingTarget: boolean;
+  customColor?: { bg: string; bd: string; text: string };
   onStartEdit: (id: string) => void;
   onCommitEdit: (id: string, nextLabel: string) => void;
   onAddChild: (id: string) => void;
@@ -33,17 +34,23 @@ function MindMapNodeCardComponent({ id, data, selected }: NodeProps<MindMapFlowN
   const branchStyle = BRANCH_STYLES[Math.max(data.groupIndex, 0)] ?? BRANCH_STYLES[0]!;
   const canAddChild = data.depth < APP_LIMITS.maxTreeDepth - 1;
 
-  const cardStyle = data.isRoot
+  const cardStyle = data.customColor
     ? {
-        background: '#141414',
-        color: '#F5F3EE',
-        border: '2px solid #141414',
+        background: data.customColor.bg,
+        color: data.customColor.text,
+        border: `2px solid ${data.customColor.bd}`,
       }
-    : {
-        background: branchStyle.bg,
-        color: '#141414',
-        border: `${data.depth === 1 ? branchStyle.width : 2}px ${branchStyle.borderStyle} ${branchStyle.bd}`,
-      };
+    : data.isRoot
+      ? {
+          background: '#141414',
+          color: '#F5F3EE',
+          border: '2px solid #141414',
+        }
+      : {
+          background: branchStyle.bg,
+          color: '#141414',
+          border: `${data.depth === 1 ? branchStyle.width : 2}px ${branchStyle.borderStyle} ${branchStyle.bd}`,
+        };
 
   return (
     <div
@@ -104,7 +111,7 @@ function MindMapNodeCardComponent({ id, data, selected }: NodeProps<MindMapFlowN
           <span
             aria-hidden="true"
             className="shrink-0 text-[11px]"
-            style={{ color: branchStyle.bd }}
+            style={{ color: data.customColor?.bd ?? branchStyle.bd }}
           >
             {branchStyle.glyph}
           </span>

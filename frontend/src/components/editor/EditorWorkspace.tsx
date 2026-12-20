@@ -28,6 +28,8 @@ import {
   Redo2,
   Save,
   Sparkles,
+  Star,
+  StickyNote,
   Trash2,
   Undo2,
   WifiOff,
@@ -43,6 +45,13 @@ import { useToast } from '@/components/ToastProvider';
 import { MindMapEdgeLine, type MindMapFlowEdge } from '@/components/editor/MindMapEdgeLine';
 import { MindMapNodeCard, type MindMapFlowNode } from '@/components/editor/MindMapNodeCard';
 import { NodeDetailPanel } from '@/components/editor/NodeDetailPanel';
+import { StickerNode, type StickerFlowNode } from '@/components/editor/StickerNode';
+import { StickyNoteNode, type StickyFlowNode } from '@/components/editor/StickyNoteNode';
+import {
+  STICKER_OPTIONS,
+  STICKY_COLORS,
+  getNodeCustomColor,
+} from '@/components/editor/decorations';
 import { APP_LIMITS, UI_CLASSES } from '@/config/limits';
 import { ApiClientError, createProject, saveProjectGraph } from '@/lib/api';
 import {
@@ -61,14 +70,25 @@ import {
   clearPendingNewDraft,
   getGuestSaveAck,
   loadEditorBackup,
+  loadEditorDecorations,
   saveEditorBackup,
+  saveEditorDecorations,
   saveProjectPreviewNodes,
   setGuestSaveAck,
+  type EditorDecorations,
+  type StickerKind,
+  type StickyColorKey,
 } from '@/lib/storage';
 import { getCurrentUser } from '@/lib/supabase';
 import type { FlatMindMapNode, MapType, MindMapEdge, SaveStatus } from '@/types/mindmap';
 
-const NODE_TYPES = { mindmapNode: MindMapNodeCard };
+type CanvasFlowNode = MindMapFlowNode | StickyFlowNode | StickerFlowNode;
+
+const NODE_TYPES = {
+  mindmapNode: MindMapNodeCard,
+  stickyNote: StickyNoteNode,
+  stickerNode: StickerNode,
+};
 const EDGE_TYPES = { mindmapEdge: MindMapEdgeLine };
 
 const SHORTCUTS: readonly [string, string][] = [
@@ -118,6 +138,101 @@ function EditorWorkspaceInner({
   const [linkSourceId, setLinkSourceId] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(initialStatus);
   const [bannerOpen, setBannerOpen] = useState(showAiBanner);
+  const [stickyPopoverOpen, setStickyPopoverOpen] = useState(false);
+  const [stickerPopoverOpen, setStickerPopoverOpen] = useState(false);
+  const decorationKey = projectId ?? 'new';
+  const [decorations, setDecorations] = useState<EditorDecorations>(() =>
+    loadEditorDecorations(initialProjectId ?? 'new'),
+  );
+
+  useEffect(() => {
+    saveEditorDecorations(decorationKey, decorations);
+  }, [decorationKey, decorations]);
+
+  const handleAddSticky = useCallback((color: StickyColorKey) => {
+    const offset = Math.floor(Math.random() * 140) - 70;
+    const rotation = Math.round((Math.random() * 6 - 3) * 10) / 10;
+    const id = `sticky-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    setDecorations((prev) => ({
+      ...prev,
+      stickies: [
+        ...prev.stickies,
+        {
+          id,
+          text: '',
+          color,
+          position: { x: 240 + offset, y: 120 + offset },
+          rotation,
+        },
+      ],
+    }));
+    setStickyPopoverOpen(false);
+  }, []);
+
+  const handleAddSticker = useCallback((kind: StickerKind) => {
+    const offset = Math.floor(Math.random() * 140) - 70;
+    const id = `sticker-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    setDecorations((prev) => ({
+      ...prev,
+      stickers: [
+        ...prev.stickers,
+        {
+          id,
+          kind,
+          position: { x: 300 + offset, y: 60 + offset },
+          scale: 1,
+        },
+      ],
+    }));
+    setStickerPopoverOpen(false);
+  }, []);
+
+  const handleUpdateStickyText = useCallback((id: string, text: string) => {
+    setDecorations((prev) => ({
+      ...prev,
+      stickies: prev.stickies.map((s) => (s.id === id ? { ...s, text } : s)),
+    }));
+  }, []);
+
+  const handleUpdateStickyColor = useCallback((id: string, color: StickyColorKey) => {
+    setDecorations((prev) => ({
+      ...prev,
+      stickies: prev.stickies.map((s) => (s.id === id ? { ...s, color } : s)),
+    }));
+  }, []);
+
+  const handleDeleteSticky = useCallback((id: string) => {
+    setDecorations((prev) => ({
+      ...prev,
+      stickies: prev.stickies.filter((s) => s.id !== id),
+    }));
+  }, []);
+
+  const handleUpdateStickerScale = useCallback((id: string, scale: number) => {
+    setDecorations((prev) => ({
+      ...prev,
+      stickers: prev.stickers.map((s) => (s.id === id ? { ...s, scale } : s)),
+    }));
+  }, []);
+
+  const handleDeleteSticker = useCallback((id: string) => {
+    setDecorations((prev) => ({
+      ...prev,
+      stickers: prev.stickers.filter((s) => s.id !== id),
+    }));
+  }, []);
+
+  const handleChangeNodeColor = useCallback((id: string, colorKey: string | null) => {
+    setDecorations((prev) => {
+      const next = { ...prev.nodeColors };
+      if (colorKey) {
+        next[id] = colorKey;
+      } else {
+        delete next[id];
+      }
+      return { ...prev, nodeColors: next };
+    });
+  }, []);
   const [hintOpen, setHintOpen] = useState(true);
   const [helpOpen, setHelpOpen] = useState(false);
   const [isOffline, setIsOffline] = useState(
@@ -624,6 +739,7 @@ function EditorWorkspaceInner({
               isHighlighted,
               isDimmed,
               isLinkingTarget: Boolean(linkSourceId && linkSourceId !== node.id),
+              customColor: getNodeCustomColor(decorations.nodeColors[node.id]),
               onStartEdit: handleStartEdit,
               onCommitEdit: handleCommitEdit,
               onAddChild: handleAddSingleChild,
@@ -633,6 +749,7 @@ function EditorWorkspaceInner({
         }),
     [
       collapsedIds,
+      decorations.nodeColors,
       editingNodeId,
       handleAddSingleChild,
       handleCommitEdit,
@@ -646,6 +763,43 @@ function EditorWorkspaceInner({
       selectedId,
     ],
   );
+
+  const canvasNodes: CanvasFlowNode[] = useMemo(() => {
+    const stickyNodes: StickyFlowNode[] = decorations.stickies.map((s) => ({
+      id: s.id,
+      type: 'stickyNote',
+      position: s.position,
+      data: {
+        text: s.text,
+        color: s.color,
+        rotation: s.rotation,
+        onChangeText: handleUpdateStickyText,
+        onChangeColor: handleUpdateStickyColor,
+        onDelete: handleDeleteSticky,
+      },
+    }));
+    const stickerNodes: StickerFlowNode[] = decorations.stickers.map((st) => ({
+      id: st.id,
+      type: 'stickerNode',
+      position: st.position,
+      data: {
+        kind: st.kind,
+        scale: st.scale,
+        onChangeScale: handleUpdateStickerScale,
+        onDelete: handleDeleteSticker,
+      },
+    }));
+    return [...flowNodes, ...stickyNodes, ...stickerNodes];
+  }, [
+    decorations.stickers,
+    decorations.stickies,
+    flowNodes,
+    handleDeleteSticker,
+    handleDeleteSticky,
+    handleUpdateStickerScale,
+    handleUpdateStickyColor,
+    handleUpdateStickyText,
+  ]);
 
   const flowEdges: MindMapFlowEdge[] = useMemo(
     () =>
@@ -676,20 +830,42 @@ function EditorWorkspaceInner({
     [edges, hiddenNodeIds, highlightedPathIds, nodeMeta, nodes],
   );
 
-  const handleNodesChange = useCallback((changes: NodeChange<MindMapFlowNode>[]) => {
-    let moved = false;
-    const updated = new Map<string, { x: number; y: number }>();
+  const handleNodesChange = useCallback((changes: NodeChange<CanvasFlowNode>[]) => {
+    let mindMoved = false;
+    const updatedMind = new Map<string, { x: number; y: number }>();
+    const updatedStickies = new Map<string, { x: number; y: number }>();
+    const updatedStickers = new Map<string, { x: number; y: number }>();
 
     for (const change of changes) {
       if (change.type === 'position' && change.position) {
-        updated.set(change.id, change.position);
-        moved = true;
+        if (change.id.startsWith('sticky-')) {
+          updatedStickies.set(change.id, change.position);
+        } else if (change.id.startsWith('sticker-')) {
+          updatedStickers.set(change.id, change.position);
+        } else {
+          updatedMind.set(change.id, change.position);
+          mindMoved = true;
+        }
       }
     }
 
-    if (!moved) return;
+    if (updatedStickies.size > 0 || updatedStickers.size > 0) {
+      setDecorations((prev) => ({
+        ...prev,
+        stickies: prev.stickies.map((s) => {
+          const pos = updatedStickies.get(s.id);
+          return pos ? { ...s, position: pos } : s;
+        }),
+        stickers: prev.stickers.map((st) => {
+          const pos = updatedStickers.get(st.id);
+          return pos ? { ...st, position: pos } : st;
+        }),
+      }));
+    }
+
+    if (!mindMoved) return;
     const next = nodesRef.current.map((n) => {
-      const pos = updated.get(n.id);
+      const pos = updatedMind.get(n.id);
       return pos ? { ...n, position: pos } : n;
     });
     nodesRef.current = next;
@@ -723,10 +899,10 @@ function EditorWorkspaceInner({
   );
 
   const statusBadge = {
-    saved: { text: 'Tersimpan', Icon: Check, cls: 'bg-green-100 text-green-800' },
-    unsaved: { text: 'Belum tersimpan', Icon: AlertTriangle, cls: 'bg-amber-100 text-amber-800' },
-    saving: { text: 'Menyimpan...', Icon: Loader2, cls: 'bg-[#ECE9E1] text-[#2B2A27]' },
-    failed: { text: 'Gagal menyimpan', Icon: AlertTriangle, cls: 'bg-red-100 text-red-700' },
+    saved: { text: tr('Tersimpan'), Icon: Check, cls: 'bg-green-100 text-green-800' },
+    unsaved: { text: tr('Belum tersimpan'), Icon: AlertTriangle, cls: 'bg-amber-100 text-amber-800' },
+    saving: { text: tr('Menyimpan...'), Icon: Loader2, cls: 'bg-[#ECE9E1] text-[#2B2A27]' },
+    failed: { text: tr('Gagal menyimpan'), Icon: AlertTriangle, cls: 'bg-red-100 text-red-700' },
   }[saveStatus];
 
   return (
@@ -883,7 +1059,7 @@ function EditorWorkspaceInner({
           </svg>
 
           <ReactFlow
-            nodes={flowNodes}
+            nodes={canvasNodes}
             edges={flowEdges}
             nodeTypes={NODE_TYPES}
             edgeTypes={EDGE_TYPES}
@@ -900,6 +1076,8 @@ function EditorWorkspaceInner({
               setEditingNodeId(null);
               setLinkSourceId(null);
               setHelpOpen(false);
+              setStickyPopoverOpen(false);
+              setStickerPopoverOpen(false);
             }}
             minZoom={0.25}
             maxZoom={2}
@@ -1023,7 +1201,7 @@ function EditorWorkspaceInner({
           {/* Toolbar Mengambang di Bawah Kanvas */}
           <div
             data-export-ignore="true"
-            className={`${UI_CLASSES.card} absolute bottom-3 left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center overflow-x-auto !rounded-full px-1`}
+            className={`${UI_CLASSES.card} absolute bottom-3 left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center !rounded-full px-1`}
           >
             <button
               type="button"
@@ -1082,6 +1260,71 @@ function EditorWorkspaceInner({
             >
               <Trash2 size={18} aria-hidden="true" />
             </button>
+            <span className="mx-1 h-6 w-px bg-[#DAD6CC]" aria-hidden="true" />
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="Add sticky note"
+                title="Add sticky note"
+                onClick={() => {
+                  setStickyPopoverOpen((prev) => !prev);
+                  setStickerPopoverOpen(false);
+                }}
+                className={`inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1] ${
+                  stickyPopoverOpen ? 'bg-[#FEF3C7]' : ''
+                }`}
+              >
+                <StickyNote size={18} aria-hidden="true" />
+              </button>
+              {stickyPopoverOpen && (
+                <div className="absolute bottom-14 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[#DAD6CC] bg-white px-3 py-2 shadow-lg">
+                  {STICKY_COLORS.map((c) => (
+                    <button
+                      key={c.key}
+                      type="button"
+                      aria-label={`Add ${c.label} sticky note`}
+                      title={c.label}
+                      onClick={() => handleAddSticky(c.key)}
+                      style={{ backgroundColor: c.bg, borderColor: c.border }}
+                      className="h-7 w-7 cursor-pointer rounded-lg border-2 transition-transform hover:scale-110"
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="Add sticker or star"
+                title="Add sticker"
+                onClick={() => {
+                  setStickerPopoverOpen((prev) => !prev);
+                  setStickyPopoverOpen(false);
+                }}
+                className={`inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1] ${
+                  stickerPopoverOpen ? 'bg-[#EDE9FE]' : ''
+                }`}
+              >
+                <Star size={18} aria-hidden="true" />
+              </button>
+              {stickerPopoverOpen && (
+                <div className="absolute bottom-14 left-1/2 z-40 grid w-[192px] -translate-x-1/2 grid-cols-4 gap-1.5 rounded-2xl border border-[#DAD6CC] bg-white p-2 shadow-lg">
+                  {STICKER_OPTIONS.map((st) => (
+                    <button
+                      key={st.kind}
+                      type="button"
+                      aria-label={`Add ${st.label} sticker`}
+                      title={st.label}
+                      onClick={() => handleAddSticker(st.kind)}
+                      style={{ backgroundColor: st.bg, borderColor: st.border }}
+                      className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border text-lg transition-transform hover:scale-110"
+                    >
+                      {st.emoji}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <span className="mx-1 h-6 w-px bg-[#DAD6CC]" aria-hidden="true" />
             <button
               type="button"
@@ -1157,6 +1400,8 @@ function EditorWorkspaceInner({
                 showToast('ok', 'Subtopik ditambahkan');
               }
             }}
+            nodeColor={decorations.nodeColors[selectedNode.id]}
+            onChangeNodeColor={handleChangeNodeColor}
           />
         )}
       </div>
