@@ -42,6 +42,7 @@ import { LangSwitch, useTr } from '@/components/LangProvider';
 import { Mascot } from '@/components/Mascot';
 import { Modal } from '@/components/Modal';
 import { useToast } from '@/components/ToastProvider';
+import { CrayonSticker } from '@/components/editor/CrayonStickers';
 import { MindMapEdgeLine, type MindMapFlowEdge } from '@/components/editor/MindMapEdgeLine';
 import { MindMapNodeCard, type MindMapFlowNode } from '@/components/editor/MindMapNodeCard';
 import { NodeDetailPanel } from '@/components/editor/NodeDetailPanel';
@@ -1317,9 +1318,9 @@ function EditorWorkspaceInner({
                       title={st.label}
                       onClick={() => handleAddSticker(st.kind)}
                       style={{ backgroundColor: st.bg, borderColor: st.border }}
-                      className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border text-lg transition-transform hover:scale-110"
+                      className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border transition-transform hover:scale-110"
                     >
-                      {st.emoji}
+                      <CrayonSticker kind={st.kind} size={30} />
                     </button>
                   ))}
                 </div>

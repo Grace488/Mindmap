@@ -3,6 +3,7 @@
 import React, { memo } from 'react';
 import type { Node, NodeProps } from '@xyflow/react';
 import { Trash2 } from 'lucide-react';
+import { CrayonSticker } from '@/components/editor/CrayonStickers';
 import { getStickerMeta } from '@/components/editor/decorations';
 import type { StickerKind } from '@/lib/storage';
 
@@ -30,17 +31,16 @@ function StickerNodeComponent({ id, data, selected }: NodeProps<StickerFlowNode>
         style={{
           width: size,
           height: size,
-          backgroundColor: meta.bg,
-          borderColor: selected ? '#5E60E8' : meta.border,
-          fontSize: Math.round(size * 0.54),
+          backgroundColor: selected ? meta.bg : 'transparent',
+          borderColor: selected ? '#5E60E8' : 'transparent',
         }}
-        className={`flex cursor-grab select-none items-center justify-center rounded-2xl border-2 shadow-[0_10px_20px_-10px_rgba(20,20,20,0.35)] transition-transform duration-150 hover:scale-105 active:cursor-grabbing ${
-          selected ? 'ring-4 ring-[#5E60E8]/30' : ''
+        className={`flex cursor-grab select-none items-center justify-center rounded-2xl border-2 transition-transform duration-150 hover:scale-110 active:cursor-grabbing ${
+          selected
+            ? 'shadow-[0_10px_20px_-10px_rgba(20,20,20,0.35)] ring-4 ring-[#5E60E8]/25'
+            : 'drop-shadow-[0_6px_8px_rgba(20,20,20,0.16)]'
         }`}
       >
-        <span aria-hidden="true" className="leading-none">
-          {meta.emoji}
-        </span>
+        <CrayonSticker kind={data.kind} size={Math.round(size * 0.9)} />
       </div>
 
       {selected && (
