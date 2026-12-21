@@ -18,19 +18,26 @@ import {
   ArrowLeft,
   Check,
   Download,
+  FileText,
+  Frame,
+  Grid2x2,
   HelpCircle,
   Lightbulb,
   Link2,
   Loader2,
   Maximize,
+  MousePointer2,
   Network,
+  PenTool,
   Plus,
+  Presentation,
   Redo2,
   Save,
   Sparkles,
   Star,
   StickyNote,
   Trash2,
+  Type,
   Undo2,
   WifiOff,
   X,
@@ -43,11 +50,19 @@ import { Mascot } from '@/components/Mascot';
 import { Modal } from '@/components/Modal';
 import { useToast } from '@/components/ToastProvider';
 import { CrayonSticker } from '@/components/editor/CrayonStickers';
+import { DrawingOverlay } from '@/components/editor/DrawingOverlay';
+import { FreeLabelNode, type FreeLabelFlowNode } from '@/components/editor/FreeLabelNode';
 import { MindMapEdgeLine, type MindMapFlowEdge } from '@/components/editor/MindMapEdgeLine';
 import { MindMapNodeCard, type MindMapFlowNode } from '@/components/editor/MindMapNodeCard';
 import { NodeDetailPanel } from '@/components/editor/NodeDetailPanel';
+import { SectionFrameNode, type SectionFlowNode } from '@/components/editor/SectionFrameNode';
 import { StickerNode, type StickerFlowNode } from '@/components/editor/StickerNode';
 import { StickyNoteNode, type StickyFlowNode } from '@/components/editor/StickyNoteNode';
+import {
+  WASHI_STYLES,
+  WashiTapeNode,
+  type WashiTapeFlowNode,
+} from '@/components/editor/WashiTapeNode';
 import {
   STICKER_OPTIONS,
   STICKY_COLORS,
@@ -76,21 +91,42 @@ import {
   saveEditorDecorations,
   saveProjectPreviewNodes,
   setGuestSaveAck,
+  type CanvasBgTheme,
+  type DrawingStroke,
   type EditorDecorations,
   type StickerKind,
   type StickyColorKey,
+  type WashiPattern,
 } from '@/lib/storage';
 import { getCurrentUser } from '@/lib/supabase';
 import type { FlatMindMapNode, MapType, MindMapEdge, SaveStatus } from '@/types/mindmap';
 
-type CanvasFlowNode = MindMapFlowNode | StickyFlowNode | StickerFlowNode;
+type CanvasFlowNode =
+  | MindMapFlowNode
+  | StickyFlowNode
+  | StickerFlowNode
+  | FreeLabelFlowNode
+  | SectionFlowNode
+  | WashiTapeFlowNode;
 
 const NODE_TYPES = {
   mindmapNode: MindMapNodeCard,
   stickyNote: StickyNoteNode,
   stickerNode: StickerNode,
+  freeLabel: FreeLabelNode,
+  sectionFrame: SectionFrameNode,
+  washiTape: WashiTapeNode,
 };
 const EDGE_TYPES = { mindmapEdge: MindMapEdgeLine };
+
+const PEN_COLORS = ['#5E60E8', '#EC4899', '#F59E0B', '#22C55E', '#0EA5E9', '#141414'] as const;
+const BG_THEMES: readonly { key: CanvasBgTheme; label: string }[] = [
+  { key: 'dots', label: 'Dots' },
+  { key: 'grid', label: 'Grid' },
+  { key: 'lines', label: 'Lines' },
+  { key: 'plain', label: 'Plain' },
+] as const;
+const WASHI_PATTERNS: readonly WashiPattern[] = ['polka', 'stripe', 'check', 'lavender'] as const;
 
 const SHORTCUTS: readonly [string, string][] = [
   ['Enter', 'Selesai edit'],
@@ -126,7 +162,7 @@ function EditorWorkspaceInner({
   const tr = useTr();
   const router = useRouter();
   const { showToast } = useToast();
-  const { fitView, zoomIn, zoomOut } = useReactFlow();
+  const { fitView, zoomIn, zoomOut, screenToFlowPosition } = useReactFlow();
 
   const [projectId, setProjectId] = useState<string | null>(initialProjectId);
   const [title, setTitle] = useState(initialTitle);
@@ -141,6 +177,14 @@ function EditorWorkspaceInner({
   const [bannerOpen, setBannerOpen] = useState(showAiBanner);
   const [stickyPopoverOpen, setStickyPopoverOpen] = useState(false);
   const [stickerPopoverOpen, setStickerPopoverOpen] = useState(false);
+  const [penPopoverOpen, setPenPopoverOpen] = useState(false);
+  const [themePopoverOpen, setThemePopoverOpen] = useState(false);
+  const [tapePopoverOpen, setTapePopoverOpen] = useState(false);
+  const [drawMode, setDrawMode] = useState(false);
+  const [penColor, setPenColor] = useState<string>(PEN_COLORS[0]);
+  const [penHighlighter, setPenHighlighter] = useState(false);
+  const [stampKind, setStampKind] = useState<StickerKind | null>(null);
+  const [presentMode, setPresentMode] = useState(false);
   const decorationKey = projectId ?? 'new';
   const [decorations, setDecorations] = useState<EditorDecorations>(() =>
     loadEditorDecorations(initialProjectId ?? 'new'),
@@ -233,6 +277,185 @@ function EditorWorkspaceInner({
       }
       return { ...prev, nodeColors: next };
     });
+  }, []);
+
+  const closeAllPopovers = useCallback(() => {
+    setStickyPopoverOpen(false);
+    setStickerPopoverOpen(false);
+    setPenPopoverOpen(false);
+    setThemePopoverOpen(false);
+    setTapePopoverOpen(false);
+  }, []);
+
+  const handleAddFreeLabel = useCallback(() => {
+    const id = `label-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    setDecorations((prev) => ({
+      ...prev,
+      labels: [
+        ...prev.labels,
+        {
+          id,
+          text: 'Section Title',
+          color: '#141414',
+          size: 'lg',
+          position: { x: 180, y: -60 },
+        },
+      ],
+    }));
+    closeAllPopovers();
+  }, [closeAllPopovers]);
+
+  const handleAddSection = useCallback(() => {
+    const id = `section-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    setDecorations((prev) => ({
+      ...prev,
+      sections: [
+        ...prev.sections,
+        {
+          id,
+          title: 'Priority Group',
+          color: 'lavender',
+          position: { x: 120, y: 20 },
+          width: 340,
+          height: 220,
+        },
+      ],
+    }));
+    closeAllPopovers();
+  }, [closeAllPopovers]);
+
+  const handleAddTape = useCallback(
+    (pattern: WashiPattern) => {
+      const id = `tape-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      setDecorations((prev) => ({
+        ...prev,
+        tapes: [
+          ...prev.tapes,
+          {
+            id,
+            pattern,
+            position: { x: 220, y: 80 },
+            rotation: -6,
+            width: 140,
+          },
+        ],
+      }));
+      closeAllPopovers();
+    },
+    [closeAllPopovers],
+  );
+
+  const handleAddDrawing = useCallback((stroke: DrawingStroke) => {
+    setDecorations((prev) => ({ ...prev, drawings: [...prev.drawings, stroke] }));
+  }, []);
+
+  const handleUndoDrawing = useCallback(() => {
+    setDecorations((prev) => ({ ...prev, drawings: prev.drawings.slice(0, -1) }));
+  }, []);
+
+  const handleClearDrawings = useCallback(() => {
+    setDecorations((prev) => ({ ...prev, drawings: [] }));
+  }, []);
+
+  const handleSetBgTheme = useCallback(
+    (bgTheme: CanvasBgTheme) => {
+      setDecorations((prev) => ({ ...prev, bgTheme }));
+      closeAllPopovers();
+    },
+    [closeAllPopovers],
+  );
+
+  const handleExportMarkdown = useCallback(() => {
+    const byParent = new Map<string | null, FlatMindMapNode[]>();
+    for (const node of nodesRef.current) {
+      const list = byParent.get(node.parentId) ?? [];
+      list.push(node);
+      byParent.set(node.parentId, list);
+    }
+    for (const list of byParent.values()) {
+      list.sort((a, b) => a.orderIndex - b.orderIndex);
+    }
+
+    const lines: string[] = [`# ${title}`, ''];
+    const walk = (parentId: string | null, depth: number) => {
+      const children = byParent.get(parentId) ?? [];
+      for (const child of children) {
+        if (depth === 0) {
+          lines.push(`## ${child.label}`);
+          if (child.description.trim()) lines.push('', child.description.trim());
+          lines.push('');
+        } else {
+          const indent = '  '.repeat(Math.max(0, depth - 1));
+          const desc = child.description.trim() ? ` — ${child.description.trim()}` : '';
+          lines.push(`${indent}- **${child.label}**${desc}`);
+        }
+        walk(child.id, depth + 1);
+      }
+    };
+    walk(null, 0);
+
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'mindmap'}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('ok', tr('Markdown outline downloaded'));
+  }, [showToast, title, tr]);
+
+  const handleUpdateLabelText = useCallback((id: string, text: string) => {
+    setDecorations((prev) => ({
+      ...prev,
+      labels: prev.labels.map((l) => (l.id === id ? { ...l, text } : l)),
+    }));
+  }, []);
+  const handleUpdateLabelColor = useCallback((id: string, color: string) => {
+    setDecorations((prev) => ({
+      ...prev,
+      labels: prev.labels.map((l) => (l.id === id ? { ...l, color } : l)),
+    }));
+  }, []);
+  const handleUpdateLabelSize = useCallback((id: string, size: 'sm' | 'md' | 'lg') => {
+    setDecorations((prev) => ({
+      ...prev,
+      labels: prev.labels.map((l) => (l.id === id ? { ...l, size } : l)),
+    }));
+  }, []);
+  const handleDeleteLabel = useCallback((id: string) => {
+    setDecorations((prev) => ({ ...prev, labels: prev.labels.filter((l) => l.id !== id) }));
+  }, []);
+
+  const handleUpdateSectionTitle = useCallback((id: string, title: string) => {
+    setDecorations((prev) => ({
+      ...prev,
+      sections: prev.sections.map((s) => (s.id === id ? { ...s, title } : s)),
+    }));
+  }, []);
+  const handleUpdateSectionColor = useCallback((id: string, color: StickyColorKey) => {
+    setDecorations((prev) => ({
+      ...prev,
+      sections: prev.sections.map((s) => (s.id === id ? { ...s, color } : s)),
+    }));
+  }, []);
+  const handleResizeSection = useCallback((id: string, width: number, height: number) => {
+    setDecorations((prev) => ({
+      ...prev,
+      sections: prev.sections.map((s) => (s.id === id ? { ...s, width, height } : s)),
+    }));
+  }, []);
+  const handleDeleteSection = useCallback((id: string) => {
+    setDecorations((prev) => ({ ...prev, sections: prev.sections.filter((s) => s.id !== id) }));
+  }, []);
+
+  const handleRotateTape = useCallback((id: string, rotation: number) => {
+    setDecorations((prev) => ({
+      ...prev,
+      tapes: prev.tapes.map((t) => (t.id === id ? { ...t, rotation } : t)),
+    }));
+  }, []);
+  const handleDeleteTape = useCallback((id: string) => {
+    setDecorations((prev) => ({ ...prev, tapes: prev.tapes.filter((t) => t.id !== id) }));
   }, []);
   const [hintOpen, setHintOpen] = useState(true);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -766,6 +989,22 @@ function EditorWorkspaceInner({
   );
 
   const canvasNodes: CanvasFlowNode[] = useMemo(() => {
+    const sectionNodes: SectionFlowNode[] = decorations.sections.map((sec) => ({
+      id: sec.id,
+      type: 'sectionFrame',
+      position: sec.position,
+      zIndex: -1,
+      data: {
+        title: sec.title,
+        color: sec.color,
+        width: sec.width,
+        height: sec.height,
+        onChangeTitle: handleUpdateSectionTitle,
+        onChangeColor: handleUpdateSectionColor,
+        onResize: handleResizeSection,
+        onDelete: handleDeleteSection,
+      },
+    }));
     const stickyNodes: StickyFlowNode[] = decorations.stickies.map((s) => ({
       id: s.id,
       type: 'stickyNote',
@@ -790,13 +1029,52 @@ function EditorWorkspaceInner({
         onDelete: handleDeleteSticker,
       },
     }));
-    return [...flowNodes, ...stickyNodes, ...stickerNodes];
+    const labelNodes: FreeLabelFlowNode[] = decorations.labels.map((l) => ({
+      id: l.id,
+      type: 'freeLabel',
+      position: l.position,
+      data: {
+        text: l.text,
+        color: l.color,
+        size: l.size,
+        onChangeText: handleUpdateLabelText,
+        onChangeColor: handleUpdateLabelColor,
+        onChangeSize: handleUpdateLabelSize,
+        onDelete: handleDeleteLabel,
+      },
+    }));
+    const tapeNodes: WashiTapeFlowNode[] = decorations.tapes.map((t) => ({
+      id: t.id,
+      type: 'washiTape',
+      position: t.position,
+      data: {
+        pattern: t.pattern,
+        rotation: t.rotation,
+        width: t.width,
+        onRotate: handleRotateTape,
+        onDelete: handleDeleteTape,
+      },
+    }));
+    return [...sectionNodes, ...flowNodes, ...stickyNodes, ...labelNodes, ...tapeNodes, ...stickerNodes];
   }, [
+    decorations.labels,
+    decorations.sections,
     decorations.stickers,
     decorations.stickies,
+    decorations.tapes,
     flowNodes,
+    handleDeleteLabel,
+    handleDeleteSection,
     handleDeleteSticker,
     handleDeleteSticky,
+    handleDeleteTape,
+    handleResizeSection,
+    handleRotateTape,
+    handleUpdateLabelColor,
+    handleUpdateLabelSize,
+    handleUpdateLabelText,
+    handleUpdateSectionColor,
+    handleUpdateSectionTitle,
     handleUpdateStickerScale,
     handleUpdateStickyColor,
     handleUpdateStickyText,
@@ -836,6 +1114,9 @@ function EditorWorkspaceInner({
     const updatedMind = new Map<string, { x: number; y: number }>();
     const updatedStickies = new Map<string, { x: number; y: number }>();
     const updatedStickers = new Map<string, { x: number; y: number }>();
+    const updatedLabels = new Map<string, { x: number; y: number }>();
+    const updatedSections = new Map<string, { x: number; y: number }>();
+    const updatedTapes = new Map<string, { x: number; y: number }>();
 
     for (const change of changes) {
       if (change.type === 'position' && change.position) {
@@ -843,6 +1124,12 @@ function EditorWorkspaceInner({
           updatedStickies.set(change.id, change.position);
         } else if (change.id.startsWith('sticker-')) {
           updatedStickers.set(change.id, change.position);
+        } else if (change.id.startsWith('label-')) {
+          updatedLabels.set(change.id, change.position);
+        } else if (change.id.startsWith('section-')) {
+          updatedSections.set(change.id, change.position);
+        } else if (change.id.startsWith('tape-')) {
+          updatedTapes.set(change.id, change.position);
         } else {
           updatedMind.set(change.id, change.position);
           mindMoved = true;
@@ -850,7 +1137,13 @@ function EditorWorkspaceInner({
       }
     }
 
-    if (updatedStickies.size > 0 || updatedStickers.size > 0) {
+    if (
+      updatedStickies.size > 0 ||
+      updatedStickers.size > 0 ||
+      updatedLabels.size > 0 ||
+      updatedSections.size > 0 ||
+      updatedTapes.size > 0
+    ) {
       setDecorations((prev) => ({
         ...prev,
         stickies: prev.stickies.map((s) => {
@@ -860,6 +1153,18 @@ function EditorWorkspaceInner({
         stickers: prev.stickers.map((st) => {
           const pos = updatedStickers.get(st.id);
           return pos ? { ...st, position: pos } : st;
+        }),
+        labels: prev.labels.map((l) => {
+          const pos = updatedLabels.get(l.id);
+          return pos ? { ...l, position: pos } : l;
+        }),
+        sections: prev.sections.map((sec) => {
+          const pos = updatedSections.get(sec.id);
+          return pos ? { ...sec, position: pos } : sec;
+        }),
+        tapes: prev.tapes.map((t) => {
+          const pos = updatedTapes.get(t.id);
+          return pos ? { ...t, position: pos } : t;
         }),
       }));
     }
@@ -908,11 +1213,18 @@ function EditorWorkspaceInner({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="relative z-40 flex flex-wrap items-center gap-2 border-b-2 border-[#DAD6CC] bg-white px-3 py-2">
-        <button type="button" onClick={handleBack} className={UI_CLASSES.btnSecondary}>
-          <ArrowLeft size={18} aria-hidden="true" />
-          {tr('Kembali')}
+      {!presentMode && (
+      <header className="relative z-40 flex flex-wrap items-center gap-1.5 border-b border-[#E5E1D8] bg-white/95 px-3 py-2 backdrop-blur-sm sm:gap-2 sm:px-4">
+        <button
+          type="button"
+          onClick={handleBack}
+          className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-[#2B2A27] transition hover:bg-[#F1EEE7]"
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          <span className="hidden sm:inline">{tr('Kembali')}</span>
         </button>
+
+        <span className="h-5 w-px bg-[#E5E1D8]" aria-hidden="true" />
 
         {titleEditing ? (
           <input
@@ -1014,32 +1326,74 @@ function EditorWorkspaceInner({
 
         <LangSwitch />
 
-        <button
-          type="button"
-          onClick={() => void handleExportPng()}
-          className={UI_CLASSES.btnSecondary}
-        >
-          <Download size={18} aria-hidden="true" />
-          <span className="hidden sm:inline">Export PNG</span>
-          <span className="sm:hidden">PNG</span>
-        </button>
+        <div className="flex items-center rounded-full border border-[#E5E1D8] bg-[#FAF9F6] p-0.5">
+          <button
+            type="button"
+            onClick={() => {
+              closeAllPopovers();
+              setDrawMode(false);
+              setStampKind(null);
+              setSelectedId(null);
+              setPresentMode(true);
+              setTimeout(() => void fitView({ padding: 0.16, duration: 250 }), 60);
+            }}
+            title="Presentation / Focus mode"
+            className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-[#2B2A27] transition hover:bg-white"
+          >
+            <Presentation size={16} aria-hidden="true" />
+            <span className="hidden lg:inline">Present</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExportMarkdown}
+            title="Export Markdown outline"
+            className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-[#2B2A27] transition hover:bg-white"
+          >
+            <FileText size={16} aria-hidden="true" />
+            <span className="hidden sm:inline">MD</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleExportPng()}
+            title="Export PNG"
+            className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-[#2B2A27] transition hover:bg-white"
+          >
+            <Download size={16} aria-hidden="true" />
+            <span className="hidden sm:inline">PNG</span>
+          </button>
+        </div>
 
         <button
           type="button"
           disabled={saveStatus === 'saving'}
           onClick={() => void handleSave()}
           title="Save (Ctrl+S)"
-          className={`${UI_CLASSES.btnPrimary} !px-6`}
+          className={`${UI_CLASSES.btnPrimary} !min-h-[40px] !px-5 text-sm`}
         >
-          <Save size={18} aria-hidden="true" />
+          <Save size={16} aria-hidden="true" />
           Save
         </button>
       </header>
+      )}
+
+      {presentMode && (
+        <button
+          type="button"
+          data-export-ignore="true"
+          onClick={() => setPresentMode(false)}
+          className="fixed right-4 top-4 z-50 inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-[#DAD6CC] bg-white/90 px-4 text-sm font-semibold text-[#141414] shadow-md backdrop-blur-sm transition hover:bg-white"
+        >
+          <X size={16} aria-hidden="true" />
+          Exit Presentation
+        </button>
+      )}
 
       <div
         ref={canvasWrapperRef}
         className="relative flex flex-1 overflow-hidden"
-        style={{ minHeight: 'calc(100vh - 66px)' }}
+        style={{ minHeight: presentMode ? '100vh' : 'calc(100vh - 66px)' }}
       >
         <div className="relative flex-1">
           {/* Defs marker panah untuk relasi silang antar-node */}
@@ -1072,39 +1426,86 @@ function EditorWorkspaceInner({
               }
             }}
             onSelectionChange={handleSelectionChange}
-            onPaneClick={() => {
+            onPaneClick={(e) => {
+              if (stampKind) {
+                const pos = screenToFlowPosition({ x: e.clientX, y: e.clientY });
+                const id = `sticker-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+                setDecorations((prev) => ({
+                  ...prev,
+                  stickers: [
+                    ...prev.stickers,
+                    { id, kind: stampKind, position: { x: pos.x - 28, y: pos.y - 28 }, scale: 1 },
+                  ],
+                }));
+                return;
+              }
               setSelectedId(null);
               setEditingNodeId(null);
               setLinkSourceId(null);
               setHelpOpen(false);
-              setStickyPopoverOpen(false);
-              setStickerPopoverOpen(false);
+              closeAllPopovers();
             }}
             minZoom={0.25}
             maxZoom={2}
             fitView
             className="bg-[#F5F3EE]"
           >
-            <Background
-              variant={BackgroundVariant.Dots}
-              color="#CFCABD"
-              gap={24}
-              size={1.5}
-            />
-            {nodes.length > 0 && (
+            {decorations.bgTheme === 'dots' && (
+              <Background
+                variant={BackgroundVariant.Dots}
+                color="#CFCABD"
+                gap={24}
+                size={1.5}
+              />
+            )}
+            {decorations.bgTheme === 'grid' && (
+              <Background
+                variant={BackgroundVariant.Lines}
+                color="#E5E1D8"
+                gap={28}
+                size={1}
+              />
+            )}
+            {decorations.bgTheme === 'lines' && (
+              <Background
+                variant={BackgroundVariant.Lines}
+                color="#E2DDD3"
+                gap={[9999, 32]}
+                size={1}
+              />
+            )}
+            {nodes.length > 0 && !presentMode && (
               <MiniMap
                 pannable
                 zoomable
-                className="!hidden !rounded-2xl !border !border-[#DAD6CC] !bg-white !shadow-sm md:!block"
+                style={{ width: 176, height: 112 }}
+                maskColor="rgba(245, 243, 238, 0.72)"
+                nodeBorderRadius={8}
+                className="!hidden overflow-hidden !rounded-2xl !border !border-[#DAD6CC] !bg-white/95 !shadow-[0_12px_28px_-14px_rgba(20,20,20,0.35)] md:!block"
                 nodeColor={(n) => {
+                  if (n.type === 'stickyNote') return '#FDE68A';
+                  if (n.type === 'sectionFrame') return '#EDE9FE';
+                  if (n.type === 'stickerNode') return '#FBCFE8';
+                  if (n.type === 'washiTape') return '#BAE6FD';
+                  if (n.type === 'freeLabel') return '#E5E1D8';
                   const depth = (n.data as { depth?: number } | undefined)?.depth ?? 0;
                   const gi = (n.data as { groupIndex?: number } | undefined)?.groupIndex ?? 0;
-                  if (depth === 0) return '#5E60E8';
+                  if (depth === 0) return '#141414';
                   return (BRANCH_STYLES[Math.max(0, gi)] ?? BRANCH_STYLES[0]!).bd;
                 }}
               />
             )}
           </ReactFlow>
+
+          {/* Lapisan Corat-coret Crayon / Highlighter */}
+          <DrawingOverlay
+            strokes={decorations.drawings}
+            active={drawMode}
+            color={penColor}
+            strokeWidth={penHighlighter ? 16 : 4}
+            opacity={penHighlighter ? 0.35 : 0.92}
+            onAddStroke={handleAddDrawing}
+          />
 
           {/* Banner Offline, Mode Hubungkan, Hasil AI, & Petunjuk */}
           <div
@@ -1133,6 +1534,38 @@ function EditorWorkspaceInner({
                   className="min-h-[44px] cursor-pointer px-3 underline"
                 >
                   Batal
+                </button>
+              </div>
+            )}
+            {drawMode && (
+              <div
+                role="status"
+                className="pointer-events-auto flex items-center gap-2 rounded-full bg-[#141414] pl-4 pr-1 text-sm font-medium text-[#F5F3EE]"
+              >
+                <PenTool size={15} aria-hidden="true" />
+                {penHighlighter ? 'Highlighter mode' : 'Crayon draw mode'}
+                <button
+                  type="button"
+                  onClick={() => setDrawMode(false)}
+                  className="min-h-[36px] cursor-pointer px-3 underline"
+                >
+                  Done
+                </button>
+              </div>
+            )}
+            {stampKind && (
+              <div
+                role="status"
+                className="pointer-events-auto flex items-center gap-2 rounded-full bg-[#6D28D9] pl-3 pr-1 text-sm font-medium text-white"
+              >
+                <CrayonSticker kind={stampKind} size={20} />
+                Click canvas to stamp
+                <button
+                  type="button"
+                  onClick={() => setStampKind(null)}
+                  className="min-h-[36px] cursor-pointer px-3 underline"
+                >
+                  Done
                 </button>
               </div>
             )}
@@ -1200,6 +1633,7 @@ function EditorWorkspaceInner({
           )}
 
           {/* Toolbar Mengambang di Bawah Kanvas */}
+          {!presentMode && (
           <div
             data-export-ignore="true"
             className={`${UI_CLASSES.card} absolute bottom-3 left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center !rounded-full px-1`}
@@ -1262,14 +1696,32 @@ function EditorWorkspaceInner({
               <Trash2 size={18} aria-hidden="true" />
             </button>
             <span className="mx-1 h-6 w-px bg-[#DAD6CC]" aria-hidden="true" />
+            <button
+              type="button"
+              aria-label="Select / Pointer mode"
+              title="Select / Pan (V)"
+              onClick={() => {
+                setDrawMode(false);
+                setStampKind(null);
+                closeAllPopovers();
+              }}
+              className={`inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full transition ${
+                !drawMode && !stampKind
+                  ? 'bg-[#141414] text-[#F5F3EE]'
+                  : 'text-[#2B2A27] hover:bg-[#ECE9E1]'
+              }`}
+            >
+              <MousePointer2 size={18} aria-hidden="true" />
+            </button>
             <div className="relative">
               <button
                 type="button"
                 aria-label="Add sticky note"
                 title="Add sticky note"
                 onClick={() => {
-                  setStickyPopoverOpen((prev) => !prev);
-                  setStickerPopoverOpen(false);
+                  const next = !stickyPopoverOpen;
+                  closeAllPopovers();
+                  setStickyPopoverOpen(next);
                 }}
                 className={`inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1] ${
                   stickyPopoverOpen ? 'bg-[#FEF3C7]' : ''
@@ -1296,31 +1748,211 @@ function EditorWorkspaceInner({
             <div className="relative">
               <button
                 type="button"
-                aria-label="Add sticker or star"
-                title="Add sticker"
+                aria-label="Add sticker or stamp"
+                title="Crayon stickers & stamps"
                 onClick={() => {
-                  setStickerPopoverOpen((prev) => !prev);
-                  setStickyPopoverOpen(false);
+                  const next = !stickerPopoverOpen;
+                  closeAllPopovers();
+                  setStickerPopoverOpen(next);
                 }}
                 className={`inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1] ${
-                  stickerPopoverOpen ? 'bg-[#EDE9FE]' : ''
+                  stickerPopoverOpen || stampKind ? 'bg-[#EDE9FE]' : ''
                 }`}
               >
                 <Star size={18} aria-hidden="true" />
               </button>
               {stickerPopoverOpen && (
-                <div className="absolute bottom-14 left-1/2 z-40 grid w-[192px] -translate-x-1/2 grid-cols-4 gap-1.5 rounded-2xl border border-[#DAD6CC] bg-white p-2 shadow-lg">
-                  {STICKER_OPTIONS.map((st) => (
+                <div className="absolute bottom-14 left-1/2 z-40 w-[208px] -translate-x-1/2 rounded-2xl border border-[#DAD6CC] bg-white p-2 shadow-lg">
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {STICKER_OPTIONS.map((st) => (
+                      <button
+                        key={st.kind}
+                        type="button"
+                        aria-label={`Add ${st.label} sticker`}
+                        title={st.label}
+                        onClick={() => handleAddSticker(st.kind)}
+                        style={{ backgroundColor: st.bg, borderColor: st.border }}
+                        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border transition-transform hover:scale-110"
+                      >
+                        <CrayonSticker kind={st.kind} size={30} />
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-1 border-t border-[#ECE9E1] pt-2">
+                    <span className="px-1 text-[11px] font-semibold text-[#6B675F]">
+                      Stamp:
+                    </span>
+                    {STICKER_OPTIONS.slice(0, 4).map((st) => (
+                      <button
+                        key={`stamp-${st.kind}`}
+                        type="button"
+                        title={`Stamp ${st.label}`}
+                        onClick={() => {
+                          setDrawMode(false);
+                          setStampKind(stampKind === st.kind ? null : st.kind);
+                          closeAllPopovers();
+                        }}
+                        className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border transition hover:scale-110 ${
+                          stampKind === st.kind
+                            ? 'border-[#5E60E8] bg-[#EDE9FE]'
+                            : 'border-[#DAD6CC] bg-[#F5F3EE]'
+                        }`}
+                      >
+                        <CrayonSticker kind={st.kind} size={18} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="Crayon drawing pen"
+                title="Draw (Crayon / Highlighter)"
+                onClick={() => {
+                  const next = !penPopoverOpen;
+                  closeAllPopovers();
+                  setPenPopoverOpen(next);
+                  setStampKind(null);
+                  if (next) setDrawMode(true);
+                }}
+                className={`inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1] ${
+                  drawMode ? 'bg-[#141414] text-[#F5F3EE] hover:bg-[#2B2A27]' : ''
+                }`}
+              >
+                <PenTool size={18} aria-hidden="true" />
+              </button>
+              {penPopoverOpen && (
+                <div className="absolute bottom-14 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[#DAD6CC] bg-white px-3 py-2 shadow-lg">
+                  {PEN_COLORS.map((hex) => (
                     <button
-                      key={st.kind}
+                      key={hex}
                       type="button"
-                      aria-label={`Add ${st.label} sticker`}
-                      title={st.label}
-                      onClick={() => handleAddSticker(st.kind)}
-                      style={{ backgroundColor: st.bg, borderColor: st.border }}
-                      className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border transition-transform hover:scale-110"
+                      aria-label={`Pen color ${hex}`}
+                      onClick={() => {
+                        setPenColor(hex);
+                        setDrawMode(true);
+                      }}
+                      style={{ backgroundColor: hex }}
+                      className={`h-6 w-6 cursor-pointer rounded-full transition-transform hover:scale-110 ${
+                        penColor === hex ? 'ring-2 ring-[#5E60E8] ring-offset-1' : ''
+                      }`}
+                    />
+                  ))}
+                  <span className="mx-0.5 h-5 w-px bg-[#DAD6CC]" aria-hidden="true" />
+                  <button
+                    type="button"
+                    onClick={() => setPenHighlighter((v) => !v)}
+                    className={`cursor-pointer rounded-full px-2 py-1 text-xs font-semibold ${
+                      penHighlighter ? 'bg-[#FEF3C7] text-[#92400E]' : 'hover:bg-[#ECE9E1]'
+                    }`}
+                  >
+                    {penHighlighter ? 'Highlight' : 'Crayon'}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Undo drawing stroke"
+                    title="Undo stroke"
+                    disabled={decorations.drawings.length === 0}
+                    onClick={handleUndoDrawing}
+                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full hover:bg-[#ECE9E1] disabled:opacity-40"
+                  >
+                    <Undo2 size={14} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Clear drawings"
+                    title="Clear all drawings"
+                    disabled={decorations.drawings.length === 0}
+                    onClick={handleClearDrawings}
+                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-red-600 hover:bg-red-50 disabled:opacity-40"
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              aria-label="Add free text label"
+              title="Add free text"
+              onClick={handleAddFreeLabel}
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
+            >
+              <Type size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="Add section frame"
+              title="Add section group"
+              onClick={handleAddSection}
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
+            >
+              <Frame size={18} aria-hidden="true" />
+            </button>
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="Add washi tape"
+                title="Add washi tape"
+                onClick={() => {
+                  const next = !tapePopoverOpen;
+                  closeAllPopovers();
+                  setTapePopoverOpen(next);
+                }}
+                className={`inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1] ${
+                  tapePopoverOpen ? 'bg-[#FCE7F3]' : ''
+                }`}
+              >
+                <Sparkles size={18} aria-hidden="true" />
+              </button>
+              {tapePopoverOpen && (
+                <div className="absolute bottom-14 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#DAD6CC] bg-white px-3 py-2 shadow-lg">
+                  {WASHI_PATTERNS.map((pat) => (
+                    <button
+                      key={pat}
+                      type="button"
+                      aria-label={`Add ${pat} washi tape`}
+                      title={pat}
+                      onClick={() => handleAddTape(pat)}
+                      style={WASHI_STYLES[pat]}
+                      className="h-6 w-12 cursor-pointer rounded-sm border border-black/10 transition-transform hover:scale-110"
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="Canvas background theme"
+                title="Canvas background"
+                onClick={() => {
+                  const next = !themePopoverOpen;
+                  closeAllPopovers();
+                  setThemePopoverOpen(next);
+                }}
+                className={`inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1] ${
+                  themePopoverOpen ? 'bg-[#ECE9E1]' : ''
+                }`}
+              >
+                <Grid2x2 size={18} aria-hidden="true" />
+              </button>
+              {themePopoverOpen && (
+                <div className="absolute bottom-14 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[#DAD6CC] bg-white px-2 py-1.5 shadow-lg">
+                  {BG_THEMES.map((t) => (
+                    <button
+                      key={t.key}
+                      type="button"
+                      onClick={() => handleSetBgTheme(t.key)}
+                      className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition ${
+                        decorations.bgTheme === t.key
+                          ? 'bg-[#141414] text-[#F5F3EE]'
+                          : 'text-[#2B2A27] hover:bg-[#ECE9E1]'
+                      }`}
                     >
-                      <CrayonSticker kind={st.kind} size={30} />
+                      {t.label}
                     </button>
                   ))}
                 </div>
@@ -1349,10 +1981,11 @@ function EditorWorkspaceInner({
               {nodes.length}/{APP_LIMITS.maxNodesPerGeneration} node
             </span>
           </div>
+          )}
         </div>
 
         {/* Panel Detail Node */}
-        {selectedNode && !linkSourceId && (
+        {selectedNode && !linkSourceId && !presentMode && (
           <NodeDetailPanel
             key={selectedNode.id}
             node={selectedNode}

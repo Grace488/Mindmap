@@ -176,11 +176,11 @@ export function NodeDetailPanel({
           >
             {node.label.trim()
               ? `${node.label.length}/${APP_LIMITS.maxNodeLabelLength}`
-              : 'Label wajib diisi'}
+              : tr('Label wajib diisi')}
           </p>
 
           <label htmlFor="node-desc-input" className="mt-3 block font-semibold">
-            Deskripsi
+            {tr('Deskripsi')}
           </label>
           <textarea
             id="node-desc-input"
@@ -189,7 +189,7 @@ export function NodeDetailPanel({
             value={node.description}
             onFocus={onStartEdit}
             onChange={(e) => onUpdateNode(node.id, { description: e.target.value })}
-            placeholder="Opsional"
+            placeholder={tr('Opsional')}
             className={`${UI_CLASSES.input} mt-1`}
           />
           <p className="text-sm font-semibold text-[#6B675F]">
@@ -240,7 +240,7 @@ export function NodeDetailPanel({
           </button>
           {isMaxDepth && (
             <p className="mt-1 text-sm font-semibold text-[#6B675F]">
-              Kedalaman maksimum (tingkat 4) sudah tercapai.
+              {tr('Kedalaman maksimum (tingkat 4) sudah tercapai.')}
             </p>
           )}
 
@@ -251,7 +251,7 @@ export function NodeDetailPanel({
             className={`${UI_CLASSES.btnSecondary} mt-2 w-full`}
           >
             <Plus size={18} aria-hidden="true" />
-            Tambah anak
+            {tr('Tambah anak')}
           </button>
 
           {hasChildren && (
@@ -263,29 +263,29 @@ export function NodeDetailPanel({
               {isCollapsed ? (
                 <>
                   <Plus size={18} aria-hidden="true" />
-                  Buka cabang ({hiddenChildCount} tersembunyi)
+                  {tr('Buka cabang ({n} tersembunyi)', { n: hiddenChildCount })}
                 </>
               ) : (
                 <>
                   <Minus size={18} aria-hidden="true" />
-                  Ciutkan cabang
+                  {tr('Ciutkan cabang')}
                 </>
               )}
             </button>
           )}
 
           <div className="mt-4 border-t border-[#DAD6CC] pt-3">
-            <p className="font-semibold">Relasi tambahan</p>
+            <p className="font-semibold">{tr('Relasi tambahan')}</p>
             {outgoingLinks.map((link) => {
               const targetLabel = allNodes.find((n) => n.id === link.target)?.label ?? 'Node';
               return (
                 <div key={link.id} className="mt-2 flex items-end gap-2">
                   <div className="min-w-0 flex-1">
                     <span className="block truncate text-sm text-[#6B675F]">
-                      Ke “{targetLabel}”
+                      {tr('Ke “{name}”', { name: targetLabel })}
                     </span>
                     <input
-                      aria-label="Label relasi"
+                      aria-label={tr('Label relasi')}
                       maxLength={APP_LIMITS.maxLinkLabelLength}
                       value={link.relationLabel}
                       onFocus={onStartEdit}
@@ -295,8 +295,8 @@ export function NodeDetailPanel({
                   </div>
                   <button
                     type="button"
-                    aria-label="Hapus relasi"
-                    title="Hapus relasi"
+                    aria-label={tr('Hapus relasi')}
+                    title={tr('Hapus relasi')}
                     onClick={() => onDeleteLink(link.id)}
                     className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
                   >
@@ -311,7 +311,7 @@ export function NodeDetailPanel({
               className={`${UI_CLASSES.btnSecondary} mt-2 w-full`}
             >
               <Link2 size={18} aria-hidden="true" />
-              Hubungkan ke node lain
+              {tr('Hubungkan ke node lain')}
             </button>
           </div>
 
@@ -322,11 +322,11 @@ export function NodeDetailPanel({
             className={`${UI_CLASSES.btnDanger} mt-6 w-full`}
           >
             <Trash2 size={18} aria-hidden="true" />
-            Hapus
+            {tr('Hapus')}
           </button>
           {!node.parentId && (
             <p className="mt-1 text-sm font-semibold text-[#6B675F]">
-              Node akar tidak bisa dihapus.
+              {tr('Node akar tidak bisa dihapus.')}
             </p>
           )}
         </div>
@@ -345,10 +345,12 @@ export function NodeDetailPanel({
             </button>
           </div>
 
-          <p className="mb-2 font-semibold text-[#6B675F]">Subtopik untuk “{node.label}”</p>
+          <p className="mb-2 font-semibold text-[#6B675F]">
+            {tr('Subtopik untuk “{name}”', { name: node.label })}
+          </p>
 
           <label htmlFor="expand-instruction" className="font-semibold">
-            Instruksi opsional
+            {tr('Instruksi opsional')}
           </label>
           <div className="mt-1 flex gap-2">
             <input
@@ -356,7 +358,7 @@ export function NodeDetailPanel({
               maxLength={APP_LIMITS.maxExpandInstructionLength}
               value={instruction}
               onChange={(e) => setInstruction(e.target.value)}
-              placeholder="fokus ke contoh praktis"
+              placeholder={tr('fokus ke contoh praktis')}
               className={UI_CLASSES.input}
             />
             <button
@@ -365,7 +367,7 @@ export function NodeDetailPanel({
               onClick={() => void fetchSuggestions()}
               className={`${UI_CLASSES.btnSecondary} shrink-0`}
             >
-              Buat saran
+              {tr('Buat saran')}
             </button>
           </div>
           <p className="text-sm font-semibold text-[#6B675F]">
@@ -375,7 +377,7 @@ export function NodeDetailPanel({
           {aiLoading ? (
             <p aria-live="polite" className="my-4 flex items-center gap-2 font-semibold">
               <Loader2 size={18} className="animate-spin" aria-hidden="true" />
-              Menyusun saran...
+              {tr('Menyusun saran...')}
             </p>
           ) : aiError ? (
             <div role="alert" className="my-3 rounded-2xl border-2 border-red-200 bg-red-50 p-3">
@@ -389,7 +391,7 @@ export function NodeDetailPanel({
                 onClick={() => void fetchSuggestions()}
                 className={`${UI_CLASSES.btnSecondary} mt-2 !min-h-[36px] text-sm`}
               >
-                Coba lagi
+                {tr('Coba lagi')}
               </button>
             </div>
           ) : (
@@ -457,8 +459,11 @@ export function NodeDetailPanel({
             </button>
             <p className="w-full text-sm font-semibold text-[#6B675F]">
               {triesExhausted
-                ? 'Batas percobaan tercapai untuk node ini. Pilih saran yang ada atau Cancel.'
-                : `Sisa percobaan: ${APP_LIMITS.maxExpandAttemptsPerNode - aiTries} dari ${APP_LIMITS.maxExpandAttemptsPerNode}`}
+                ? tr('Batas percobaan tercapai untuk node ini. Pilih saran yang ada atau Cancel.')
+                : tr('Sisa percobaan: {a} dari {b}', {
+                    a: APP_LIMITS.maxExpandAttemptsPerNode - aiTries,
+                    b: APP_LIMITS.maxExpandAttemptsPerNode,
+                  })}
             </p>
           </div>
         </div>

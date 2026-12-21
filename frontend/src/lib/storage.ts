@@ -32,16 +32,62 @@ export interface StickerItem {
   scale: number;
 }
 
+export type CanvasBgTheme = 'dots' | 'grid' | 'lines' | 'plain';
+export type WashiPattern = 'polka' | 'stripe' | 'check' | 'lavender';
+
+export interface FreeLabelItem {
+  id: string;
+  text: string;
+  color: string;
+  size: 'sm' | 'md' | 'lg';
+  position: { x: number; y: number };
+}
+
+export interface SectionFrameItem {
+  id: string;
+  title: string;
+  color: StickyColorKey;
+  position: { x: number; y: number };
+  width: number;
+  height: number;
+}
+
+export interface WashiTapeItem {
+  id: string;
+  pattern: WashiPattern;
+  position: { x: number; y: number };
+  rotation: number;
+  width: number;
+}
+
+export interface DrawingStroke {
+  id: string;
+  color: string;
+  width: number;
+  opacity: number;
+  points: { x: number; y: number }[];
+}
+
 export interface EditorDecorations {
   stickies: StickyNoteItem[];
   stickers: StickerItem[];
   nodeColors: Record<string, string>;
+  bgTheme: CanvasBgTheme;
+  labels: FreeLabelItem[];
+  sections: SectionFrameItem[];
+  tapes: WashiTapeItem[];
+  drawings: DrawingStroke[];
 }
 
 const EMPTY_DECORATIONS: EditorDecorations = {
   stickies: [],
   stickers: [],
   nodeColors: {},
+  bgTheme: 'dots',
+  labels: [],
+  sections: [],
+  tapes: [],
+  drawings: [],
 };
 
 export function saveEditorDecorations(projectKey: string, data: EditorDecorations): void {
@@ -64,6 +110,17 @@ export function loadEditorDecorations(projectKey: string): EditorDecorations {
       stickers: Array.isArray(parsed.stickers) ? parsed.stickers : [],
       nodeColors:
         parsed.nodeColors && typeof parsed.nodeColors === 'object' ? parsed.nodeColors : {},
+      bgTheme:
+        parsed.bgTheme === 'grid' ||
+        parsed.bgTheme === 'lines' ||
+        parsed.bgTheme === 'plain' ||
+        parsed.bgTheme === 'dots'
+          ? parsed.bgTheme
+          : 'dots',
+      labels: Array.isArray(parsed.labels) ? parsed.labels : [],
+      sections: Array.isArray(parsed.sections) ? parsed.sections : [],
+      tapes: Array.isArray(parsed.tapes) ? parsed.tapes : [],
+      drawings: Array.isArray(parsed.drawings) ? parsed.drawings : [],
     };
   } catch {
     return EMPTY_DECORATIONS;
