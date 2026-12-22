@@ -1,4 +1,5 @@
 import { getAccessToken, isSupabaseConfigured } from '@/lib/supabase';
+import type { Translator } from '@/components/LangProvider';
 import type {
   ExpandResponseData,
   FlatMindMapNode,
@@ -26,6 +27,27 @@ export class ApiClientError extends Error {
     this.status = status;
     this.details = details;
   }
+}
+
+const API_ERROR_TRANSLATIONS: Record<string, string> = {
+  SUPABASE_NOT_CONFIGURED: 'Konfigurasi Supabase di frontend/.env.local belum diisi.',
+  UNAUTHORIZED: 'Sesi berakhir atau gagal memulai sesi guest. Silakan masuk lagi.',
+  NETWORK_ERROR: 'Koneksi ke server terputus. Perubahan Anda tetap aman di browser.',
+  NOT_FOUND: 'Proyek tidak ditemukan atau Anda tidak punya akses.',
+  FORBIDDEN: 'Proyek tidak ditemukan atau Anda tidak punya akses.',
+  RATE_LIMITED: 'Batas penggunaan tercapai. Coba lagi nanti',
+};
+
+export function getApiErrorTranslationKey(error: unknown): string {
+  if (error instanceof ApiClientError) {
+    const translationKey = API_ERROR_TRANSLATIONS[error.code];
+    if (translationKey) return translationKey;
+  }
+  return 'Terjadi kesalahan saat menghubungi server. Silakan coba lagi.';
+}
+
+export function getApiErrorMessage(error: unknown, tr: Translator): string {
+  return tr(getApiErrorTranslationKey(error));
 }
 
 const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3001').replace(

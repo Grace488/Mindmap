@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { AlertTriangle, Loader2 } from 'lucide-react';
+import { LangSwitch, useTr } from '@/components/LangProvider';
 import { Mascot } from '@/components/Mascot';
 import { EditorWorkspace } from '@/components/editor/EditorWorkspace';
 import { UI_CLASSES } from '@/config/limits';
-import { ApiClientError, getProjectById } from '@/lib/api';
+import { ApiClientError, getApiErrorTranslationKey, getProjectById } from '@/lib/api';
 import { buildHierarchyEdges } from '@/lib/mindmap-utils';
 import { loadPendingNewDraft } from '@/lib/storage';
 import type { FlatMindMapNode, MapType, MindMapEdge, SaveStatus } from '@/types/mindmap';
@@ -24,6 +25,7 @@ interface LoadedState {
 }
 
 export default function EditorPage() {
+  const tr = useTr();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const rawId = params?.id ?? 'new';
@@ -82,7 +84,7 @@ export default function EditorPage() {
       } catch (err) {
         if (!active) return;
         if (err instanceof ApiClientError) {
-          setErrorMsg(err.message);
+          setErrorMsg(getApiErrorTranslationKey(err));
           if (err.code === 'NOT_FOUND' || err.code === 'FORBIDDEN') {
             setErrorTitle('Proyek tidak ditemukan');
           }
@@ -100,12 +102,15 @@ export default function EditorPage() {
 
   if (errorMsg) {
     return (
-      <div className="mx-auto max-w-md px-4 py-20 text-center">
+      <div className="mx-auto max-w-md px-4 py-5 text-center">
+        <div className="mb-8 flex justify-end">
+          <LangSwitch />
+        </div>
         <Mascot className="mx-auto w-40" />
-        <h1 className="mt-4 font-serif text-4xl">{errorTitle}</h1>
+        <h1 className="mt-4 font-serif text-4xl">{tr(errorTitle)}</h1>
         <p className="mt-2 flex items-center justify-center gap-1.5 text-[#6B675F]">
           <AlertTriangle size={16} className="shrink-0 text-red-700" aria-hidden="true" />
-          <span>{errorMsg}</span>
+          <span>{tr(errorMsg)}</span>
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -113,10 +118,10 @@ export default function EditorPage() {
             onClick={() => setLoadAttempt((attempt) => attempt + 1)}
             className={UI_CLASSES.btnPrimary}
           >
-            Coba lagi
+            {tr('Coba lagi')}
           </button>
           <Link href="/dashboard" className={UI_CLASSES.btnSecondary}>
-            Kembali ke Dashboard
+            {tr('Kembali ke Dashboard')}
           </Link>
         </div>
       </div>
@@ -125,9 +130,12 @@ export default function EditorPage() {
 
   if (!loaded) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
+      <div className="relative flex min-h-screen flex-col items-center justify-center px-4 text-center">
+        <div className="absolute right-4 top-4">
+          <LangSwitch />
+        </div>
         <Loader2 size={32} className="animate-spin text-[#5E60E8]" aria-hidden="true" />
-        <p className="mt-3 font-semibold text-[#6B675F]">Membuka editor mind map...</p>
+        <p className="mt-3 font-semibold text-[#6B675F]">{tr('Membuka editor mind map...')}</p>
       </div>
     );
   }

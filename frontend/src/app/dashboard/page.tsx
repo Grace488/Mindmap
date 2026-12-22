@@ -17,7 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { AuthModal } from '@/components/AuthModal';
-import { LangSwitch, useTr } from '@/components/LangProvider';
+import { LangSwitch, useLang, useTr } from '@/components/LangProvider';
 import { Logo } from '@/components/Logo';
 import { Mascot } from '@/components/Mascot';
 import { Modal } from '@/components/Modal';
@@ -27,6 +27,8 @@ import { APP_LIMITS, UI_CLASSES } from '@/config/limits';
 import {
   ApiClientError,
   deleteProject,
+  getApiErrorMessage,
+  getApiErrorTranslationKey,
   listProjects,
   renameProject,
 } from '@/lib/api';
@@ -48,6 +50,7 @@ const MAP_TYPE_LABEL: Record<MapType, string> = {
 
 export default function DashboardPage() {
   const tr = useTr();
+  const { lang } = useLang();
   const router = useRouter();
   const { showToast } = useToast();
 
@@ -73,10 +76,10 @@ export default function DashboardPage() {
       setUserLabel(null);
       setIsGuest(true);
     } else if (user.is_anonymous) {
-      setUserLabel('Guest');
+      setUserLabel('Tamu');
       setIsGuest(true);
     } else {
-      setUserLabel(user.email ?? 'Akun');
+      setUserLabel(user.email ?? '');
       setIsGuest(false);
     }
   }, []);
@@ -100,11 +103,9 @@ export default function DashboardPage() {
       void refreshUser();
     } catch (err) {
       if (requestId !== projectRequestIdRef.current) return;
-      if (err instanceof ApiClientError) {
-        setFetchError(err.message);
-      } else {
-        setFetchError('Gagal memuat daftar proyek.');
-      }
+      setFetchError(
+        getApiErrorTranslationKey(err),
+      );
     } finally {
       if (requestId === projectRequestIdRef.current) setLoading(false);
     }
@@ -168,7 +169,9 @@ export default function DashboardPage() {
     } catch (err) {
       showToast(
         'err',
-        err instanceof ApiClientError ? err.message : 'Gagal mengganti nama proyek.',
+        err instanceof ApiClientError
+          ? getApiErrorMessage(err, tr)
+          : tr('Gagal mengganti nama proyek.'),
       );
     } finally {
       setMutating(false);
@@ -184,7 +187,12 @@ export default function DashboardPage() {
       setDeleteTarget(null);
       showToast('ok', 'Proyek dihapus');
     } catch (err) {
-      showToast('err', err instanceof ApiClientError ? err.message : 'Gagal menghapus proyek.');
+      showToast(
+        'err',
+        err instanceof ApiClientError
+          ? getApiErrorMessage(err, tr)
+          : tr('Gagal menghapus proyek.'),
+      );
     } finally {
       setMutating(false);
     }
@@ -210,7 +218,11 @@ export default function DashboardPage() {
           onClick={() => setAuthOpen(true)}
           className={UI_CLASSES.btnSecondary}
         >
-          {userLabel ? tr('Sesi: {name}', { name: userLabel }) : tr('Masuk')}
+          {userLabel !== null
+            ? tr('Sesi: {name}', {
+                name: !userLabel || userLabel === 'Tamu' ? tr(userLabel || 'Akun') : userLabel,
+              })
+            : tr('Masuk')}
         </button>
         <Link href="/create" className={UI_CLASSES.btnPrimary}>
           <Plus size={18} aria-hidden="true" />
@@ -219,7 +231,7 @@ export default function DashboardPage() {
       </header>
 
       <h1 className="mb-6 font-serif text-5xl tracking-[-0.005em] sm:text-6xl">
-        {tr('Mind map')} <em>{tr('saya')}</em>
+        <em>{tr('Mind map saya')}</em>
       </h1>
 
       {isGuest && guestBannerOpen && (
@@ -279,7 +291,7 @@ export default function DashboardPage() {
       {loading ? (
         <div className={`${UI_CLASSES.card} mx-auto flex max-w-md flex-col items-center p-10 text-center`}>
           <Loader2 size={28} className="animate-spin text-[#5E60E8]" aria-hidden="true" />
-          <p className="mt-3 font-semibold text-[#6B675F]">Memuat daftar proyek...</p>
+          <p className="mt-3 font-semibold text-[#6B675F]">{tr('Memuat daftar proyek...')}</p>
         </div>
       ) : fetchError ? (
         <div
@@ -288,23 +300,23 @@ export default function DashboardPage() {
         >
           <div className="flex items-center gap-2 text-lg font-extrabold text-red-700">
             <AlertTriangle size={20} aria-hidden="true" />
-            Tidak dapat memuat daftar proyek
+            {tr('Tidak dapat memuat daftar proyek')}
           </div>
-          <p className="mt-1 font-semibold text-red-800">{fetchError}</p>
+          <p className="mt-1 font-semibold text-red-800">{tr(fetchError)}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => void loadProjects(query)}
               className={UI_CLASSES.btnPrimary}
             >
-              Coba lagi
+              {tr('Coba lagi')}
             </button>
             <button
               type="button"
               onClick={handleOpenDemoSample}
               className={UI_CLASSES.btnSecondary}
             >
-              Coba contoh di editor
+              {tr('Coba contoh di editor')}
             </button>
           </div>
         </div>
@@ -312,24 +324,24 @@ export default function DashboardPage() {
         <div className={`${UI_CLASSES.card} mx-auto max-w-md p-8 text-center`}>
           <Mascot className="mx-auto w-28" />
           <h2 className="mt-2 font-serif text-4xl">
-            {isEmpty ? 'Belum ada mind map' : 'Tidak ada hasil'}
+            {isEmpty ? tr('Belum ada mind map') : tr('Tidak ada hasil')}
           </h2>
           <p className="mt-1 font-semibold text-[#6B675F]">
             {isEmpty
-              ? 'Mulai dari teks apa pun, AI yang menatanya.'
-              : 'Coba kata kunci lain.'}
+              ? tr('Mulai dari teks apa pun, AI yang menatanya.')
+              : tr('Coba kata kunci lain.')}
           </p>
           {isEmpty && (
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <Link href="/create" className={UI_CLASSES.btnPrimary}>
-                Buat yang pertama
+                {tr('Buat yang pertama')}
               </Link>
               <button
                 type="button"
                 onClick={handleOpenDemoSample}
                 className={UI_CLASSES.btnSecondary}
               >
-                Coba contoh
+                {tr('Coba contoh')}
               </button>
             </div>
           )}
@@ -342,7 +354,7 @@ export default function DashboardPage() {
               <li key={project.projectId} className={`${UI_CLASSES.card} relative overflow-hidden transition hover:border-[#C4B5FD]`}>
                 <Link
                   href={`/editor/${project.projectId}`}
-                  aria-label={`Buka ${project.title}`}
+                  aria-label={tr('Buka {name}', { name: project.title })}
                   className="block w-full text-left"
                 >
                   <div className="relative flex h-32 items-center justify-center overflow-hidden bg-[#F1EEE7] [background-image:radial-gradient(#CFCABD_1px,transparent_1px)] [background-size:18px_18px]">
@@ -352,19 +364,21 @@ export default function DashboardPage() {
                       <div className="flex items-center gap-2 text-[#5E60E8]/80">
                         <Network size={28} aria-hidden="true" />
                         <span className="font-mono text-xs font-medium uppercase tracking-wider">
-                          {MAP_TYPE_LABEL[project.mapType] ?? 'Mind Map'}
+                          {tr(MAP_TYPE_LABEL[project.mapType] ?? 'Mind Map')}
                         </span>
                       </div>
                     )}
                     <span className="absolute left-3 top-3 rounded-full border border-[#DAD6CC] bg-white/95 px-2.5 py-0.5 text-xs font-medium text-[#2B2A27]">
-                      {MAP_TYPE_LABEL[project.mapType] ?? 'Ringkasan'}
+                      {tr(MAP_TYPE_LABEL[project.mapType] ?? 'Ringkasan')}
                     </span>
                   </div>
                   <div className="p-4 pr-14">
                     <h3 className="truncate text-lg font-semibold">{project.title}</h3>
                     <p className="text-sm font-semibold text-[#6B675F]">
-                      Diubah {formatRelativeTime(project.updatedAt)}
-                      {` • ${project.nodeCount} node`}
+                      {tr('Diubah {time}', {
+                        time: formatRelativeTime(project.updatedAt, lang === 'en' ? 'en-US' : 'id-ID'),
+                      })}
+                      {` • ${project.nodeCount} ${tr('node')}`}
                     </p>
                   </div>
                 </Link>
@@ -374,8 +388,8 @@ export default function DashboardPage() {
               >
                 <button
                   type="button"
-                  aria-label={`Menu ${project.title}`}
-                  title={`Menu ${project.title}`}
+                  aria-label={tr('Menu {name}', { name: project.title })}
+                  title={tr('Menu {name}', { name: project.title })}
                   onClick={() =>
                     setOpenMenuId(openMenuId === project.projectId ? null : project.projectId)
                   }
@@ -398,7 +412,7 @@ export default function DashboardPage() {
                       className="flex min-h-[44px] w-full cursor-pointer items-center gap-2 rounded-xl px-3 font-medium hover:bg-[#F1EEE7]"
                     >
                       <FolderOpen size={16} aria-hidden="true" />
-                      Buka
+                      {tr('Buka')}
                     </button>
                     <button
                       role="menuitem"
@@ -410,7 +424,7 @@ export default function DashboardPage() {
                       className="flex min-h-[44px] w-full cursor-pointer items-center gap-2 rounded-xl px-3 font-medium hover:bg-[#F1EEE7]"
                     >
                       <Pencil size={16} aria-hidden="true" />
-                      Ganti nama
+                      {tr('Ganti nama')}
                     </button>
                     <button
                       role="menuitem"
@@ -422,7 +436,7 @@ export default function DashboardPage() {
                       className="flex min-h-[44px] w-full cursor-pointer items-center gap-2 rounded-xl px-3 font-medium text-red-600 hover:bg-[#F1EEE7]"
                     >
                       <Trash2 size={16} aria-hidden="true" />
-                      Hapus
+                      {tr('Hapus')}
                     </button>
                   </div>
                 )}
@@ -434,9 +448,9 @@ export default function DashboardPage() {
       )}
 
       {renameTarget && (
-        <Modal title="Ganti nama" onClose={() => !mutating && setRenameTarget(null)}>
+        <Modal title={tr('Ganti nama')} onClose={() => !mutating && setRenameTarget(null)}>
           <label className="mb-1 block font-bold" htmlFor="rename-input">
-            Judul
+            {tr('Judul')}
           </label>
           <input
             id="rename-input"
@@ -461,7 +475,7 @@ export default function DashboardPage() {
               onClick={() => setRenameTarget(null)}
               className={UI_CLASSES.btnSecondary}
             >
-              Batal
+              {tr('Batal')}
             </button>
             <button
               type="button"
@@ -470,7 +484,7 @@ export default function DashboardPage() {
               className={UI_CLASSES.btnPrimary}
             >
               {mutating && <Loader2 size={16} className="animate-spin" />}
-              Simpan
+              {tr('Simpan')}
             </button>
           </div>
         </Modal>
@@ -478,10 +492,10 @@ export default function DashboardPage() {
 
       {deleteTarget && (
         <Modal
-          title={`Hapus Proyek ${deleteTarget.title}?`}
+          title={tr('Hapus Proyek {name}?', { name: deleteTarget.title })}
           onClose={() => !mutating && setDeleteTarget(null)}
         >
-          <p className="font-semibold text-[#6B675F]">Tidak dapat dibatalkan.</p>
+          <p className="font-semibold text-[#6B675F]">{tr('Tidak dapat dibatalkan.')}</p>
           <div className="mt-4 flex justify-end gap-2">
             <button
               type="button"
@@ -489,7 +503,7 @@ export default function DashboardPage() {
               onClick={() => setDeleteTarget(null)}
               className={UI_CLASSES.btnSecondary}
             >
-              Batal
+              {tr('Batal')}
             </button>
             <button
               type="button"
@@ -498,7 +512,7 @@ export default function DashboardPage() {
               className={UI_CLASSES.btnDanger}
             >
               {mutating && <Loader2 size={16} className="animate-spin" />}
-              Hapus
+              {tr('Hapus')}
             </button>
           </div>
         </Modal>

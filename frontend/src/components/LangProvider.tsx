@@ -52,54 +52,175 @@ export const EN_DICT: Record<string, string> = {
   'Kebijakan Privasi': 'Privacy Policy',
   Kontak: 'Contact',
   'Kontak Tim MindMap AI': 'Contact MindMap AI Team',
+  'Kenapa MindMap AI': 'Why MindMap AI',
+  'Dari pikiran yang ramai,': 'From scattered thoughts,',
+  'jadi langkah yang jelas.': 'to clear next steps.',
+  'Bukan sekadar rangkuman. Susun ide, rapikan hubungan, lalu lanjutkan kapan saja.':
+    'More than a summary. Organize ideas, connect them, and pick up where you left off.',
+  'Teks diproses layanan AI eksternal. Hindari memasukkan informasi pribadi yang sensitif.':
+    'Text is processed by an external AI service. Avoid entering sensitive personal information.',
+  'Mulai buat mind map': 'Start making a mind map',
+  'Tempat untuk mengubah catatan yang berantakan menjadi arah yang mudah diikuti.':
+    'A place to turn scattered notes into a clear direction.',
+  'Mind map saya': 'My mind maps',
+  'Judul proyek': 'Project title',
+  'Klik untuk ganti judul': 'Click to rename',
+  'Kanvas masih kosong': 'The canvas is empty',
+  'Tambah node pertama': 'Add the first node',
+  'Pintasan keyboard': 'Keyboard shortcuts',
+  'Presentation / Focus mode': 'Presentation / Focus mode',
+  Present: 'Present',
+  'Exit Presentation': 'Exit presentation',
+  'Export Markdown outline': 'Export Markdown outline',
+  'Markdown outline downloaded': 'Markdown outline downloaded',
+  'Export PNG': 'Export PNG',
+  'Save (Ctrl+S)': 'Save (Ctrl+S)',
+  'Zoom in': 'Zoom in',
+  'Zoom out': 'Zoom out',
+  'Fit view (F)': 'Fit view (F)',
+  Undo: 'Undo',
+  Redo: 'Redo',
+  'Tutup banner': 'Close banner',
+  'Tutup petunjuk': 'Close hint',
+  'Shift + tarik': 'Shift + drag',
+  'pilih banyak': 'select multiple',
+  'tarik untuk pindah': 'drag to move',
+  'Koneksi terputus. Perubahan tidak akan hilang':
+    "Connection lost. Your changes won't be lost",
+  'Pilih node tujuan relasi': 'Pick the target node for the relation',
+  Batal: 'Cancel',
+  'Highlighter mode': 'Highlighter mode',
+  'Crayon draw mode': 'Crayon draw mode',
+  Done: 'Done',
+  'Click canvas to stamp': 'Click the canvas to stamp',
+  'Tambah node': 'Add node',
+  'Hubungkan node': 'Link nodes',
+  'Hapus node': 'Delete node',
+  'Hapus node (Delete)': 'Delete node (Delete)',
+  'Select / Pointer mode': 'Select / pointer mode',
+  'Select / Pan (V)': 'Select / pan (V)',
+  'Add sticky note': 'Add sticky note',
+  'Add sticker or stamp': 'Add sticker or stamp',
+  'Crayon stickers & stamps': 'Crayon stickers & stamps',
+  Stamp: 'Stamp',
+  'Crayon drawing pen': 'Crayon drawing pen',
+  'Draw (Crayon / Highlighter)': 'Draw (crayon / highlighter)',
+  'Undo drawing stroke': 'Undo drawing stroke',
+  'Undo stroke': 'Undo stroke',
+  'Clear drawings': 'Clear drawings',
+  'Clear all drawings': 'Clear all drawings',
+  'Text tool': 'Text tool',
+  'Text: click, then click the canvas (Esc to cancel)': 'Text: click, then click the canvas (Esc to cancel)',
+  'Add section frame': 'Add section frame',
+  'Add section group': 'Add section group',
+  'Add washi tape': 'Add washi tape',
+  'Canvas background theme': 'Canvas background theme',
+  'Canvas background': 'Canvas background',
+  'Jumlah node / batas maksimum': 'Node count / maximum',
+  'Sesi akun tidak dapat diperiksa. Simpan proyek secara manual.':
+    'Could not verify your account session. Save the project manually.',
+  'Sesi akun tidak dapat diperiksa. Perubahan Anda masih aman di browser.':
+    'Could not verify your account session. Your changes are still safe in the browser.',
+  'Maksimum 4 tingkat. Node ini tidak bisa punya anak lagi.':
+    'Maximum 4 levels. This node cannot have more children.',
+  'Maksimum 50 node tercapai. Hapus sebagian node untuk menambah.':
+    'Maximum of 50 nodes reached. Delete some nodes to add more.',
+  'Hanya {n} node yang muat (maksimum 50).': 'Only {n} nodes fit (maximum 50).',
+  'Tambahkan minimal satu node sebelum menyimpan.': 'Add at least one node before saving.',
+  'Node akar tidak bisa dihapus': "The root node can't be deleted",
+  'Pilih node lain sebagai tujuan relasi': 'Pick a different node as the relation target',
+  'Node ini sudah terhubung sebagai induk-anak': 'These nodes are already connected as parent and child',
+  'Relasi ini sudah ada': 'This relation already exists',
+  'Relasi ditambahkan': 'Relation added',
+  'Terhubung kembali': 'Back online',
+  'Gambar terunduh': 'Image downloaded',
+  'Subtopik ditambahkan': 'Subtopics added',
+  'Perubahan lokal dipulihkan': 'Local changes restored',
+  'Buka {name}': 'Open {name}',
+  'Menu {name}': 'Menu {name}',
+  'Hapus Proyek {name}?': 'Delete project {name}?',
+  'Tidak dapat dibatalkan.': 'This cannot be undone.',
+  'Gagal memuat daftar proyek.': 'Failed to load projects.',
+  'Gagal mengganti nama proyek.': 'Failed to rename the project.',
+  'Gagal menghapus proyek.': 'Failed to delete the project.',
+  'Tidak dapat membuka mind map': 'Could not open the mind map',
+  'Terjadi kendala saat membuka proyek. Periksa koneksi lalu coba lagi.':
+    'There was a problem opening the project. Check your connection and try again.',
+  'Proyek tidak ditemukan atau Anda tidak punya akses.':
+    "The project was not found or you don't have access.",
+  'Konfigurasi Supabase di frontend/.env.local belum diisi.':
+    'Supabase is not configured in frontend/.env.local.',
+  'Email atau kata sandi salah. Periksa kembali lalu coba lagi.':
+    'Incorrect email or password. Check your details and try again.',
+  'Gagal mendaftar. Periksa email dan kata sandi Anda.':
+    'Could not sign up. Check your email and password.',
+  'Akun dibuat! Cek email bila verifikasi diaktifkan.':
+    'Account created! Check your email if verification is enabled.',
+  'Mode guest gagal dimulai. Pastikan Anonymous Sign-Ins aktif di Supabase.':
+    'Could not start guest mode. Make sure Anonymous Sign-Ins are enabled in Supabase.',
+  'Masuk sebagai tamu (guest)': 'Signed in as a guest',
+  'Ganti nama': 'Rename',
+  'Tidak dapat memuat daftar proyek': 'Unable to load projects',
+  'Memuat daftar proyek...': 'Loading projects...',
+  'Dari {ago} • {n} node': 'Edited {ago} • {n} nodes',
+  '{n} menit lalu': '{n} minutes ago',
+  '{n} jam lalu': '{n} hours ago',
+  '{n} hari lalu': '{n} days ago',
+  'Warna node': 'Node color',
+  Reset: 'Reset',
+  Expand: 'Expand',
+  Apply: 'Apply',
+  Regenerate: 'Regenerate',
+  Cancel: 'Cancel',
+  'Detail Node': 'Node details',
+  'fokus ke contoh praktis': 'focus on practical examples',
+  'Batas percobaan tercapai untuk node ini. Pilih saran yang ada atau Cancel.':
+    'Attempt limit reached for this node. Choose an existing suggestion or cancel.',
+  'Gagal membuat saran subtopik. Silakan coba lagi.':
+    'Could not generate subtopic suggestions. Please try again.',
+  'Sisa percobaan: {a} dari {b}': 'Attempts left: {a} of {b}',
+  'Nama A-Z': 'Name A-Z',
+  'Urutkan': 'Sort',
+  'Terbaru': 'Newest',
+  'Sortir': 'Sort',
+  'Buat yang pertama': 'Create your first',
+  'Coba contoh di editor': 'Try sample in editor',
+  'Buat Akun Baru': 'Create an account',
+  'Selamat datang kembali': 'Welcome back',
+  'Lanjutkan merapikan ide-ide besarmu.': 'Keep making sense of your big ideas.',
+  'Ide jadi lebih jelas.': 'Ideas, made clearer.',
+  'Kata sandi': 'Password',
+  'Minimal 6 karakter': 'At least 6 characters',
+  'Lanjut tanpa daftar (Mode Guest)': 'Continue without an account (guest mode)',
+  'Mode guest menyimpan proyek sementara di sesi browser Anda saat ini.':
+    'Guest mode saves projects temporarily in your current browser session.',
   'Mindi, maskot MindMap AI': 'Mindi, the MindMap AI mascot',
   'MindMap AI, ke beranda': 'MindMap AI, go to home',
   'Ke beranda': 'Go to home',
   'Mind Map Baru': 'New Mind Map',
-  'Mind map': 'My mind',
-  saya: 'maps',
   'Mode tamu: proyek tersimpan sementara di browser. Masuk untuk menyimpan permanen.':
     'Guest mode: projects are saved temporarily in your browser. Sign in to save permanently.',
   'Tutup info mode tamu': 'Close guest mode info',
   'Cari judul': 'Search by title',
-  Urutkan: 'Sort',
-  Terbaru: 'Newest',
-  'Nama A-Z': 'Name A-Z',
   'Belum ada mind map': 'No mind maps yet',
   'Mulai dari teks apa pun, AI yang menatanya.': 'Start from any text, AI will organize it.',
   'Tidak ada hasil': 'No results',
   'Coba kata kunci lain.': 'Try another keyword.',
-  'Buat yang pertama': 'Create your first',
   'Coba contoh': 'Try an example',
-  'Coba contoh di editor': 'Try sample in editor',
   'Contoh dimuat ke editor': 'Example loaded into editor',
-  'Memuat daftar proyek...': 'Loading projects...',
-  'Tidak dapat memuat daftar proyek': 'Unable to load projects',
   Judul: 'Title',
-  Batal: 'Cancel',
   Simpan: 'Save',
-  'Ganti nama': 'Rename',
-  'Hapus Proyek {name}?': 'Delete Project {name}?',
-  'Tidak dapat dibatalkan.': 'This cannot be undone.',
   Hapus: 'Delete',
   'Proyek dihapus': 'Project deleted',
   Buka: 'Open',
-  'Buka {name}': 'Open {name}',
-  'Menu {name}': 'Menu {name}',
   'Diubah {ago}': 'Edited {ago}',
   'Diubah {ago} • {n} node': 'Edited {ago} • {n} nodes',
   'Baru saja': 'Just now',
   Kemarin: 'Yesterday',
   'Berhasil masuk': 'Signed in successfully',
-  'Buat Akun Baru': 'Create New Account',
   Daftar: 'Sign up',
   'Daftar Sekarang': 'Sign Up Now',
-  'Kata sandi': 'Password',
-  'Minimal 6 karakter': 'At least 6 characters',
   'Tutup modal masuk': 'Close sign-in modal',
-  'Lanjut tanpa daftar (Mode Guest)': 'Continue without account (Guest Mode)',
-  'Mode guest menyimpan proyek sementara di sesi browser Anda saat ini.':
-    'Guest mode saves projects temporarily in your current browser session.',
   Kembali: 'Back',
   Batalkan: 'Cancel',
   'Lihat hasil contoh': 'See sample result',
@@ -154,25 +275,15 @@ export const EN_DICT: Record<string, string> = {
   'Catatan Kuliah': 'Lecture Notes',
   'Ide Usaha': 'Business Idea',
   'Topik Utama': 'Main Topic',
-  'Pintasan keyboard': 'Keyboard shortcuts',
   'Bantuan pintasan keyboard': 'Keyboard shortcut help',
   'Selesai edit': 'Finish editing',
   'Tambah anak': 'Add child',
-  'Hapus node': 'Delete node',
   'Batal mode hubungkan': 'Cancel link mode',
-  'Judul proyek': 'Project title',
-  'Klik untuk ganti judul': 'Click to rename',
   'Belum tersimpan': 'Unsaved',
   'Menyimpan...': 'Saving...',
   'Gagal menyimpan': 'Failed to save',
-  'Koneksi terputus. Perubahan tidak akan hilang':
-    "Connection lost. Your changes won't be lost",
-  'Pilih node tujuan relasi': 'Pick the target node for the relation',
   'Hasil AI perlu ditinjau': 'AI results need review',
   'Klik dua kali untuk mengubah, tarik untuk memindah': 'Double-click to edit, drag to move',
-  'Kanvas masih kosong': 'The canvas is empty',
-  'Tambah node pertama': 'Add the first node',
-  'Detail Node': 'Node Details',
   Deskripsi: 'Description',
   'Kedalaman maksimum (tingkat 4) sudah tercapai.': 'Maximum depth (level 4) reached.',
   'Relasi tambahan': 'Extra relations',
@@ -186,18 +297,12 @@ export const EN_DICT: Record<string, string> = {
   Opsional: 'Optional',
   'Label relasi': 'Relation label',
   'Hapus relasi': 'Delete relation',
-  'fokus ke contoh praktis': 'focus on practical examples',
   'Ke “{name}”': 'To “{name}”',
   'Subtopik untuk “{name}”': 'Subtopics for “{name}”',
   'Tutup panel': 'Close panel',
   'Tutup saran': 'Close suggestions',
-  'Tutup banner': 'Close banner',
-  'Tutup petunjuk': 'Close hint',
   'Ubah label': 'Edit label',
-  'Tambah node': 'Add node',
-  'Hubungkan node': 'Link nodes',
   'Rapikan otomatis': 'Auto layout',
-  'Jumlah node / batas maksimum': 'Node count / maximum',
   node: 'nodes',
   'Buka cabang ({n} tersembunyi)': 'Expand branch ({n} hidden)',
   'Ciutkan cabang': 'Collapse branch',
@@ -205,9 +310,6 @@ export const EN_DICT: Record<string, string> = {
   'Buka cabang {name}': 'Expand branch {name}',
   'Ciutkan cabang {name}': 'Collapse branch {name}',
   '(akar)': '(root)',
-  'Batas percobaan tercapai untuk node ini. Pilih saran yang ada atau Cancel.':
-    'Attempt limit reached for this node. Choose an existing suggestion or Cancel.',
-  'Sisa percobaan: {a} dari {b}': 'Attempts left: {a} of {b}',
   'Hapus node?': 'Delete node?',
   'Hapus semua': 'Delete all',
   'Node {name} punya {n} subnode. Hapus node dan semua turunannya?':
@@ -222,6 +324,8 @@ export const EN_DICT: Record<string, string> = {
   'Simpan sementara': 'Save temporarily',
   'Masuk & simpan': 'Sign in & save',
   'Sesi berakhir': 'Session expired',
+  'Sesi berakhir atau gagal memulai sesi guest. Silakan masuk lagi.':
+    'Your session expired or guest sign-in failed. Please sign in again.',
   'Sesi berakhir. Masuk lagi untuk menyimpan. Perubahan di layar tetap aman.':
     'Your session expired. Sign in again to save. Your changes on screen are safe.',
   Nanti: 'Later',
@@ -230,35 +334,136 @@ export const EN_DICT: Record<string, string> = {
     'Local changes that have not been saved to the server were found. Restore them?',
   Abaikan: 'Ignore',
   Pulihkan: 'Restore',
-  'Perubahan lokal dipulihkan': 'Local changes restored',
   'Membuka editor mind map...': 'Opening mind map editor...',
   'Proyek tidak ditemukan': 'Project not found',
-  'Proyek tidak ditemukan atau Anda tidak punya akses.':
-    "The project was not found or you don't have access.",
   'Kembali ke Dashboard': 'Back to Dashboard',
-  'Node akar tidak bisa dihapus': "The root node can't be deleted",
+  'Satu ide, selangkah lebih dekat.': 'One idea, one step closer.',
   'Gagal menyimpan. Perubahan Anda masih ada di layar':
     'Failed to save. Your changes are still on screen',
   'Gagal ekspor. Gambar gagal dibuat': "Export failed. The image couldn't be created",
-  'Gambar terunduh': 'Image downloaded',
-  'Pilih node lain sebagai tujuan relasi': 'Pick a different node as the relation target',
-  'Node ini sudah terhubung sebagai induk-anak':
-    'These nodes are already connected as parent and child',
-  'Relasi ini sudah ada': 'This relation already exists',
-  'Relasi ditambahkan': 'Relation added',
-  'Terhubung kembali': 'Back online',
-  'Subtopik ditambahkan': 'Subtopics added',
-  'Maksimum 4 tingkat. Node ini tidak bisa punya anak lagi.':
-    "Maximum 4 levels. This node can't have more children.",
-  'Maksimum 50 node tercapai. Hapus sebagian node untuk menambah.':
-    'Maximum of 50 nodes reached. Delete some nodes to add more.',
-  'Hanya {n} node yang muat (maksimum 50).': 'Only {n} nodes fit (maximum 50).',
   'Node baru': 'New node',
   berhubungan: 'related',
   Tujuan: 'Goals',
   Langkah: 'Steps',
   Risiko: 'Risks',
   sub: 'sub',
+  'Bahasa / Language': 'Language / Bahasa',
+  Akun: 'Account',
+  'Diubah {time}': 'Updated {time}',
+  'Klik kanvas untuk menempatkan judul': 'Click the canvas to place a title',
+  'Urungkan (Ctrl+Z)': 'Undo (Ctrl+Z)',
+  'Ulangi (Ctrl+Y)': 'Redo (Ctrl+Y)',
+  'Mode presentasi / fokus': 'Presentation / focus mode',
+  Presentasikan: 'Present',
+  'Ekspor kerangka Markdown': 'Export Markdown outline',
+  'Simpan (Ctrl+S)': 'Save (Ctrl+S)',
+  'Keluar dari presentasi': 'Exit presentation',
+  Perbesar: 'Zoom in',
+  Perkecil: 'Zoom out',
+  'Sesuaikan tampilan (F)': 'Fit view (F)',
+  'Mode pilih / penunjuk': 'Select / pointer mode',
+  'Mode pilih / geser (V)': 'Select / pan (V)',
+  'Tambah catatan tempel': 'Add sticky note',
+  'Tambah catatan tempel warna {name}': 'Add {name} sticky note',
+  'Tambah stiker atau cap': 'Add sticker or stamp',
+  'Stiker dan cap krayon': 'Crayon stickers and stamps',
+  'Tambah stiker {name}': 'Add {name} sticker',
+  'Cap:': 'Stamp:',
+  'Cap {name}': 'Stamp {name}',
+  'Pena gambar krayon': 'Crayon drawing pen',
+  'Menggambar (krayon / stabilo)': 'Draw (crayon / highlighter)',
+  'Warna pena {name}': 'Pen color {name}',
+  Stabilo: 'Highlighter',
+  Krayon: 'Crayon',
+  'Urungkan goresan': 'Undo drawing stroke',
+  'Hapus gambar': 'Clear drawings',
+  'Hapus semua gambar': 'Clear all drawings',
+  'Alat teks': 'Text tool',
+  'Teks: klik, lalu klik kanvas (Esc untuk membatalkan)':
+    'Text: click, then click the canvas (Esc to cancel)',
+  'Tambah bingkai bagian': 'Add section frame',
+  'Tambah kelompok bagian': 'Add section group',
+  'Tambah selotip dekoratif': 'Add decorative tape',
+  'Tambah selotip pola {name}': 'Add {name} washi tape',
+  'Tema latar kanvas': 'Canvas background theme',
+  'Latar kanvas': 'Canvas background',
+  'Opsi teks': 'Text options',
+  'Hapus teks': 'Delete text',
+  'Edit teks': 'Edit text',
+  'Klik dua kali untuk mengedit': 'Double-click to edit',
+  'Perkecil teks': 'Shrink text',
+  'Perbesar teks': 'Enlarge text',
+  'Warna label {name}': 'Label color {name}',
+  'Hapus label': 'Delete label',
+  'Node {name}{root}': 'Node {name}{root}',
+  'Tambah anak (Tab)': 'Add child (Tab)',
+  'Label': 'Label',
+  'Warna node {name}': 'Node color {name}',
+  'Kembangkan node': 'Expand node',
+  'Kembangkan node dengan AI': 'Expand node with AI',
+  Terapkan: 'Apply',
+  'Buat ulang': 'Regenerate',
+  'Batas percobaan tercapai untuk node ini. Pilih saran yang ada atau batalkan.':
+    'Attempt limit reached for this node. Choose an existing suggestion or cancel.',
+  'Warna section {name}': 'Section color {name}',
+  'Lebih sempit': 'Narrower',
+  'Lebih lebar': 'Wider',
+  'Lebih pendek': 'Shorter',
+  'Lebih tinggi': 'Taller',
+  'Hapus section': 'Delete section',
+  'Stiker {name}': 'Sticker {name}',
+  'Perkecil stiker': 'Shrink sticker',
+  'Perbesar stiker': 'Enlarge sticker',
+  'Hapus stiker': 'Delete sticker',
+  'Tulis catatan...': 'Write a note...',
+  'Klik dua kali untuk menulis...': 'Double-click to write...',
+  'Warna catatan tempel {name}': 'Sticky note color {name}',
+  'Hapus catatan tempel': 'Delete sticky note',
+  'Hapus catatan': 'Delete note',
+  'Putar ke kiri': 'Rotate left',
+  'Putar ke kanan': 'Rotate right',
+  'Hapus selotip dekoratif': 'Delete decorative tape',
+  'Urungkan / ulangi': 'Undo / redo',
+  'Sesuaikan tampilan': 'Fit view',
+  'Terjadi kesalahan saat menghubungi server. Silakan coba lagi.':
+    'An error occurred while contacting the server. Please try again.',
+  'Koneksi ke server terputus. Perubahan Anda tetap aman di browser.':
+    'Connection to the server was lost. Your changes are safe in the browser.',
+  'Bagian': 'Section',
+  'Kuning mentega': 'Butter',
+  Persik: 'Peach',
+  'Merah muda': 'Blush',
+  'Hijau mint': 'Mint',
+  'Biru langit': 'Sky',
+  Hitam: 'Ink',
+  Bintang: 'Star',
+  Kilau: 'Sparkle',
+  Hati: 'Heart',
+  Ide: 'Idea',
+  Prioritas: 'Priority',
+  Selesai: 'Done',
+  Pin: 'Pin',
+  Titik: 'Dots',
+  Kisi: 'Grid',
+  Garis: 'Lines',
+  Polos: 'Plain',
+  Bintik: 'Polka dot',
+  'Kotak-kotak': 'Checkered',
+  'Peta Pikiran Baru': 'New Mind Map',
+  'mind map': 'mind map',
+  Tamu: 'Guest',
+  'Buat peta pikiran': 'Create a mind map',
+  Dashboard: 'Dashboard',
+  'Ubah pikiranmu': 'Turn your thoughts',
+  menjadi: 'into',
+  'lebih jelas.': 'clarity.',
+  'Teks yang Anda masukkan dikirim ke layanan AI eksternal untuk disusun menjadi mind map. Kami tidak mempublikasikan catatan atau proyek Anda, dan log sistem tidak menyimpan isi teks sumber Anda. Hindari memasukkan data pribadi sensitif.':
+    'Text you enter is sent to an external AI service to be organized into a mind map. We do not publish your notes or projects, and system logs do not store your source text. Avoid entering sensitive personal information.',
+  'Ada pertanyaan atau masukan mengenai MindMap AI? Hubungi tim pengembang melalui repositori proyek tim Anda.':
+    'Have questions or feedback about MindMap AI? Contact the development team through your team project repository.',
+  'Mode stabilo': 'Highlighter mode',
+  'Mode menggambar dengan krayon': 'Crayon drawing mode',
+  'Klik kanvas untuk membubuhkan cap': 'Click the canvas to stamp',
 };
 
 export type Translator = (key: string, vars?: Record<string, string | number>) => string;
@@ -287,32 +492,44 @@ const LangContext = createContext<LangContextValue>({
 
 const STORAGE_KEY = 'mm-lang';
 
-export function LangProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<AppLang>('en');
+export function LangProvider({
+  children,
+  initialLang,
+}: {
+  children: React.ReactNode;
+  initialLang: AppLang;
+}) {
+  const [lang, setLangState] = useState<AppLang>(initialLang);
 
   useEffect(() => {
+    document.documentElement.lang = lang;
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved === 'en' || saved === 'id') {
+      const hasCookie = document.cookie
+        .split(';')
+        .some((cookie) => cookie.trim().startsWith(`${STORAGE_KEY}=`));
+      if (!hasCookie && (saved === 'en' || saved === 'id')) {
         setLangState(saved);
         document.documentElement.lang = saved;
-      } else {
-        document.documentElement.lang = 'en';
+        document.cookie = `${STORAGE_KEY}=${saved}; Path=/; Max-Age=31536000; SameSite=Lax`;
+      } else if (saved !== lang) {
+        localStorage.setItem(STORAGE_KEY, lang);
       }
     } catch {
-      // Abaikan jika storage tidak tersedia
+      // The server-rendered cookie remains available if local storage is unavailable.
     }
-  }, []);
+  }, [lang]);
 
   const setLang = useCallback((next: AppLang) => {
     setLangState(next);
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = next;
+      document.cookie = `${STORAGE_KEY}=${next}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    }
     try {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {
-      // Abaikan
-    }
-    if (typeof document !== 'undefined') {
-      document.documentElement.lang = next;
+      // The cookie keeps the preference available on the next route load.
     }
   }, []);
 
@@ -332,10 +549,11 @@ export function useTr(): Translator {
 
 export function LangSwitch() {
   const { lang, setLang } = useLang();
+  const tr = useTr();
   return (
     <div
       role="group"
-      aria-label="Language / Bahasa"
+      aria-label={tr('Bahasa / Language')}
       className="inline-flex rounded-full border border-[#D3CFC4] bg-white/70 p-0.5"
     >
       {(

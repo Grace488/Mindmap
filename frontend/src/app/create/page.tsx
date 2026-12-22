@@ -16,7 +16,7 @@ import { AuthModal } from '@/components/AuthModal';
 import { LangSwitch, useLang, useTr } from '@/components/LangProvider';
 import { Mascot } from '@/components/Mascot';
 import { APP_LIMITS, UI_CLASSES } from '@/config/limits';
-import { ApiClientError, generateMindMap } from '@/lib/api';
+import { ApiClientError, generateMindMap, getApiErrorTranslationKey } from '@/lib/api';
 import {
   buildHierarchyEdges,
   getDemoScenarios,
@@ -79,7 +79,7 @@ export default function CreateMindMapPage() {
       .split(/[.\n]/)
       .find((part) => part.trim().length > 0)
       ?.trim();
-    return (firstChunk || 'Mind Map Baru').slice(0, APP_LIMITS.maxTitleLength);
+    return (firstChunk || tr('Peta Pikiran Baru')).slice(0, APP_LIMITS.maxTitleLength);
   };
 
   const handleOpenSampleResult = () => {
@@ -163,7 +163,7 @@ export default function CreateMindMapPage() {
         } else {
           setErrorKind('ai');
         }
-        setErrorMessage(err.message);
+        setErrorMessage(getApiErrorTranslationKey(err));
       } else {
         setErrorKind('ai');
         setErrorMessage('Isi form tetap utuh. Coba lagi atau kembali untuk mengubahnya.');
@@ -218,7 +218,7 @@ export default function CreateMindMapPage() {
       </div>
 
       <h1 className="mb-6 font-serif text-5xl tracking-[-0.005em] sm:text-6xl">
-        {tr('Buat')} <em>mind map</em>
+        {tr('Buat')} <em>{tr('mind map')}</em>
       </h1>
 
       {stage === 'loading' ? (
@@ -251,7 +251,7 @@ export default function CreateMindMapPage() {
             )}
             {errorHeader.title}
           </div>
-          <p className="mt-1 font-semibold text-red-800">{errorHeader.desc}</p>
+          <p className="mt-1 font-semibold text-red-800">          {tr(errorHeader.desc)}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {errorKind === 'auth' ? (
               <button
@@ -473,7 +473,7 @@ export default function CreateMindMapPage() {
             }`}
           >
             <Sparkles size={18} aria-hidden="true" />
-            Generate Mind Map
+            {tr('Buat peta pikiran')}
           </button>
         </div>
       )}

@@ -235,19 +235,21 @@ export function makeUuid(): string {
   });
 }
 
-export function formatRelativeTime(isoDate: string): string {
+export function formatRelativeTime(isoDate: string, locale: 'id-ID' | 'en-US' = 'id-ID'): string {
+  const relativeTime = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   const timestamp = new Date(isoDate).getTime();
-  if (Number.isNaN(timestamp)) return 'Baru saja';
+  if (Number.isNaN(timestamp)) {
+    return locale === 'en-US' ? 'just now' : 'baru saja';
+  }
   const diffMs = Date.now() - timestamp;
   const diffMinutes = Math.floor(diffMs / 60000);
-  if (diffMinutes < 1) return 'Baru saja';
-  if (diffMinutes < 60) return `${diffMinutes} menit lalu`;
+  if (diffMinutes < 1) return locale === 'en-US' ? 'just now' : 'baru saja';
+  if (diffMinutes < 60) return relativeTime.format(-diffMinutes, 'minute');
   const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours} jam lalu`;
+  if (diffHours < 24) return relativeTime.format(-diffHours, 'hour');
   const diffDays = Math.floor(diffHours / 24);
-  if (diffDays === 1) return 'Kemarin';
-  if (diffDays < 30) return `${diffDays} hari lalu`;
-  return new Date(isoDate).toLocaleDateString('id-ID', {
+  if (diffDays < 30) return relativeTime.format(-diffDays, 'day');
+  return new Date(isoDate).toLocaleDateString(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
