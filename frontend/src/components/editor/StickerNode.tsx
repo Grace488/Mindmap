@@ -2,7 +2,7 @@
 
 import React, { memo } from 'react';
 import type { Node, NodeProps } from '@xyflow/react';
-import { Trash2 } from 'lucide-react';
+import { Trash2, ZoomIn, ZoomOut } from 'lucide-react';
 import { CrayonSticker } from '@/components/editor/CrayonStickers';
 import { getStickerMeta } from '@/components/editor/decorations';
 import type { StickerKind } from '@/lib/storage';
@@ -16,11 +16,14 @@ export interface StickerNodeData extends Record<string, unknown> {
 
 export type StickerFlowNode = Node<StickerNodeData, 'stickerNode'>;
 
-const SCALES = [0.85, 1, 1.35] as const;
+const MIN_SCALE = 0.5;
+const MAX_SCALE = 2.5;
+const SCALE_STEP = 0.15;
 
 function StickerNodeComponent({ id, data, selected }: NodeProps<StickerFlowNode>) {
   const meta = getStickerMeta(data.kind);
-  const size = Math.round(56 * (data.scale || 1));
+  const scale = data.scale || 1;
+  const size = Math.round(56 * scale);
 
   return (
     <div className="relative flex flex-col items-center">
@@ -49,24 +52,26 @@ function StickerNodeComponent({ id, data, selected }: NodeProps<StickerFlowNode>
           onPointerDown={(e) => e.stopPropagation()}
           className="nodrag nopan absolute -bottom-10 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[#DAD6CC] bg-white px-2 py-1 shadow-md"
         >
-          {(['S', 'M', 'L'] as const).map((lbl, idx) => {
-            const val = SCALES[idx]!;
-            const active = Math.abs((data.scale || 1) - val) < 0.05;
-            return (
-              <button
-                key={lbl}
-                type="button"
-                onClick={() => data.onChangeScale(id, val)}
-                className={`h-6 w-6 cursor-pointer rounded-full text-[11px] font-bold transition ${
-                  active
-                    ? 'bg-[#5E60E8] text-white'
-                    : 'text-[#2B2A27] hover:bg-[#ECE9E1]'
-                }`}
-              >
-                {lbl}
-              </button>
-            );
-          })}
+          <button
+            type="button"
+            aria-label="Shrink sticker"
+            title="Shrink sticker"
+            disabled={scale <= MIN_SCALE}
+            onClick={() => data.onChangeScale(id, Math.max(MIN_SCALE, scale - SCALE_STEP))}
+            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#2B2A27] transition hover:bg-[#ECE9E1] disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            <ZoomOut size={15} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label="Enlarge sticker"
+            title="Enlarge sticker"
+            disabled={scale >= MAX_SCALE}
+            onClick={() => data.onChangeScale(id, Math.min(MAX_SCALE, scale + SCALE_STEP))}
+            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#2B2A27] transition hover:bg-[#ECE9E1] disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            <ZoomIn size={15} aria-hidden="true" />
+          </button>
           <span className="mx-0.5 h-4 w-px bg-[#DAD6CC]" aria-hidden="true" />
           <button
             type="button"

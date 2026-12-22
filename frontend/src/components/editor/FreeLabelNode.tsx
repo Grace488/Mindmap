@@ -1,20 +1,23 @@
 'use client';
 
-import React, { memo, useState } from 'react';
-import type { Node, NodeProps } from '@xyflow/react';
-import { Trash2 } from 'lucide-react';
+import React, { memo, useEffect, useRef, useState } from 'react';
+import type { Node as FlowNode, NodeProps } from '@xyflow/react';
+import { Pencil, Trash2 } from 'lucide-react';
 
 export interface FreeLabelNodeData extends Record<string, unknown> {
   text: string;
   color: string;
   size: 'sm' | 'md' | 'lg';
+  isEditing: boolean;
+  onStartEdit: (id: string) => void;
+  onStopEdit: (id: string) => void;
   onChangeText: (id: string, text: string) => void;
   onChangeColor: (id: string, color: string) => void;
   onChangeSize: (id: string, size: 'sm' | 'md' | 'lg') => void;
   onDelete: (id: string) => void;
 }
 
-export type FreeLabelFlowNode = Node<FreeLabelNodeData, 'freeLabel'>;
+export type FreeLabelFlowNode = FlowNode<FreeLabelNodeData, 'freeLabel'>;
 
 const LABEL_COLORS = ['#141414', '#5E60E8', '#DB2777', '#0284C7', '#16A34A', '#D97706'] as const;
 const SIZE_CLASS: Record<'sm' | 'md' | 'lg', string> = {
@@ -24,13 +27,39 @@ const SIZE_CLASS: Record<'sm' | 'md' | 'lg', string> = {
 };
 
 function FreeLabelNodeComponent({ id, data, selected }: NodeProps<FreeLabelFlowNode>) {
-  const [editing, setEditing] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    if (!contextMenu) return;
+
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setContextMenu(null);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setContextMenu(null);
+    };
+
+    window.addEventListener('pointerdown', closeOnOutsideClick);
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      window.removeEventListener('pointerdown', closeOnOutsideClick);
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [contextMenu]);
 
   return (
     <div
+      ref={rootRef}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const bounds = event.currentTarget.getBoundingClientRect();
+        setContextMenu({ x: event.clientX - bounds.left, y: event.clientY - bounds.top });
+      }}
       onDoubleClick={(e) => {
         e.stopPropagation();
-        setEditing(true);
+        data.onStartEdit(id);
       }}
       className={`relative rounded-xl px-2 py-1 transition ${
         selected
@@ -38,19 +67,47 @@ function FreeLabelNodeComponent({ id, data, selected }: NodeProps<FreeLabelFlowN
           : 'cursor-grab hover:bg-black/[0.03] active:cursor-grabbing'
       }`}
     >
-      {editing ? (
+      {contextMenu && (
+        <div
+          role="menu"
+          aria-label="Text options"
+          style={{ left: contextMenu.x, top: contextMenu.y }}
+          onPointerDown={(event) => event.stopPropagation()}
+          className="nodrag nopan absolute z-50 min-w-36 rounded-xl border border-[#DAD6CC] bg-white p-1.5 shadow-lg"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setContextMenu(null);
+              data.onDelete(id);
+            }}
+            className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50"
+          >
+            <Trash2 size={15} aria-hidden="true" />
+            Delete text
+          </button>
+        </div>
+      )}
+      {data.isEditing ? (
         <input
           autoFocus
           defaultValue={data.text}
-          placeholder="Type label..."
+          aria-label="Edit text"
+          onFocus={(e) => e.currentTarget.select()}
           onPointerDown={(e) => e.stopPropagation()}
           onBlur={(e) => {
             data.onChangeText(id, e.target.value);
-            setEditing(false);
+            data.onStopEdit(id);
           }}
           onKeyDown={(e) => {
             e.stopPropagation();
-            if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
+            if (e.key === 'Escape') {
+              e.currentTarget.value = data.text;
+              e.currentTarget.blur();
+            } else if (e.key === 'Enter') {
+              e.currentTarget.blur();
+            }
           }}
           style={{ color: data.color }}
           className={`nodrag nopan min-w-[140px] rounded-lg bg-white/85 px-2 py-0.5 outline-none ${SIZE_CLASS[data.size]}`}
@@ -70,6 +127,16 @@ function FreeLabelNodeComponent({ id, data, selected }: NodeProps<FreeLabelFlowN
           onPointerDown={(e) => e.stopPropagation()}
           className="nodrag nopan absolute -bottom-11 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[#DAD6CC] bg-white px-2 py-1 shadow-md"
         >
+          <button
+            type="button"
+            aria-label="Edit text"
+            title="Edit text"
+            onClick={() => data.onStartEdit(id)}
+            className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
+          >
+            <Pencil size={13} aria-hidden="true" />
+          </button>
+          <span className="mx-0.5 h-4 w-px bg-[#DAD6CC]" aria-hidden="true" />
           {(['sm', 'md', 'lg'] as const).map((sz) => (
             <button
               key={sz}

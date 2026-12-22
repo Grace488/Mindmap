@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation';
 import {
   Background,
   BackgroundVariant,
-  MiniMap,
   ReactFlow,
   ReactFlowProvider,
+  SelectionMode,
   useReactFlow,
   type NodeChange,
   type OnSelectionChangeParams,
@@ -22,7 +22,6 @@ import {
   Frame,
   Grid2x2,
   HelpCircle,
-  Lightbulb,
   Link2,
   Loader2,
   Maximize,
@@ -71,7 +70,6 @@ import {
 import { APP_LIMITS, UI_CLASSES } from '@/config/limits';
 import { ApiClientError, createProject, saveProjectGraph } from '@/lib/api';
 import {
-  BRANCH_STYLES,
   buildHierarchyEdges,
   computeAutoLayout,
   computeNodeMeta,
@@ -134,6 +132,7 @@ const SHORTCUTS: readonly [string, string][] = [
   ['Delete', 'Hapus node'],
   ['Ctrl+S', 'Simpan'],
   ['Ctrl+Z / Ctrl+Y', 'Undo / Redo'],
+  ['Shift + drag', 'Pilih beberapa elemen'],
   ['F', 'Fit view'],
   ['Esc', 'Batal mode hubungkan'],
 ];
@@ -170,10 +169,13 @@ function EditorWorkspaceInner({
   const [nodes, setNodes] = useState<FlatMindMapNode[]>(initialNodes);
   const [edges, setEdges] = useState<MindMapEdge[]>(initialEdges);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedNodeIds, setSelectedNodeIds] = useState<Set<string>>(() => new Set());
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
+  const [editingLabelId, setEditingLabelId] = useState<string | null>(null);
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(() => new Set());
   const [linkSourceId, setLinkSourceId] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(initialStatus);
+  const [autoSaveEnabled, setAutoSaveEnabled] = useState(false);
   const [bannerOpen, setBannerOpen] = useState(showAiBanner);
   const [stickyPopoverOpen, setStickyPopoverOpen] = useState(false);
   const [stickerPopoverOpen, setStickerPopoverOpen] = useState(false);
@@ -181,6 +183,7 @@ function EditorWorkspaceInner({
   const [themePopoverOpen, setThemePopoverOpen] = useState(false);
   const [tapePopoverOpen, setTapePopoverOpen] = useState(false);
   const [drawMode, setDrawMode] = useState(false);
+  const [textMode, setTextMode] = useState(false);
   const [penColor, setPenColor] = useState<string>(PEN_COLORS[0]);
   const [penHighlighter, setPenHighlighter] = useState(false);
   const [stampKind, setStampKind] = useState<StickerKind | null>(null);
@@ -189,8 +192,15 @@ function EditorWorkspaceInner({
   const [decorations, setDecorations] = useState<EditorDecorations>(() =>
     loadEditorDecorations(initialProjectId ?? 'new'),
   );
+  const [nodeMeasurements, setNodeMeasurements] = useState<
+    Record<string, { width: number; height: number }>
+  >({});
+  const decorationsRef = useRef(decorations);
+  const isDraggingNodeRef = useRef(false);
+  decorationsRef.current = decorations;
 
   useEffect(() => {
+    if (isDraggingNodeRef.current) return;
     saveEditorDecorations(decorationKey, decorations);
   }, [decorationKey, decorations]);
 
@@ -212,6 +222,12 @@ function EditorWorkspaceInner({
       ],
     }));
     setStickyPopoverOpen(false);
+  }, []);
+  const handleStartEditLabel = useCallback((id: string) => {
+    setEditingLabelId(id);
+  }, []);
+  const handleStopEditLabel = useCallback((id: string) => {
+    setEditingLabelId((current) => (current === id ? null : current));
   }, []);
 
   const handleAddSticker = useCallback((kind: StickerKind) => {
@@ -287,7 +303,7 @@ function EditorWorkspaceInner({
     setTapePopoverOpen(false);
   }, []);
 
-  const handleAddFreeLabel = useCallback(() => {
+  const handleAddFreeLabel = useCallback((position: { x: number; y: number }) => {
     const id = `label-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
     setDecorations((prev) => ({
       ...prev,
@@ -298,12 +314,12 @@ function EditorWorkspaceInner({
           text: 'Section Title',
           color: '#141414',
           size: 'lg',
-          position: { x: 180, y: -60 },
+          position,
         },
       ],
     }));
-    closeAllPopovers();
-  }, [closeAllPopovers]);
+    return id;
+  }, []);
 
   const handleAddSection = useCallback(() => {
     const id = `section-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
@@ -479,6 +495,7 @@ function EditorWorkspaceInner({
   const edgesRef = useRef(edges);
   const titleRef = useRef(title);
   const saveStatusRef = useRef(saveStatus);
+  const saveInFlightRef = useRef(false);
   const canvasWrapperRef = useRef<HTMLDivElement | null>(null);
 
   nodesRef.current = nodes;
@@ -494,6 +511,22 @@ function EditorWorkspaceInner({
       setModalState({ type: 'restore-backup' });
     }
   }, [backupKey, initialProjectId]);
+
+  useEffect(() => {
+    let active = true;
+    void getCurrentUser()
+      .then((user) => {
+        if (active) setAutoSaveEnabled(Boolean(user && !user.is_anonymous));
+      })
+      .catch(() => {
+        if (active) {
+          showToast('err', 'Sesi akun tidak dapat diperiksa. Simpan proyek secara manual.');
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [showToast]);
 
   useEffect(() => {
     const t1 = setTimeout(() => {
@@ -571,6 +604,7 @@ function EditorWorkspaceInner({
 
   const handleStartEdit = useCallback((id: string) => {
     setSelectedId(id);
+    setSelectedNodeIds(new Set([id]));
     setEditingNodeId(id);
   }, []);
 
@@ -650,6 +684,7 @@ function EditorWorkspaceInner({
       const [newId] = addChildrenToParent(resolvedParent, [{ label: 'Node baru' }]);
       if (newId) {
         setSelectedId(newId);
+        setSelectedNodeIds(new Set([newId]));
         setEditingNodeId(newId);
       }
     },
@@ -662,6 +697,7 @@ function EditorWorkspaceInner({
       pushHistory();
       commitGraph(nodesRef.current.filter((n) => !toRemove.has(n.id)));
       setSelectedId(null);
+      setSelectedNodeIds(new Set());
       setModalState(null);
     },
     [commitGraph, pushHistory],
@@ -686,9 +722,12 @@ function EditorWorkspaceInner({
   );
 
   const performSave = useCallback(
-    async (afterSave?: () => void): Promise<boolean> => {
+    async (afterSave?: () => void, silent = false): Promise<boolean> => {
+      if (saveInFlightRef.current) return false;
+
       const cleanTitle = titleRef.current.trim() || 'Mind Map Tanpa Judul';
       const currentNodes = nodesRef.current;
+      const currentEdgesSnapshot = edgesRef.current;
       if (currentNodes.length === 0) {
         showToast('err', 'Tambahkan minimal satu node sebelum menyimpan.');
         return false;
@@ -703,9 +742,14 @@ function EditorWorkspaceInner({
         return false;
       }
 
+      saveInFlightRef.current = true;
       setSaveStatus('saving');
       try {
-        const currentEdges = buildHierarchyEdges(currentNodes, edgesRef.current);
+        const currentEdges = buildHierarchyEdges(currentNodes, currentEdgesSnapshot);
+        const hasChangesDuringSave = () =>
+          nodesRef.current !== currentNodes ||
+          edgesRef.current !== currentEdgesSnapshot ||
+          (titleRef.current.trim() || 'Mind Map Tanpa Judul') !== cleanTitle;
 
         if (!projectId) {
           const created = await createProject({
@@ -720,11 +764,19 @@ function EditorWorkspaceInner({
           clearEditorBackup('new');
           saveProjectPreviewNodes(created.projectId, currentNodes);
           setProjectId(created.projectId);
-          setSaveStatus('saved');
-          showToast('ok', 'Tersimpan');
+          const hasNewChanges = hasChangesDuringSave();
+          setSaveStatus(hasNewChanges ? 'unsaved' : 'saved');
+          if (!silent) {
+            showToast(
+              hasNewChanges ? 'info' : 'ok',
+              hasNewChanges
+                ? 'Perubahan tersimpan. Ada edit baru yang belum tersimpan.'
+                : 'Tersimpan',
+            );
+          }
           window.history.replaceState(null, '', `/editor/${created.projectId}`);
-          afterSave?.();
-          return true;
+          if (!hasNewChanges) afterSave?.();
+          return !hasNewChanges;
         }
 
         await saveProjectGraph(projectId, {
@@ -732,12 +784,20 @@ function EditorWorkspaceInner({
           nodes: currentNodes,
           edges: currentEdges,
         });
-        clearEditorBackup(projectId);
+        const hasNewChanges = hasChangesDuringSave();
+        if (!hasNewChanges) clearEditorBackup(projectId);
         saveProjectPreviewNodes(projectId, currentNodes);
-        setSaveStatus('saved');
-        showToast('ok', 'Tersimpan');
-        afterSave?.();
-        return true;
+        setSaveStatus(hasNewChanges ? 'unsaved' : 'saved');
+        if (!silent) {
+          showToast(
+            hasNewChanges ? 'info' : 'ok',
+            hasNewChanges
+              ? 'Perubahan tersimpan. Ada edit baru yang belum tersimpan.'
+              : 'Tersimpan',
+          );
+        }
+        if (!hasNewChanges) afterSave?.();
+        return !hasNewChanges;
       } catch (err) {
         setSaveStatus('failed');
         if (err instanceof ApiClientError && err.code === 'UNAUTHORIZED') {
@@ -754,22 +814,38 @@ function EditorWorkspaceInner({
           });
         }
         return false;
+      } finally {
+        saveInFlightRef.current = false;
       }
     },
     [initialMapType, initialSourceText, projectId, showToast],
   );
 
+  useEffect(() => {
+    if (!projectId || !autoSaveEnabled || saveStatus !== 'unsaved') return;
+    const timer = window.setTimeout(() => {
+      void performSave(undefined, true);
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [autoSaveEnabled, edges, nodes, performSave, projectId, saveStatus, title]);
+
   const handleSave = useCallback(
     async (afterSave?: () => void) => {
-      const user = await getCurrentUser();
-      const isGuestUser = !user || user.is_anonymous;
-      if (isGuestUser && !getGuestSaveAck() && !projectId) {
-        setModalState({ type: 'guest-save', afterSave });
-        return;
+      try {
+        const user = await getCurrentUser();
+        const isGuestUser = !user || user.is_anonymous;
+        if (!isGuestUser) setAutoSaveEnabled(true);
+        if (isGuestUser && !getGuestSaveAck() && !projectId) {
+          setModalState({ type: 'guest-save', afterSave });
+          return;
+        }
+        await performSave(afterSave);
+      } catch {
+        setSaveStatus('failed');
+        showToast('err', 'Sesi akun tidak dapat diperiksa. Perubahan Anda masih aman di browser.');
       }
-      await performSave(afterSave);
     },
-    [performSave, projectId],
+    [performSave, projectId, showToast],
   );
 
   // Deteksi status offline / online (otomatis coba simpan lagi saat terhubung kembali)
@@ -892,6 +968,10 @@ function EditorWorkspaceInner({
         setLinkSourceId(null);
         return;
       }
+      if (key === 'escape' && textMode) {
+        setTextMode(false);
+        return;
+      }
       if (isTyping || modalState || mod) return;
 
       if (key === 'f') {
@@ -903,7 +983,7 @@ function EditorWorkspaceInner({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [fitView, handleAskDelete, handleSave, linkSourceId, modalState, redo, selectedId, undo]);
+  }, [fitView, handleAskDelete, handleSave, linkSourceId, modalState, redo, selectedId, textMode, undo]);
 
   const handleToggleCollapse = useCallback(
     (id: string) => {
@@ -914,6 +994,7 @@ function EditorWorkspaceInner({
         } else {
           if (selectedId && getDescendantIds(nodesRef.current, id).includes(selectedId)) {
             setSelectedId(id);
+            setSelectedNodeIds(new Set([id]));
           }
           next.add(id);
         }
@@ -932,9 +1013,9 @@ function EditorWorkspaceInner({
   }, [collapsedIds, nodes]);
 
   const highlightedPathIds = useMemo(() => {
-    if (!selectedId || linkSourceId) return null;
+    if (!selectedId || linkSourceId || selectedNodeIds.size > 1) return null;
     return new Set<string>([selectedId, ...getAncestorIds(nodes, selectedId)]);
-  }, [linkSourceId, nodes, selectedId]);
+  }, [linkSourceId, nodes, selectedId, selectedNodeIds.size]);
 
   const flowNodes: MindMapFlowNode[] = useMemo(
     () =>
@@ -949,7 +1030,8 @@ function EditorWorkspaceInner({
             id: node.id,
             type: 'mindmapNode',
             position: node.position,
-            selected: node.id === selectedId,
+            selected: selectedNodeIds.has(node.id),
+            measured: nodeMeasurements[node.id],
             data: {
               label: node.label,
               description: node.description,
@@ -957,6 +1039,7 @@ function EditorWorkspaceInner({
               groupIndex: m.groupIndex,
               isRoot: !node.parentId,
               isEditing: editingNodeId === node.id,
+              showAddChild: selectedNodeIds.size === 1 && selectedNodeIds.has(node.id),
               hasChildren: descendants.length > 0,
               isCollapsed: collapsedIds.has(node.id),
               hiddenChildCount: descendants.length,
@@ -984,7 +1067,8 @@ function EditorWorkspaceInner({
       linkSourceId,
       nodeMeta,
       nodes,
-      selectedId,
+      nodeMeasurements,
+      selectedNodeIds,
     ],
   );
 
@@ -993,6 +1077,8 @@ function EditorWorkspaceInner({
       id: sec.id,
       type: 'sectionFrame',
       position: sec.position,
+      selected: selectedNodeIds.has(sec.id),
+      measured: nodeMeasurements[sec.id],
       zIndex: -1,
       data: {
         title: sec.title,
@@ -1009,6 +1095,8 @@ function EditorWorkspaceInner({
       id: s.id,
       type: 'stickyNote',
       position: s.position,
+      selected: selectedNodeIds.has(s.id),
+      measured: nodeMeasurements[s.id],
       data: {
         text: s.text,
         color: s.color,
@@ -1022,6 +1110,8 @@ function EditorWorkspaceInner({
       id: st.id,
       type: 'stickerNode',
       position: st.position,
+      selected: selectedNodeIds.has(st.id),
+      measured: nodeMeasurements[st.id],
       data: {
         kind: st.kind,
         scale: st.scale,
@@ -1033,10 +1123,15 @@ function EditorWorkspaceInner({
       id: l.id,
       type: 'freeLabel',
       position: l.position,
+      selected: selectedNodeIds.has(l.id),
+      measured: nodeMeasurements[l.id],
       data: {
         text: l.text,
         color: l.color,
         size: l.size,
+        isEditing: editingLabelId === l.id,
+        onStartEdit: handleStartEditLabel,
+        onStopEdit: handleStopEditLabel,
         onChangeText: handleUpdateLabelText,
         onChangeColor: handleUpdateLabelColor,
         onChangeSize: handleUpdateLabelSize,
@@ -1047,6 +1142,8 @@ function EditorWorkspaceInner({
       id: t.id,
       type: 'washiTape',
       position: t.position,
+      selected: selectedNodeIds.has(t.id),
+      measured: nodeMeasurements[t.id],
       data: {
         pattern: t.pattern,
         rotation: t.rotation,
@@ -1062,6 +1159,9 @@ function EditorWorkspaceInner({
     decorations.stickers,
     decorations.stickies,
     decorations.tapes,
+    editingLabelId,
+    nodeMeasurements,
+    selectedNodeIds,
     flowNodes,
     handleDeleteLabel,
     handleDeleteSection,
@@ -1073,6 +1173,8 @@ function EditorWorkspaceInner({
     handleUpdateLabelColor,
     handleUpdateLabelSize,
     handleUpdateLabelText,
+    handleStartEditLabel,
+    handleStopEditLabel,
     handleUpdateSectionColor,
     handleUpdateSectionTitle,
     handleUpdateStickerScale,
@@ -1111,6 +1213,10 @@ function EditorWorkspaceInner({
 
   const handleNodesChange = useCallback((changes: NodeChange<CanvasFlowNode>[]) => {
     let mindMoved = false;
+    const selectionChanges = changes.filter((change) => change.type === 'select');
+    const dimensionChanges = changes.filter(
+      (change) => change.type === 'dimensions' && change.dimensions,
+    );
     const updatedMind = new Map<string, { x: number; y: number }>();
     const updatedStickies = new Map<string, { x: number; y: number }>();
     const updatedStickers = new Map<string, { x: number; y: number }>();
@@ -1119,6 +1225,7 @@ function EditorWorkspaceInner({
     const updatedTapes = new Map<string, { x: number; y: number }>();
 
     for (const change of changes) {
+      if (change.type === 'select' || change.type === 'dimensions') continue;
       if (change.type === 'position' && change.position) {
         if (change.id.startsWith('sticky-')) {
           updatedStickies.set(change.id, change.position);
@@ -1135,6 +1242,32 @@ function EditorWorkspaceInner({
           mindMoved = true;
         }
       }
+    }
+
+    if (dimensionChanges.length > 0) {
+      setNodeMeasurements((previous) => {
+        const next = { ...previous };
+        for (const change of dimensionChanges) {
+          if (change.type === 'dimensions' && change.dimensions) {
+            next[change.id] = change.dimensions;
+          }
+        }
+        return next;
+      });
+    }
+
+    if (selectionChanges.length > 0) {
+      const next = new Set(selectedNodeIds);
+      for (const change of selectionChanges) {
+        if (change.selected) {
+          next.add(change.id);
+        } else {
+          next.delete(change.id);
+        }
+      }
+      setSelectedNodeIds(next);
+      const firstMindMapNode = nodesRef.current.find((node) => next.has(node.id));
+      setSelectedId(firstMindMapNode?.id ?? null);
     }
 
     if (
@@ -1177,13 +1310,16 @@ function EditorWorkspaceInner({
     nodesRef.current = next;
     setNodes(next);
     setSaveStatus('unsaved');
-  }, []);
+  }, [selectedNodeIds]);
 
   const handleSelectionChange = useCallback(
     (params: OnSelectionChangeParams) => {
       if (linkSourceId) return;
-      const first = params.nodes[0];
-      setSelectedId(first ? first.id : null);
+      setSelectedNodeIds(new Set(params.nodes.map((node) => node.id)));
+      const firstMindMapNode = params.nodes.find((node) =>
+        nodesRef.current.some((mindMapNode) => mindMapNode.id === node.id),
+      );
+      setSelectedId(firstMindMapNode?.id ?? null);
     },
     [linkSourceId],
   );
@@ -1254,6 +1390,22 @@ function EditorWorkspaceInner({
           >
             {title}
           </button>
+        )}
+        {textMode && (
+          <div
+            role="status"
+            className="pointer-events-auto flex items-center gap-2 rounded-full bg-[#141414] pl-4 pr-1 text-sm font-medium text-white shadow-sm"
+          >
+            <Type size={15} aria-hidden="true" />
+            Klik kanvas untuk menempatkan judul
+            <button
+              type="button"
+              onClick={() => setTextMode(false)}
+              className="min-h-[36px] cursor-pointer px-3 underline"
+            >
+              Batal
+            </button>
+          </div>
         )}
 
         <span
@@ -1334,6 +1486,7 @@ function EditorWorkspaceInner({
               setDrawMode(false);
               setStampKind(null);
               setSelectedId(null);
+              setSelectedNodeIds(new Set());
               setPresentMode(true);
               setTimeout(() => void fitView({ padding: 0.16, duration: 250 }), 60);
             }}
@@ -1419,7 +1572,19 @@ function EditorWorkspaceInner({
             nodeTypes={NODE_TYPES}
             edgeTypes={EDGE_TYPES}
             onNodesChange={handleNodesChange}
-            onNodeDragStart={() => pushHistory()}
+            selectionKeyCode="Shift"
+            multiSelectionKeyCode={['Meta', 'Control']}
+            selectionMode={SelectionMode.Partial}
+            onNodeDragStart={() => {
+              isDraggingNodeRef.current = true;
+              pushHistory();
+            }}
+            onNodeDragStop={() => {
+              isDraggingNodeRef.current = false;
+              window.setTimeout(() => {
+                saveEditorDecorations(decorationKey, decorationsRef.current);
+              }, 0);
+            }}
             onNodeClick={(_e, node) => {
               if (linkSourceId) {
                 handleCompleteLink(node.id);
@@ -1439,7 +1604,15 @@ function EditorWorkspaceInner({
                 }));
                 return;
               }
+              if (textMode) {
+                const position = screenToFlowPosition({ x: e.clientX, y: e.clientY });
+                const id = handleAddFreeLabel(position);
+                setEditingLabelId(id);
+                setTextMode(false);
+                return;
+              }
               setSelectedId(null);
+              setSelectedNodeIds(new Set());
               setEditingNodeId(null);
               setLinkSourceId(null);
               setHelpOpen(false);
@@ -1472,27 +1645,6 @@ function EditorWorkspaceInner({
                 color="#E2DDD3"
                 gap={[9999, 32]}
                 size={1}
-              />
-            )}
-            {nodes.length > 0 && !presentMode && (
-              <MiniMap
-                pannable
-                zoomable
-                style={{ width: 176, height: 112 }}
-                maskColor="rgba(245, 243, 238, 0.72)"
-                nodeBorderRadius={8}
-                className="!hidden overflow-hidden !rounded-2xl !border !border-[#DAD6CC] !bg-white/95 !shadow-[0_12px_28px_-14px_rgba(20,20,20,0.35)] md:!block"
-                nodeColor={(n) => {
-                  if (n.type === 'stickyNote') return '#FDE68A';
-                  if (n.type === 'sectionFrame') return '#EDE9FE';
-                  if (n.type === 'stickerNode') return '#FBCFE8';
-                  if (n.type === 'washiTape') return '#BAE6FD';
-                  if (n.type === 'freeLabel') return '#E5E1D8';
-                  const depth = (n.data as { depth?: number } | undefined)?.depth ?? 0;
-                  const gi = (n.data as { groupIndex?: number } | undefined)?.groupIndex ?? 0;
-                  if (depth === 0) return '#141414';
-                  return (BRANCH_STYLES[Math.max(0, gi)] ?? BRANCH_STYLES[0]!).bd;
-                }}
               />
             )}
           </ReactFlow>
@@ -1572,31 +1724,52 @@ function EditorWorkspaceInner({
             {bannerOpen && (
               <div
                 role="status"
-                className="pointer-events-auto flex items-center gap-2 rounded-full border-2 border-amber-200 bg-amber-50 pl-4 pr-1 text-sm font-medium text-amber-900"
+                className="pointer-events-auto relative flex items-center gap-2.5 rounded-[18px] border-2 border-dashed border-[#D9C89F] bg-[#FFFEF8] px-3 py-2 text-[#2B2A27] shadow-[0_8px_18px_-14px_rgba(20,20,20,0.5)]"
               >
-                <Sparkles size={16} aria-hidden="true" />
-                Hasil AI perlu ditinjau
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-1.5 left-1/2 h-3 w-12 -translate-x-1/2 -rotate-2 rounded-sm border border-[#E9D5A5]/70 bg-[#FDE68A]/70"
+                />
+                <span className="shrink-0 -rotate-6">
+                  <CrayonSticker kind="sparkle" size={30} />
+                </span>
+                <span className="min-w-0 border-b-2 border-dotted border-[#E6C76F] pb-0.5 text-sm font-semibold leading-tight">
+                  Hasil AI perlu ditinjau
+                </span>
                 <button
                   type="button"
                   aria-label="Tutup banner"
                   onClick={() => setBannerOpen(false)}
-                  className="inline-flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center rounded-full hover:bg-amber-100"
+                  className="ml-0.5 inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#777166] transition hover:bg-[#F3EEDC] hover:text-[#2B2A27]"
                 >
-                  <X size={16} aria-hidden="true" />
+                  <X size={14} aria-hidden="true" />
                 </button>
               </div>
             )}
             {hintOpen && (
-              <div className="pointer-events-auto flex items-center gap-2 rounded-full border-2 border-[#D3CFC4] bg-white pl-4 pr-1 text-sm font-medium text-[#2B2A27]">
-                <Lightbulb size={16} aria-hidden="true" />
-                Klik dua kali untuk mengubah, tarik untuk memindah
+              <div className="pointer-events-auto absolute right-0 top-0 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-xl border-2 border-dashed border-[#D9C89F] bg-[#FFFEF8] px-2.5 py-1.5 text-[#2B2A27] shadow-[0_8px_18px_-14px_rgba(20,20,20,0.5)] sm:right-1">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-1.5 right-10 h-3 w-10 -rotate-2 rounded-sm border border-[#E9D5A5]/70 bg-[#FDE68A]/70"
+                />
+                <span className="-rotate-6 shrink-0">
+                  <CrayonSticker kind="lightbulb" size={25} />
+                </span>
+                <kbd className="shrink-0 rounded-md border border-[#DAD6CC] border-b-2 bg-white px-1.5 py-1 font-sans text-[10px] font-bold leading-none text-[#5E60E8]">
+                  Shift + tarik
+                </kbd>
+                <span className="whitespace-nowrap text-xs font-semibold">
+                  pilih banyak
+                  <span className="mx-1.5 text-[#B8AD91]" aria-hidden="true">·</span>
+                  tarik untuk pindah
+                </span>
                 <button
                   type="button"
                   aria-label="Tutup petunjuk"
                   onClick={() => setHintOpen(false)}
-                  className="inline-flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center rounded-full hover:bg-[#ECE9E1]"
+                  className="ml-0.5 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#777166] transition hover:bg-[#F3EEDC] hover:text-[#2B2A27]"
                 >
-                  <X size={16} aria-hidden="true" />
+                  <X size={13} aria-hidden="true" />
                 </button>
               </div>
             )}
@@ -1875,10 +2048,21 @@ function EditorWorkspaceInner({
             </div>
             <button
               type="button"
-              aria-label="Add free text label"
-              title="Add free text"
-              onClick={handleAddFreeLabel}
-              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
+              aria-label="Text tool"
+              title="Text: click, then click the canvas (Esc to cancel)"
+              aria-pressed={textMode}
+              onClick={() => {
+                const next = !textMode;
+                closeAllPopovers();
+                setDrawMode(false);
+                setStampKind(null);
+                setTextMode(next);
+              }}
+              className={`inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full transition ${
+                textMode
+                  ? 'bg-[#141414] text-white'
+                  : 'text-[#2B2A27] hover:bg-[#ECE9E1]'
+              }`}
             >
               <Type size={18} aria-hidden="true" />
             </button>
@@ -1985,7 +2169,7 @@ function EditorWorkspaceInner({
         </div>
 
         {/* Panel Detail Node */}
-        {selectedNode && !linkSourceId && !presentMode && (
+        {selectedNode && selectedNodeIds.size <= 1 && !linkSourceId && !presentMode && (
           <NodeDetailPanel
             key={selectedNode.id}
             node={selectedNode}
@@ -1995,7 +2179,10 @@ function EditorWorkspaceInner({
             hasChildren={nodes.some((n) => n.parentId === selectedNode.id)}
             isCollapsed={collapsedIds.has(selectedNode.id)}
             hiddenChildCount={getDescendantIds(nodes, selectedNode.id).length}
-            onClose={() => setSelectedId(null)}
+            onClose={() => {
+              setSelectedId(null);
+              setSelectedNodeIds(new Set());
+            }}
             onStartEdit={pushHistory}
             onUpdateNode={(id, patch) => {
               const next = nodesRef.current.map((n) => (n.id === id ? { ...n, ...patch } : n));
@@ -2216,6 +2403,11 @@ function EditorWorkspaceInner({
         <AuthModal
           onClose={() => setAuthOpen(false)}
           onAuthenticated={() => {
+            void getCurrentUser()
+              .then((user) => setAutoSaveEnabled(Boolean(user && !user.is_anonymous)))
+              .catch(() =>
+                showToast('err', 'Sesi akun tidak dapat diperiksa. Simpan proyek secara manual.'),
+              );
             const after = pendingAfterAuthRef.current ?? undefined;
             pendingAfterAuthRef.current = null;
             void performSave(after);

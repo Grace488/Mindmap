@@ -13,6 +13,7 @@ export interface MindMapNodeData extends Record<string, unknown> {
   groupIndex: number;
   isRoot: boolean;
   isEditing: boolean;
+  showAddChild: boolean;
   hasChildren: boolean;
   isCollapsed: boolean;
   hiddenChildCount: number;
@@ -169,7 +170,7 @@ function MindMapNodeCardComponent({ id, data, selected }: NodeProps<MindMapFlowN
         className="!pointer-events-none !h-2 !w-2 !border-0 !bg-transparent !opacity-0"
       />
 
-      {selected && !data.isEditing && canAddChild && !data.isLinkingTarget && (
+      {selected && data.showAddChild && !data.isEditing && canAddChild && !data.isLinkingTarget && (
         <button
           type="button"
           aria-label="Tambah anak"
