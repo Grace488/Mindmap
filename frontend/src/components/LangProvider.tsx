@@ -44,7 +44,7 @@ export const EN_DICT: Record<string, string> = {
   'Bisa diedit': 'Editable',
   'Ubah apa pun di kanvas.': 'Change anything on the canvas.',
   Tersimpan: 'Saved',
-  'Proyek menunggu di dashboard.': 'Your projects wait on the dashboard.',
+  'Temukan proyekmu di dashboard.': 'Find them in your dashboard.',
   'Ekspor PNG': 'Export PNG',
   'Bagikan sebagai gambar.': 'Share as an image.',
   'Teks diproses layanan AI eksternal': 'Text is processed by an external AI service',
@@ -62,6 +62,8 @@ export const EN_DICT: Record<string, string> = {
   'Mulai buat mind map': 'Start making a mind map',
   'Tempat untuk mengubah catatan yang berantakan menjadi arah yang mudah diikuti.':
     'A place to turn scattered notes into a clear direction.',
+  'Ide besar, langkah jelas.': 'Big ideas, clear next steps.',
+  'Tautan informasi': 'Information links',
   'Mind map saya': 'My mind maps',
   'Judul proyek': 'Project title',
   'Klik untuk ganti judul': 'Click to rename',

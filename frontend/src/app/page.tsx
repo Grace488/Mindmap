@@ -25,7 +25,7 @@ const HOW_IT_WORKS = [
 const BENEFITS = [
   { title: 'Cepat', desc: 'Hasil dalam hitungan detik.' },
   { title: 'Bisa diedit', desc: 'Ubah apa pun di kanvas.' },
-  { title: 'Tersimpan', desc: 'Proyek menunggu di dashboard.' },
+  { title: 'Tersimpan', desc: 'Temukan proyekmu di dashboard.' },
   { title: 'Ekspor PNG', desc: 'Bagikan sebagai gambar.' },
 ] as const;
 
@@ -528,8 +528,8 @@ export default function LandingPage() {
                 className={`h-full ${
                   [
                     'lg:col-span-5 lg:row-span-2',
-                    'lg:col-span-3',
                     'lg:col-span-4',
+                    'lg:col-span-3',
                     'lg:col-span-7',
                   ][index]
                 }`}
@@ -569,7 +569,7 @@ export default function LandingPage() {
                     >
                       {tr(title)}
                     </h3>
-                    <p className={`mt-2 max-w-[26ch] text-[15px] leading-relaxed text-[#514F49] ${index === 0 ? 'text-base' : ''}`}>
+                    <p className={`mt-2 max-w-[32ch] text-[15px] leading-relaxed text-[#514F49] ${index === 0 ? 'text-base' : ''}`}>
                       {tr(desc)}
                     </p>
                     {index === 0 && (
@@ -589,7 +589,7 @@ export default function LandingPage() {
             ))}
           </div>
 
-          <ScrollReveal className="mt-10 flex justify-center sm:mt-12" delayMs={120}>
+          <ScrollReveal className="mt-12 flex justify-center sm:mt-14" delayMs={120}>
             <Link href="/create" className={`${UI_CLASSES.btnPrimary} shrink-0`}>
               {tr('Mulai buat mind map')}
               <ArrowRight size={16} aria-hidden="true" />
@@ -598,34 +598,64 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="mt-28 border-t border-[#DAD6CC] bg-[#ECE9E1]">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-[1fr_auto] sm:items-end">
+      <footer className="relative mt-28 overflow-hidden border-t border-dashed border-[#CFCABD] bg-[#ECE9E1]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-20 -top-32 h-72 w-72 rounded-full bg-[#E5E4FF]/70 blur-3xl"
+        />
+        <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-[1fr_auto] sm:items-center sm:py-14">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#DAD6CC] bg-[#FFFCF1] px-4 py-2">
               <Logo />
-              <span className="font-serif text-2xl">MindMap AI</span>
+              <span className="font-serif text-xl">MindMap AI</span>
             </div>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#6B675F]">
+            <p className="font-hand mt-4 text-2xl font-semibold text-[#5E60E8]">
+              {tr('Ide besar, langkah jelas.')}
+            </p>
+            <p className="mt-1 max-w-sm text-sm leading-relaxed text-[#6B675F]">
               {tr('Tempat untuk mengubah catatan yang berantakan menjadi arah yang mudah diikuti.')}
             </p>
-            <span className={`${MICRO} mt-6 block`}>© 2026 MindMap AI</span>
+            <span className={`${MICRO} mt-6 block text-[10px]`}>© 2026 MindMap AI</span>
           </div>
-          <span className="flex flex-wrap gap-x-2 gap-y-1 text-sm text-[#6B675F] sm:justify-end">
-            <button
-              type="button"
-              onClick={() => setInfoModal('privacy')}
-              className="min-h-[44px] cursor-pointer px-2 underline decoration-[#AAA69C] underline-offset-4 hover:text-[#141414]"
+
+          <div className="flex flex-col items-start gap-4 sm:items-end">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 230 78"
+              className="h-[78px] w-[230px] max-w-full"
+              fill="none"
             >
-              {tr('Kebijakan privasi')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setInfoModal('contact')}
-              className="min-h-[44px] cursor-pointer px-2 underline decoration-[#AAA69C] underline-offset-4 hover:text-[#141414]"
-            >
-              {tr('Kontak')}
-            </button>
-          </span>
+              <path
+                d="M17 39C45 39 40 18 73 18H113M73 39H145M73 60H113C132 60 129 39 157 39H210"
+                stroke="#7779EF"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeDasharray="5 6"
+              />
+              <rect x="4" y="27" width="25" height="24" rx="7" fill="#F9E8D8" stroke="#2B2A27" strokeWidth="1.5" />
+              <rect x="103" y="6" width="27" height="24" rx="7" fill="#E5E4FF" stroke="#2B2A27" strokeWidth="1.5" />
+              <rect x="135" y="27" width="27" height="24" rx="7" fill="#DDEBDD" stroke="#2B2A27" strokeWidth="1.5" />
+              <rect x="103" y="48" width="27" height="24" rx="7" fill="#F5E0EA" stroke="#2B2A27" strokeWidth="1.5" />
+              <circle cx="211" cy="39" r="10" fill="#F2B84B" stroke="#2B2A27" strokeWidth="1.5" />
+              <path d="m187 13 3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#F2B84B" stroke="#2B2A27" strokeWidth="1.2" />
+            </svg>
+            <nav aria-label={tr('Tautan informasi')} className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setInfoModal('privacy')}
+                className="min-h-[40px] cursor-pointer rounded-full border border-[#DAD6CC] bg-[#FFFCF1] px-4 text-sm text-[#514F49] transition hover:-translate-y-0.5 hover:border-[#9B9BF4] hover:text-[#141414]"
+              >
+                {tr('Kebijakan privasi')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setInfoModal('contact')}
+                className="min-h-[40px] cursor-pointer rounded-full border border-[#DAD6CC] bg-[#FFFCF1] px-4 text-sm text-[#514F49] transition hover:-translate-y-0.5 hover:border-[#9B9BF4] hover:text-[#141414]"
+              >
+                {tr('Kontak')}
+              </button>
+            </nav>
+          </div>
         </div>
       </footer>
 
