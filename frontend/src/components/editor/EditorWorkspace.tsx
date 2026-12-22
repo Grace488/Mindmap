@@ -777,7 +777,9 @@ function EditorWorkspaceInner({
                 : 'Tersimpan',
             );
           }
-          window.history.replaceState(null, '', `/editor/${created.projectId}`);
+          // Gunakan router Next agar URL, state route, dan data editor tetap sinkron.
+          // `replace` mencegah halaman draft `/editor/new` kembali lewat tombol Back.
+          router.replace(`/editor/${created.projectId}`);
           if (!hasNewChanges) afterSave?.();
           return !hasNewChanges;
         }
@@ -821,7 +823,7 @@ function EditorWorkspaceInner({
         saveInFlightRef.current = false;
       }
     },
-    [initialMapType, initialSourceText, projectId, showToast],
+    [initialMapType, initialSourceText, projectId, router, showToast],
   );
 
   useEffect(() => {

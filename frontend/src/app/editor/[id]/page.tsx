@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { Mascot } from '@/components/Mascot';
 import { EditorWorkspace } from '@/components/editor/EditorWorkspace';
 import { UI_CLASSES } from '@/config/limits';
 import { ApiClientError, getProjectById } from '@/lib/api';
-import { buildDemoNodes, buildHierarchyEdges } from '@/lib/mindmap-utils';
+import { buildHierarchyEdges } from '@/lib/mindmap-utils';
 import { loadPendingNewDraft } from '@/lib/storage';
 import type { FlatMindMapNode, MapType, MindMapEdge, SaveStatus } from '@/types/mindmap';
 
@@ -25,6 +25,7 @@ interface LoadedState {
 
 export default function EditorPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const rawId = params?.id ?? 'new';
 
   const [loaded, setLoaded] = useState<LoadedState | null>(null);
@@ -58,18 +59,9 @@ export default function EditorPage() {
           return;
         }
 
-        const fallbackNodes = buildDemoNodes();
-        if (!active) return;
-        setLoaded({
-          projectId: null,
-          title: 'Mind Map Baru',
-          mapType: 'summary',
-          sourceText: null,
-          nodes: fallbackNodes,
-          edges: buildHierarchyEdges(fallbackNodes),
-          status: 'unsaved',
-          showAiBanner: false,
-        });
+        // `/editor/new` hanya merupakan tujuan sementara setelah Generate atau membuka contoh.
+        // Tanpa draft, arahkan pengguna kembali ke form agar tidak ada proyek demo yang tersimpan tak sengaja.
+        router.replace('/create');
         return;
       }
 
@@ -104,7 +96,7 @@ export default function EditorPage() {
     return () => {
       active = false;
     };
-  }, [loadAttempt, rawId]);
+  }, [loadAttempt, rawId, router]);
 
   if (errorMsg) {
     return (
