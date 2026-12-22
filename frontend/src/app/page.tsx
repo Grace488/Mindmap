@@ -1,15 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  Cloud,
-  Image as ImageIcon,
-  Lock,
-  Pencil,
-  Zap,
-} from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { AuthModal } from '@/components/AuthModal';
 import { LangSwitch, useLang, useTr } from '@/components/LangProvider';
 import { Logo } from '@/components/Logo';
@@ -30,13 +23,93 @@ const HOW_IT_WORKS = [
 ] as const;
 
 const BENEFITS = [
-  { title: 'Cepat', desc: 'Hasil dalam hitungan detik.', Icon: Zap },
-  { title: 'Bisa diedit', desc: 'Ubah apa pun di kanvas.', Icon: Pencil },
-  { title: 'Tersimpan', desc: 'Proyek menunggu di dashboard.', Icon: Cloud },
-  { title: 'Ekspor PNG', desc: 'Bagikan sebagai gambar.', Icon: ImageIcon },
+  { title: 'Cepat', desc: 'Hasil dalam hitungan detik.' },
+  { title: 'Bisa diedit', desc: 'Ubah apa pun di kanvas.' },
+  { title: 'Tersimpan', desc: 'Proyek menunggu di dashboard.' },
+  { title: 'Ekspor PNG', desc: 'Bagikan sebagai gambar.' },
 ] as const;
 
 const VIZ_COLORS = ['#6B6CF0', '#8F91F6', '#B9BAFB', '#F7F7FF'] as const;
+
+function ScrollReveal({
+  children,
+  className = '',
+  delayMs = 0,
+}: {
+  children: ReactNode;
+  className?: string;
+  delayMs?: number;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [isVisible, setIsVisible] = useState(true);
+  const [isPending, setIsPending] = useState(false);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+
+    if (
+      !('IntersectionObserver' in window) ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      setIsVisible(true);
+      setIsPending(false);
+      return;
+    }
+
+    let observer: IntersectionObserver | null = null;
+    let revealTimer: ReturnType<typeof setTimeout> | null = null;
+    const reveal = () => {
+      setIsVisible(true);
+      revealTimer = setTimeout(() => setIsPending(false), 700);
+      observer?.disconnect();
+      window.removeEventListener('scroll', checkVisibility);
+      window.removeEventListener('resize', checkVisibility);
+    };
+    const checkVisibility = () => {
+      const bounds = element.getBoundingClientRect();
+      if (
+        bounds.bottom < 0 ||
+        (bounds.top < window.innerHeight * 0.9 && bounds.bottom > 0)
+      ) {
+        reveal();
+      }
+    };
+
+    setIsVisible(false);
+    setIsPending(true);
+    observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          reveal();
+        }
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -32px 0px' },
+    );
+
+    observer.observe(element);
+    window.addEventListener('scroll', checkVisibility, { passive: true });
+    window.addEventListener('resize', checkVisibility);
+    checkVisibility();
+
+    return () => {
+      observer?.disconnect();
+      if (revealTimer) clearTimeout(revealTimer);
+      window.removeEventListener('scroll', checkVisibility);
+      window.removeEventListener('resize', checkVisibility);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={`scroll-reveal${isPending ? ' is-pending' : ''}${isVisible ? ' is-visible' : ''} ${className}`}
+      style={{ transitionDelay: `${delayMs}ms` }}
+    >
+      {children}
+    </div>
+  );
+}
 
 function Viz({ index }: { index: number }) {
   const scatter = [
@@ -103,6 +176,71 @@ function Viz({ index }: { index: number }) {
   );
 }
 
+function BenefitArtwork({ index }: { index: number }) {
+  const pencilStroke = {
+    fill: 'none',
+    stroke: '#5E60E8',
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+  };
+
+  return (
+    <svg
+      viewBox="0 0 280 180"
+      className="h-full w-full overflow-visible"
+      aria-hidden="true"
+    >
+      {index === 0 && (
+        <g>
+          <path d="M30 115c16-15 29-19 42-16M25 137c15-7 28-8 43-4" {...pencilStroke} strokeWidth="3" />
+          <path d="M53 62c18-25 52-33 79-19" {...pencilStroke} strokeWidth="2" strokeDasharray="2 7" />
+          <circle cx="145" cy="91" r="51" fill="#FFF9E9" stroke="#141414" strokeWidth="3" strokeDasharray="145 5 80 4" transform="rotate(-18 145 91)" />
+          <path d="M145 58v35l24 13" {...pencilStroke} strokeWidth="5" />
+          <circle cx="145" cy="91" r="5" fill="#5E60E8" />
+          <path d="m202 41 5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z" fill="#F2B84B" stroke="#141414" strokeWidth="2" strokeLinejoin="round" />
+          <path d="m76 48 5 8M65 61l-8 3M207 126l10 4" {...pencilStroke} strokeWidth="2" />
+          <text x="144" y="164" textAnchor="middle" fill="#5E60E8" fontFamily="Georgia, serif" fontSize="18" fontStyle="italic">tick, done!</text>
+        </g>
+      )}
+      {index === 1 && (
+        <g>
+          <path d="M75 91c26 0 27-43 55-43M75 91c29 0 28 40 56 40M153 48h38M153 131h38" {...pencilStroke} strokeWidth="3" />
+          <path d="M55 71c-7 8-7 29 1 38l34-1c8-8 6-29-2-36z" fill="#E6E5FF" stroke="#141414" strokeWidth="2.5" />
+          <path d="M132 31c-6 9-6 27 1 35l36-1c7-8 6-27-1-34z" fill="#F9D7CF" stroke="#141414" strokeWidth="2.5" transform="rotate(-4 150 48)" />
+          <path d="M132 113c-6 8-5 27 2 35l36-1c7-8 6-26-1-34z" fill="#DDF0DE" stroke="#141414" strokeWidth="2.5" transform="rotate(3 150 130)" />
+          <rect x="187" y="38" width="48" height="22" rx="11" fill="#FFF9E9" stroke="#141414" strokeWidth="2" transform="rotate(-5 211 49)" />
+          <rect x="187" y="120" width="54" height="22" rx="11" fill="#FFF9E9" stroke="#141414" strokeWidth="2" transform="rotate(4 214 131)" />
+          <path d="m205 84 20-20 9 9-20 20-12 4z" fill="#F2B84B" stroke="#141414" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="m205 84 9 9" {...pencilStroke} strokeWidth="2" />
+          <path d="m201 98 4-2 3 3-2 4-6-1z" fill="#141414" />
+        </g>
+      )}
+      {index === 2 && (
+        <g>
+          <path d="m100 28 73 4 12 16-5 98-78-3-7-13z" fill="#D8D6FF" stroke="#141414" strokeWidth="2.5" transform="rotate(5 138 87)" />
+          <path d="m86 37 76-5 13 15-3 100-81 2-9-13z" fill="#FFFCF1" stroke="#141414" strokeWidth="2.5" transform="rotate(-4 125 86)" />
+          <path d="m111 57 29-2M110 69l48-2M109 82l36-1" {...pencilStroke} strokeWidth="2" />
+          <path d="m151 117 12 11 22-28" fill="none" stroke="#4E9A68" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" transform="rotate(-4 168 117)" />
+          <path d="M55 123c15-11 24-10 34-1M194 55l8-10 9 5M207 65l11-2" {...pencilStroke} strokeWidth="2.5" />
+          <path d="M49 66c4-7 15-9 22-4 9 7 3 18-3 21-8 4-24-6-19-17z" fill="#EFA8A1" stroke="#141414" strokeWidth="2" transform="rotate(-12 60 72)" />
+        </g>
+      )}
+      {index === 3 && (
+        <g>
+          <path d="m42 45 100-12 15 18-7 89-99 8-13-18z" fill="#FFF9E9" stroke="#141414" strokeWidth="2.5" transform="rotate(-4 97 91)" />
+          <path d="m58 55 73-7 5 64-73 7z" fill="#DDF0DE" stroke="#141414" strokeWidth="2" transform="rotate(-4 98 87)" />
+          <circle cx="113" cy="68" r="8" fill="#F2B84B" stroke="#141414" strokeWidth="1.5" />
+          <path d="m65 106 21-24 13 12 11-16 20 24z" fill="#A4A4E8" stroke="#141414" strokeWidth="2" strokeLinejoin="round" />
+          <path d="m159 59 34 1m-28 11 27 1" {...pencilStroke} strokeWidth="2" />
+          <path d="m184 103 13 13 25-32" fill="none" stroke="#5E60E8" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" transform="rotate(7 200 101)" />
+          <path d="m214 47 5 11 12 2-9 7 2 12-10-6-10 6 3-12-9-7 12-2z" fill="#F2B84B" stroke="#141414" strokeWidth="2" strokeLinejoin="round" />
+          <text x="192" y="143" textAnchor="middle" fill="#5E60E8" fontFamily="ui-monospace, monospace" fontSize="14" fontWeight="700">.PNG</text>
+        </g>
+      )}
+    </svg>
+  );
+}
+
 export default function LandingPage() {
   const tr = useTr();
   const { lang } = useLang();
@@ -116,7 +254,7 @@ export default function LandingPage() {
     if (!user) {
       setUserLabel(null);
     } else if (user.is_anonymous) {
-      setUserLabel('Guest');
+      setUserLabel('Tamu');
     } else {
       setUserLabel(user.email ?? 'Akun');
     }
@@ -148,7 +286,7 @@ export default function LandingPage() {
             href="/dashboard"
             className="inline-flex min-h-[44px] items-center rounded-full px-4 text-sm font-medium transition hover:bg-white"
           >
-            Dashboard
+            {tr('Dashboard')}
           </Link>
           <button
             type="button"
@@ -173,7 +311,11 @@ export default function LandingPage() {
             onClick={() => setAuthOpen(true)}
             className={UI_CLASSES.btnSecondary}
           >
-            {userLabel ? tr('Sesi: {name}', { name: userLabel }) : tr('Masuk')}
+            {userLabel
+              ? tr('Sesi: {name}', {
+                  name: userLabel === 'Tamu' || userLabel === 'Akun' ? tr(userLabel) : userLabel,
+                })
+              : tr('Masuk')}
           </button>
         </div>
       </header>
@@ -182,9 +324,9 @@ export default function LandingPage() {
         <section className="relative mx-auto max-w-6xl px-4 pt-10 text-center">
           <p className={MICRO}>{tr('Catatan — Ide — Rencana')}</p>
           <h1 className="mt-5 font-serif text-[clamp(2.9rem,8.6vw,7rem)] leading-[1.04] tracking-[-0.01em]">
-            Turn Your Thoughts
+            {tr('Ubah pikiranmu')}
             <br />
-            Into <em className="text-[#5E60E8]">Clarity.</em>
+            {tr('menjadi')} <em className="text-[#5E60E8]">{tr('lebih jelas.')}</em>
           </h1>
           <p className="mx-auto mt-6 max-w-md text-lg text-[#6B675F]">
             {tr('Tempel catatan berantakan, dapatkan peta ide yang rapi dalam hitungan detik.')}
@@ -363,47 +505,96 @@ export default function LandingPage() {
         </section>
 
         <section id="manfaat" className="mx-auto mt-28 max-w-6xl px-4">
-          <div className="grid items-end gap-5 md:grid-cols-[1fr_auto]">
-            <div>
-              <p className={MICRO}>{tr('Kenapa MindMap AI')}</p>
-              <h2 className="mt-3 max-w-2xl font-serif text-4xl leading-[1.06] tracking-[-0.01em] sm:text-5xl">
-                {tr('Dari pikiran yang ramai,')} <em className="text-[#5E60E8]">{tr('jadi langkah yang jelas.')}</em>
-              </h2>
+          <ScrollReveal>
+            <div className="grid items-end gap-5 md:grid-cols-[1fr_auto]">
+              <div>
+                <p className={MICRO}>{tr('Kenapa MindMap AI')}</p>
+                <h2 className="mt-3 max-w-2xl font-serif text-4xl leading-[1.06] tracking-[-0.01em] sm:text-5xl">
+                  {tr('Dari pikiran yang ramai,')}{' '}
+                  <em className="text-[#5E60E8]">{tr('jadi langkah yang jelas.')}</em>
+                </h2>
+              </div>
+              <p className="max-w-xs pb-1 text-sm leading-relaxed text-[#6B675F]">
+                {tr('Bukan sekadar rangkuman. Susun ide, rapikan hubungan, lalu lanjutkan kapan saja.')}
+              </p>
             </div>
-            <p className="max-w-xs pb-1 text-sm leading-relaxed text-[#6B675F]">
-              {tr('Bukan sekadar rangkuman. Susun ide, rapikan hubungan, lalu lanjutkan kapan saja.')}
-            </p>
-          </div>
+          </ScrollReveal>
 
-          <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {BENEFITS.map(({ title, desc, Icon }, index) => (
-              <article
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-12 lg:grid-rows-[230px_230px]">
+            {BENEFITS.map(({ title, desc }, index) => (
+              <ScrollReveal
                 key={title}
-                className="group relative min-h-[230px] overflow-hidden rounded-[28px] border border-[#DAD6CC] bg-white/65 p-6 transition duration-300 hover:-translate-y-1 hover:border-[#9B9BF4] hover:bg-white hover:shadow-[0_20px_40px_-26px_rgba(43,42,39,0.55)]"
+                delayMs={index * 90}
+                className={`h-full ${
+                  [
+                    'lg:col-span-5 lg:row-span-2',
+                    'lg:col-span-3',
+                    'lg:col-span-4',
+                    'lg:col-span-7',
+                  ][index]
+                }`}
               >
-                <span className="absolute right-5 top-4 font-serif text-5xl leading-none text-[#5E60E8]/10 transition group-hover:text-[#5E60E8]/20">
-                  0{index + 1}
-                </span>
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#E8E8FF] text-[#5E60E8]">
-                  <Icon size={21} aria-hidden="true" />
-                </span>
-                <h3 className="mt-10 font-serif text-3xl leading-none">{tr(title)}</h3>
-                <p className="mt-3 max-w-[19ch] text-[15px] leading-relaxed text-[#6B675F]">{tr(desc)}</p>
-                <span className="absolute bottom-5 h-px w-10 bg-[#5E60E8]/40 transition-all duration-300 group-hover:w-16" />
-              </article>
+                <article
+                  className={`group relative flex h-full min-h-[230px] flex-col overflow-hidden rounded-[30px] border border-[#DAD6CC] p-6 transition duration-300 hover:-translate-y-1 hover:border-[#9B9BF4] hover:shadow-[0_20px_40px_-26px_rgba(43,42,39,0.35)] ${
+                    ['bg-[#F9E8D8]', 'bg-[#E5E4FF]', 'bg-[#DDEBDD]', 'bg-[#F5E0EA]'][index]
+                  } ${index === 0 ? 'min-h-[320px] flex-col p-6 sm:min-h-[410px] lg:min-h-0' : ''} ${
+                    index === 3 ? 'sm:flex-row sm:items-center sm:gap-4' : ''
+                  }`}
+                >
+                  <div
+                    className={`relative ${
+                      index === 0
+                        ? 'min-h-[130px] flex-1'
+                        : index === 3
+                          ? 'h-36 shrink-0 sm:h-full sm:w-[42%]'
+                          : 'h-[104px] w-full shrink-0'
+                    }`}
+                  >
+                    <span className="absolute right-1 top-0 z-10 -rotate-6 font-mono text-xs text-[#6B675F]/70">
+                      0{index + 1}
+                    </span>
+                    <div
+                      className={`absolute inset-0 transition-transform duration-500 group-hover:rotate-2 group-hover:scale-105 ${
+                        index === 0 ? 'scale-[1.08]' : ''
+                      }`}
+                    >
+                      <BenefitArtwork index={index} />
+                    </div>
+                  </div>
+                  <div className={`relative z-10 ${index === 0 ? 'pt-3' : 'pt-1'} ${index === 3 ? 'sm:flex-1 sm:pl-2' : ''}`}>
+                    <h3
+                      className={`font-hand relative z-10 font-semibold leading-[0.88] ${
+                        index === 0 ? 'text-[clamp(3.8rem,6vw,5.5rem)]' : 'text-[2.6rem]'
+                      }`}
+                    >
+                      {tr(title)}
+                    </h3>
+                    <p className={`mt-2 max-w-[26ch] text-[15px] leading-relaxed text-[#514F49] ${index === 0 ? 'text-base' : ''}`}>
+                      {tr(desc)}
+                    </p>
+                    {index === 0 && (
+                      <span className="font-hand mt-3 inline-block -rotate-3 border-b-2 border-[#5E60E8]/50 pb-1 text-[25px] font-semibold leading-none text-[#5E60E8]">
+                        {tr('Satu ide, selangkah lebih dekat.')}
+                      </span>
+                    )}
+                  </div>
+                  {index === 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -bottom-8 -right-7 h-28 w-28 rounded-full border-[10px] border-dashed border-[#F2B84B]/65"
+                    />
+                  )}
+                </article>
+              </ScrollReveal>
             ))}
           </div>
 
-          <div className="mt-5 flex flex-col gap-4 rounded-[28px] border border-[#DAD6CC] bg-[#E9E7FF] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-            <p className="flex max-w-xl items-start gap-2 text-sm leading-relaxed text-[#514F84]">
-              <Lock size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-              {tr('Teks diproses layanan AI eksternal. Hindari memasukkan informasi pribadi yang sensitif.')}
-            </p>
+          <ScrollReveal className="mt-10 flex justify-center sm:mt-12" delayMs={120}>
             <Link href="/create" className={`${UI_CLASSES.btnPrimary} shrink-0`}>
               {tr('Mulai buat mind map')}
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
-          </div>
+          </ScrollReveal>
         </section>
       </main>
 
@@ -451,14 +642,11 @@ export default function LandingPage() {
         >
           {infoModal === 'privacy' ? (
             <p className="text-[#6B675F]">
-              Teks yang Anda masukkan dikirim ke layanan AI eksternal untuk disusun menjadi mind
-              map. Kami tidak mempublikasikan catatan atau proyek Anda, dan log sistem tidak
-              menyimpan isi teks sumber Anda. Hindari memasukkan data pribadi sensitif.
+              {tr('Teks yang Anda masukkan dikirim ke layanan AI eksternal untuk disusun menjadi mind map. Kami tidak mempublikasikan catatan atau proyek Anda, dan log sistem tidak menyimpan isi teks sumber Anda. Hindari memasukkan data pribadi sensitif.')}
             </p>
           ) : (
             <p className="text-[#6B675F]">
-              Ada pertanyaan atau masukan mengenai MindMap AI? Hubungi tim pengembang melalui
-              repositori proyek tim Anda.
+              {tr('Ada pertanyaan atau masukan mengenai MindMap AI? Hubungi tim pengembang melalui repositori proyek tim Anda.')}
             </p>
           )}
           <div className="mt-4 flex justify-end">

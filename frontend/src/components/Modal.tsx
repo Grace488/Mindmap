@@ -7,9 +7,19 @@ interface ModalProps {
   title: string;
   onClose: () => void;
   children: React.ReactNode;
+  className?: string;
+  size?: 'default' | 'wide';
+  hideTitle?: boolean;
 }
 
-export function Modal({ title, onClose, children }: ModalProps) {
+export function Modal({
+  title,
+  onClose,
+  children,
+  className = '',
+  size = 'default',
+  hideTitle = false,
+}: ModalProps) {
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -29,9 +39,13 @@ export function Modal({ title, onClose, children }: ModalProps) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`${UI_CLASSES.card} w-full max-w-md p-6`}
+        className={`${UI_CLASSES.card} w-full ${
+          size === 'wide'
+            ? 'max-h-[calc(100dvh-2rem)] max-w-[920px] overflow-y-auto !bg-[#FFFCF8] !backdrop-blur-none p-0'
+            : 'max-w-md p-6'
+        } ${className}`}
       >
-        <h2 className="mb-3 font-serif text-3xl">{title}</h2>
+        {!hideTitle && <h2 className="mb-3 font-serif text-3xl">{title}</h2>}
         {children}
       </div>
     </div>

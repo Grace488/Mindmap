@@ -23,6 +23,10 @@
   font-weight: 600;
 }
 
+.font-hand {
+  font-family: var(--font-hand), 'Comic Sans MS', cursive;
+}
+
 @keyframes mm-fl {
   50% {
     transform: translateY(-12px);
@@ -43,10 +47,30 @@
   animation: mm-rot 28s linear infinite;
 }
 
+.scroll-reveal.is-pending {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0) scale(0.985);
+  transition:
+    opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.scroll-reveal.is-pending.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mm-fl,
   .mm-rot {
     animation: none;
+  }
+
+  .scroll-reveal.is-pending,
+  .scroll-reveal.is-visible {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }
 
