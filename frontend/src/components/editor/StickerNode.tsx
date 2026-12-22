@@ -3,6 +3,7 @@
 import React, { memo } from 'react';
 import type { Node, NodeProps } from '@xyflow/react';
 import { Trash2, ZoomIn, ZoomOut } from 'lucide-react';
+import { useTr } from '@/components/LangProvider';
 import { CrayonSticker } from '@/components/editor/CrayonStickers';
 import { getStickerMeta } from '@/components/editor/decorations';
 import type { StickerKind } from '@/lib/storage';
@@ -21,6 +22,7 @@ const MAX_SCALE = 2.5;
 const SCALE_STEP = 0.15;
 
 function StickerNodeComponent({ id, data, selected }: NodeProps<StickerFlowNode>) {
+  const tr = useTr();
   const meta = getStickerMeta(data.kind);
   const scale = data.scale || 1;
   const size = Math.round(56 * scale);
@@ -30,7 +32,7 @@ function StickerNodeComponent({ id, data, selected }: NodeProps<StickerFlowNode>
       <div
         role="button"
         tabIndex={0}
-        aria-label={`Sticker ${meta.label}`}
+        aria-label={tr('Stiker {name}', { name: meta.label })}
         style={{
           width: size,
           height: size,
@@ -54,8 +56,8 @@ function StickerNodeComponent({ id, data, selected }: NodeProps<StickerFlowNode>
         >
           <button
             type="button"
-            aria-label="Shrink sticker"
-            title="Shrink sticker"
+            aria-label={tr('Perkecil stiker')}
+            title={tr('Perkecil stiker')}
             disabled={scale <= MIN_SCALE}
             onClick={() => data.onChangeScale(id, Math.max(MIN_SCALE, scale - SCALE_STEP))}
             className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#2B2A27] transition hover:bg-[#ECE9E1] disabled:cursor-not-allowed disabled:opacity-35"
@@ -64,8 +66,8 @@ function StickerNodeComponent({ id, data, selected }: NodeProps<StickerFlowNode>
           </button>
           <button
             type="button"
-            aria-label="Enlarge sticker"
-            title="Enlarge sticker"
+            aria-label={tr('Perbesar stiker')}
+            title={tr('Perbesar stiker')}
             disabled={scale >= MAX_SCALE}
             onClick={() => data.onChangeScale(id, Math.min(MAX_SCALE, scale + SCALE_STEP))}
             className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#2B2A27] transition hover:bg-[#ECE9E1] disabled:cursor-not-allowed disabled:opacity-35"
@@ -75,8 +77,8 @@ function StickerNodeComponent({ id, data, selected }: NodeProps<StickerFlowNode>
           <span className="mx-0.5 h-4 w-px bg-[#DAD6CC]" aria-hidden="true" />
           <button
             type="button"
-            aria-label="Delete sticker"
-            title="Delete sticker"
+            aria-label={tr('Hapus stiker')}
+            title={tr('Hapus stiker')}
             onClick={() => data.onDelete(id)}
             className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-red-600 hover:bg-red-50"
           >

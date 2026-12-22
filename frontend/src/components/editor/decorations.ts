@@ -12,7 +12,7 @@ export interface StickyTheme {
 export const STICKY_COLORS: readonly StickyTheme[] = [
   {
     key: 'butter',
-    label: 'Butter',
+    label: 'Kuning mentega',
     bg: '#FEF3C7',
     border: '#F59E0B',
     tape: 'rgba(245, 158, 11, 0.35)',
@@ -20,7 +20,7 @@ export const STICKY_COLORS: readonly StickyTheme[] = [
   },
   {
     key: 'peach',
-    label: 'Peach',
+    label: 'Persik',
     bg: '#FFEDD5',
     border: '#F97316',
     tape: 'rgba(249, 115, 22, 0.32)',
@@ -28,7 +28,7 @@ export const STICKY_COLORS: readonly StickyTheme[] = [
   },
   {
     key: 'blush',
-    label: 'Blush',
+    label: 'Merah muda',
     bg: '#FCE7F3',
     border: '#EC4899',
     tape: 'rgba(236, 72, 153, 0.28)',
@@ -36,7 +36,7 @@ export const STICKY_COLORS: readonly StickyTheme[] = [
   },
   {
     key: 'mint',
-    label: 'Mint',
+    label: 'Hijau mint',
     bg: '#DCFCE7',
     border: '#22C55E',
     tape: 'rgba(34, 197, 94, 0.28)',
@@ -44,7 +44,7 @@ export const STICKY_COLORS: readonly StickyTheme[] = [
   },
   {
     key: 'sky',
-    label: 'Sky',
+    label: 'Biru langit',
     bg: '#E0F2FE',
     border: '#0EA5E9',
     tape: 'rgba(14, 165, 233, 0.28)',
@@ -74,12 +74,12 @@ export interface NodeColorOption {
 
 export const NODE_CUSTOM_COLORS: readonly NodeColorOption[] = [
   { key: 'lavender', label: 'Lavender', bg: '#E4E4FD', bd: '#5E60E8', text: '#141414' },
-  { key: 'sky', label: 'Sky', bg: '#E0F2FE', bd: '#0284C7', text: '#141414' },
-  { key: 'mint', label: 'Mint', bg: '#DCFCE7', bd: '#16A34A', text: '#141414' },
-  { key: 'butter', label: 'Butter', bg: '#FEF3C7', bd: '#D97706', text: '#141414' },
-  { key: 'peach', label: 'Peach', bg: '#FFEDD5', bd: '#EA580C', text: '#141414' },
-  { key: 'blush', label: 'Blush', bg: '#FCE7F3', bd: '#DB2777', text: '#141414' },
-  { key: 'ink', label: 'Ink', bg: '#141414', bd: '#141414', text: '#F5F3EE' },
+  { key: 'sky', label: 'Biru langit', bg: '#E0F2FE', bd: '#0284C7', text: '#141414' },
+  { key: 'mint', label: 'Hijau mint', bg: '#DCFCE7', bd: '#16A34A', text: '#141414' },
+  { key: 'butter', label: 'Kuning mentega', bg: '#FEF3C7', bd: '#D97706', text: '#141414' },
+  { key: 'peach', label: 'Persik', bg: '#FFEDD5', bd: '#EA580C', text: '#141414' },
+  { key: 'blush', label: 'Merah muda', bg: '#FCE7F3', bd: '#DB2777', text: '#141414' },
+  { key: 'ink', label: 'Hitam', bg: '#141414', bd: '#141414', text: '#F5F3EE' },
 ] as const;
 
 export function getNodeCustomColor(key?: string): NodeColorOption | undefined {
@@ -96,14 +96,14 @@ export interface StickerMeta {
 }
 
 export const STICKER_OPTIONS: readonly StickerMeta[] = [
-  { kind: 'star', label: 'Star', emoji: '⭐', bg: '#FEF9C3', border: '#EAB308' },
-  { kind: 'sparkle', label: 'Sparkle', emoji: '✨', bg: '#EDE9FE', border: '#7C3AED' },
-  { kind: 'heart', label: 'Heart', emoji: '💖', bg: '#FCE7F3', border: '#EC4899' },
-  { kind: 'lightbulb', label: 'Idea', emoji: '💡', bg: '#FEF3C7', border: '#F59E0B' },
-  { kind: 'flag', label: 'Priority', emoji: '🚩', bg: '#FEE2E2', border: '#EF4444' },
-  { kind: 'check', label: 'Done', emoji: '✅', bg: '#DCFCE7', border: '#22C55E' },
+  { kind: 'star', label: 'Bintang', emoji: '⭐', bg: '#FEF9C3', border: '#EAB308' },
+  { kind: 'sparkle', label: 'Kilau', emoji: '✨', bg: '#EDE9FE', border: '#7C3AED' },
+  { kind: 'heart', label: 'Hati', emoji: '💖', bg: '#FCE7F3', border: '#EC4899' },
+  { kind: 'lightbulb', label: 'Ide', emoji: '💡', bg: '#FEF3C7', border: '#F59E0B' },
+  { kind: 'flag', label: 'Prioritas', emoji: '🚩', bg: '#FEE2E2', border: '#EF4444' },
+  { kind: 'check', label: 'Selesai', emoji: '✅', bg: '#DCFCE7', border: '#22C55E' },
   { kind: 'pin', label: 'Pin', emoji: '📌', bg: '#FFEDD5', border: '#F97316' },
-  { kind: 'trophy', label: 'Goal', emoji: '🏆', bg: '#E0F2FE', border: '#0EA5E9' },
+  { kind: 'trophy', label: 'Tujuan', emoji: '🏆', bg: '#E0F2FE', border: '#0EA5E9' },
 ] as const;
 
 export function getStickerMeta(kind: StickerKind): StickerMeta {

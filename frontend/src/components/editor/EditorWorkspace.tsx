@@ -68,7 +68,12 @@ import {
   getNodeCustomColor,
 } from '@/components/editor/decorations';
 import { APP_LIMITS, UI_CLASSES } from '@/config/limits';
-import { ApiClientError, createProject, saveProjectGraph } from '@/lib/api';
+import {
+  ApiClientError,
+  createProject,
+  getApiErrorMessage,
+  saveProjectGraph,
+} from '@/lib/api';
 import {
   buildHierarchyEdges,
   computeAutoLayout,
@@ -124,21 +129,27 @@ const EDGE_TYPES = { mindmapEdge: MindMapEdgeLine };
 
 const PEN_COLORS = ['#5E60E8', '#EC4899', '#F59E0B', '#22C55E', '#0EA5E9', '#141414'] as const;
 const BG_THEMES: readonly { key: CanvasBgTheme; label: string }[] = [
-  { key: 'dots', label: 'Dots' },
-  { key: 'grid', label: 'Grid' },
-  { key: 'lines', label: 'Lines' },
-  { key: 'plain', label: 'Plain' },
+  { key: 'dots', label: 'Titik' },
+  { key: 'grid', label: 'Kisi' },
+  { key: 'lines', label: 'Garis' },
+  { key: 'plain', label: 'Polos' },
 ] as const;
 const WASHI_PATTERNS: readonly WashiPattern[] = ['polka', 'stripe', 'check', 'lavender'] as const;
+const WASHI_PATTERN_LABEL: Record<WashiPattern, string> = {
+  polka: 'Bintik',
+  stripe: 'Garis',
+  check: 'Kotak-kotak',
+  lavender: 'Lavender',
+};
 
 const SHORTCUTS: readonly [string, string][] = [
   ['Enter', 'Selesai edit'],
   ['Tab', 'Tambah anak'],
   ['Delete', 'Hapus node'],
   ['Ctrl+S', 'Simpan'],
-  ['Ctrl+Z / Ctrl+Y', 'Undo / Redo'],
+  ['Ctrl+Z / Ctrl+Y', 'Urungkan / ulangi'],
   ['Shift + drag', 'Pilih beberapa elemen'],
-  ['F', 'Fit view'],
+  ['F', 'Sesuaikan tampilan'],
   ['Esc', 'Batal mode hubungkan'],
 ];
 
@@ -814,7 +825,7 @@ function EditorWorkspaceInner({
         if (err instanceof ApiClientError && err.code === 'UNAUTHORIZED') {
           setModalState({ type: 'expired', afterSave });
         } else if (err instanceof ApiClientError) {
-          showToast('err', err.message, {
+          showToast('err', getApiErrorMessage(err, tr), {
             label: 'Coba lagi',
             onClick: () => void performSave(afterSave),
           });
@@ -829,7 +840,7 @@ function EditorWorkspaceInner({
         saveInFlightRef.current = false;
       }
     },
-    [initialMapType, initialSourceText, projectId, router, showToast],
+    [initialMapType, initialSourceText, projectId, router, showToast, tr],
   );
 
   useEffect(() => {
@@ -1378,7 +1389,7 @@ function EditorWorkspaceInner({
             autoFocus
             maxLength={APP_LIMITS.maxTitleLength}
             defaultValue={title}
-            aria-label="Judul proyek"
+            aria-label={tr('Judul proyek')}
             onBlur={(e) => {
               const next = e.target.value.trim();
               if (next && next !== title) {
@@ -1396,7 +1407,7 @@ function EditorWorkspaceInner({
           <button
             type="button"
             onClick={() => setTitleEditing(true)}
-            title="Klik untuk ganti judul"
+            title={tr('Klik untuk ganti judul')}
             className="min-h-[44px] max-w-[180px] cursor-pointer truncate rounded-xl px-2 font-serif text-xl hover:bg-[#F1EEE7] sm:max-w-xs"
           >
             {title}
@@ -1408,13 +1419,13 @@ function EditorWorkspaceInner({
             className="pointer-events-auto flex items-center gap-2 rounded-full bg-[#141414] pl-4 pr-1 text-sm font-medium text-white shadow-sm"
           >
             <Type size={15} aria-hidden="true" />
-            Klik kanvas untuk menempatkan judul
+            {tr('Klik kanvas untuk menempatkan judul')}
             <button
               type="button"
               onClick={() => setTextMode(false)}
               className="min-h-[36px] cursor-pointer px-3 underline"
             >
-              Batal
+              {tr('Batal')}
             </button>
           </div>
         )}
@@ -1437,7 +1448,7 @@ function EditorWorkspaceInner({
             onClick={() => void handleSave()}
             className={UI_CLASSES.btnSecondary}
           >
-            Coba lagi
+            {tr('Coba lagi')}
           </button>
         )}
 
@@ -1445,8 +1456,8 @@ function EditorWorkspaceInner({
 
         <button
           type="button"
-          aria-label="Undo (Ctrl+Z)"
-          title="Undo (Ctrl+Z)"
+          aria-label={tr('Urungkan (Ctrl+Z)')}
+          title={tr('Urungkan (Ctrl+Z)')}
           onClick={undo}
           className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
         >
@@ -1454,8 +1465,8 @@ function EditorWorkspaceInner({
         </button>
         <button
           type="button"
-          aria-label="Redo (Ctrl+Y)"
-          title="Redo (Ctrl+Y)"
+          aria-label={tr('Ulangi (Ctrl+Y)')}
+          title={tr('Ulangi (Ctrl+Y)')}
           onClick={redo}
           className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
         >
@@ -1474,12 +1485,12 @@ function EditorWorkspaceInner({
           </button>
           {helpOpen && (
             <div className={`${UI_CLASSES.card} absolute right-0 top-12 z-50 w-64 p-3`}>
-              <p className="mb-1 font-semibold">Pintasan keyboard</p>
+              <p className="mb-1 font-semibold">{tr('Pintasan keyboard')}</p>
               <dl className="text-sm font-semibold">
                 {SHORTCUTS.map(([keyLabel, desc]) => (
                   <div key={keyLabel} className="flex justify-between gap-2 py-0.5">
                     <dt className="font-semibold">{keyLabel}</dt>
-                    <dd>{desc}</dd>
+                    <dd>{tr(desc)}</dd>
                   </div>
                 ))}
               </dl>
@@ -1501,17 +1512,17 @@ function EditorWorkspaceInner({
               setPresentMode(true);
               setTimeout(() => void fitView({ padding: 0.16, duration: 250 }), 60);
             }}
-            title="Presentation / Focus mode"
+            title={tr('Mode presentasi / fokus')}
             className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-[#2B2A27] transition hover:bg-white"
           >
             <Presentation size={16} aria-hidden="true" />
-            <span className="hidden lg:inline">Present</span>
+            <span className="hidden lg:inline">{tr('Presentasikan')}</span>
           </button>
 
           <button
             type="button"
             onClick={handleExportMarkdown}
-            title="Export Markdown outline"
+            title={tr('Ekspor kerangka Markdown')}
             className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-[#2B2A27] transition hover:bg-white"
           >
             <FileText size={16} aria-hidden="true" />
@@ -1521,7 +1532,7 @@ function EditorWorkspaceInner({
           <button
             type="button"
             onClick={() => void handleExportPng()}
-            title="Export PNG"
+            title={tr('Ekspor PNG')}
             className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-[#2B2A27] transition hover:bg-white"
           >
             <Download size={16} aria-hidden="true" />
@@ -1533,11 +1544,11 @@ function EditorWorkspaceInner({
           type="button"
           disabled={saveStatus === 'saving'}
           onClick={() => void handleSave()}
-          title="Save (Ctrl+S)"
+          title={tr('Simpan (Ctrl+S)')}
           className={`${UI_CLASSES.btnPrimary} !min-h-[40px] !px-5 text-sm`}
         >
           <Save size={16} aria-hidden="true" />
-          Save
+          {tr('Simpan')}
         </button>
       </header>
       )}
@@ -1550,7 +1561,7 @@ function EditorWorkspaceInner({
           className="fixed right-4 top-4 z-50 inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-[#DAD6CC] bg-white/90 px-4 text-sm font-semibold text-[#141414] shadow-md backdrop-blur-sm transition hover:bg-white"
         >
           <X size={16} aria-hidden="true" />
-          Exit Presentation
+          {tr('Keluar dari presentasi')}
         </button>
       )}
 
@@ -1681,7 +1692,7 @@ function EditorWorkspaceInner({
                 className="pointer-events-auto flex min-h-[44px] items-center gap-2 rounded-full bg-[#2B2A27] px-4 text-sm font-medium text-[#F5F3EE]"
               >
                 <WifiOff size={16} aria-hidden="true" />
-                Koneksi terputus. Perubahan tidak akan hilang
+                {tr('Koneksi terputus. Perubahan tidak akan hilang')}
               </div>
             )}
             {linkSourceId && (
@@ -1690,13 +1701,13 @@ function EditorWorkspaceInner({
                 className="pointer-events-auto flex items-center gap-2 rounded-full bg-[#5E60E8] pl-4 pr-1 text-sm font-medium text-white"
               >
                 <Link2 size={16} aria-hidden="true" />
-                Pilih node tujuan relasi
+                {tr('Pilih node tujuan relasi')}
                 <button
                   type="button"
                   onClick={() => setLinkSourceId(null)}
                   className="min-h-[44px] cursor-pointer px-3 underline"
                 >
-                  Batal
+                  {tr('Batal')}
                 </button>
               </div>
             )}
@@ -1706,13 +1717,13 @@ function EditorWorkspaceInner({
                 className="pointer-events-auto flex items-center gap-2 rounded-full bg-[#141414] pl-4 pr-1 text-sm font-medium text-[#F5F3EE]"
               >
                 <PenTool size={15} aria-hidden="true" />
-                {penHighlighter ? 'Highlighter mode' : 'Crayon draw mode'}
+                {penHighlighter ? tr('Mode stabilo') : tr('Mode menggambar dengan krayon')}
                 <button
                   type="button"
                   onClick={() => setDrawMode(false)}
                   className="min-h-[36px] cursor-pointer px-3 underline"
                 >
-                  Done
+                  {tr('Selesai')}
                 </button>
               </div>
             )}
@@ -1722,13 +1733,13 @@ function EditorWorkspaceInner({
                 className="pointer-events-auto flex items-center gap-2 rounded-full bg-[#6D28D9] pl-3 pr-1 text-sm font-medium text-white"
               >
                 <CrayonSticker kind={stampKind} size={20} />
-                Click canvas to stamp
+                {tr('Klik kanvas untuk membubuhkan cap')}
                 <button
                   type="button"
                   onClick={() => setStampKind(null)}
                   className="min-h-[36px] cursor-pointer px-3 underline"
                 >
-                  Done
+                  {tr('Selesai')}
                 </button>
               </div>
             )}
@@ -1745,11 +1756,11 @@ function EditorWorkspaceInner({
                   <CrayonSticker kind="sparkle" size={30} />
                 </span>
                 <span className="min-w-0 border-b-2 border-dotted border-[#E6C76F] pb-0.5 text-sm font-semibold leading-tight">
-                  Hasil AI perlu ditinjau
+                  {tr('Hasil AI perlu ditinjau')}
                 </span>
                 <button
                   type="button"
-                  aria-label="Tutup banner"
+                  aria-label={tr('Tutup banner')}
                   onClick={() => setBannerOpen(false)}
                   className="ml-0.5 inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#777166] transition hover:bg-[#F3EEDC] hover:text-[#2B2A27]"
                 >
@@ -1770,13 +1781,13 @@ function EditorWorkspaceInner({
                   Shift + tarik
                 </kbd>
                 <span className="whitespace-nowrap text-xs font-semibold">
-                  pilih banyak
+                  {tr('pilih banyak')}
                   <span className="mx-1.5 text-[#B8AD91]" aria-hidden="true">·</span>
-                  tarik untuk pindah
+                  {tr('tarik untuk pindah')}
                 </span>
                 <button
                   type="button"
-                  aria-label="Tutup petunjuk"
+                  aria-label={tr('Tutup petunjuk')}
                   onClick={() => setHintOpen(false)}
                   className="ml-0.5 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#777166] transition hover:bg-[#F3EEDC] hover:text-[#2B2A27]"
                 >
@@ -1792,7 +1803,7 @@ function EditorWorkspaceInner({
               className={`${UI_CLASSES.card} absolute inset-x-6 top-1/3 z-20 mx-auto max-w-sm p-6 text-center`}
             >
               <Mascot className="mx-auto w-24" />
-              <p className="text-lg font-semibold">Kanvas masih kosong</p>
+              <p className="text-lg font-semibold">{tr('Kanvas masih kosong')}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -1811,7 +1822,7 @@ function EditorWorkspaceInner({
                 }}
                 className={`${UI_CLASSES.btnPrimary} mt-3`}
               >
-                Tambah node pertama
+                {tr('Tambah node pertama')}
               </button>
             </div>
           )}
@@ -1824,8 +1835,8 @@ function EditorWorkspaceInner({
           >
             <button
               type="button"
-              aria-label="Zoom in"
-              title="Zoom in"
+              aria-label={tr('Perbesar')}
+              title={tr('Perbesar')}
               onClick={() => void zoomIn({ duration: 200 })}
               className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
             >
@@ -1833,8 +1844,8 @@ function EditorWorkspaceInner({
             </button>
             <button
               type="button"
-              aria-label="Zoom out"
-              title="Zoom out"
+              aria-label={tr('Perkecil')}
+              title={tr('Perkecil')}
               onClick={() => void zoomOut({ duration: 200 })}
               className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
             >
@@ -1842,8 +1853,8 @@ function EditorWorkspaceInner({
             </button>
             <button
               type="button"
-              aria-label="Fit view (F)"
-              title="Fit view (F)"
+              aria-label={tr('Sesuaikan tampilan (F)')}
+              title={tr('Sesuaikan tampilan (F)')}
               onClick={() => void fitView({ padding: 0.2, duration: 250 })}
               className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
             >
@@ -1852,8 +1863,8 @@ function EditorWorkspaceInner({
             <span className="mx-1 h-6 w-px bg-[#DAD6CC]" aria-hidden="true" />
             <button
               type="button"
-              aria-label="Tambah node"
-              title="Tambah node"
+              aria-label={tr('Tambah node')}
+              title={tr('Tambah node')}
               onClick={() => handleAddSingleChild(selectedId ?? undefined)}
               className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
             >
@@ -1861,8 +1872,8 @@ function EditorWorkspaceInner({
             </button>
             <button
               type="button"
-              aria-label="Hubungkan node"
-              title="Hubungkan node"
+              aria-label={tr('Hubungkan node')}
+              title={tr('Hubungkan node')}
               disabled={!selectedNode}
               onClick={() => selectedNode && setLinkSourceId(selectedNode.id)}
               className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1] disabled:cursor-not-allowed disabled:opacity-40"
@@ -1871,8 +1882,8 @@ function EditorWorkspaceInner({
             </button>
             <button
               type="button"
-              aria-label="Hapus node"
-              title="Hapus node (Delete)"
+              aria-label={tr('Hapus node')}
+              title={tr('Hapus node (Delete)')}
               disabled={!selectedNode}
               onClick={() => selectedNode && handleAskDelete(selectedNode.id)}
               className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-red-600 hover:bg-[#ECE9E1] disabled:cursor-not-allowed disabled:opacity-40"
@@ -1882,8 +1893,8 @@ function EditorWorkspaceInner({
             <span className="mx-1 h-6 w-px bg-[#DAD6CC]" aria-hidden="true" />
             <button
               type="button"
-              aria-label="Select / Pointer mode"
-              title="Select / Pan (V)"
+              aria-label={tr('Mode pilih / penunjuk')}
+              title={tr('Mode pilih / geser (V)')}
               onClick={() => {
                 setDrawMode(false);
                 setStampKind(null);
@@ -1900,8 +1911,8 @@ function EditorWorkspaceInner({
             <div className="relative">
               <button
                 type="button"
-                aria-label="Add sticky note"
-                title="Add sticky note"
+                aria-label={tr('Tambah catatan tempel')}
+                title={tr('Tambah catatan tempel')}
                 onClick={() => {
                   const next = !stickyPopoverOpen;
                   closeAllPopovers();
@@ -1919,8 +1930,8 @@ function EditorWorkspaceInner({
                     <button
                       key={c.key}
                       type="button"
-                      aria-label={`Add ${c.label} sticky note`}
-                      title={c.label}
+                      aria-label={tr('Tambah catatan tempel warna {name}', { name: tr(c.label) })}
+                      title={tr(c.label)}
                       onClick={() => handleAddSticky(c.key)}
                       style={{ backgroundColor: c.bg, borderColor: c.border }}
                       className="h-7 w-7 cursor-pointer rounded-lg border-2 transition-transform hover:scale-110"
@@ -1932,8 +1943,8 @@ function EditorWorkspaceInner({
             <div className="relative">
               <button
                 type="button"
-                aria-label="Add sticker or stamp"
-                title="Crayon stickers & stamps"
+                aria-label={tr('Tambah stiker atau cap')}
+                title={tr('Stiker dan cap krayon')}
                 onClick={() => {
                   const next = !stickerPopoverOpen;
                   closeAllPopovers();
@@ -1952,8 +1963,8 @@ function EditorWorkspaceInner({
                       <button
                         key={st.kind}
                         type="button"
-                        aria-label={`Add ${st.label} sticker`}
-                        title={st.label}
+                        aria-label={tr('Tambah stiker {name}', { name: tr(st.label) })}
+                        title={tr(st.label)}
                         onClick={() => handleAddSticker(st.kind)}
                         style={{ backgroundColor: st.bg, borderColor: st.border }}
                         className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border transition-transform hover:scale-110"
@@ -1964,13 +1975,13 @@ function EditorWorkspaceInner({
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-1 border-t border-[#ECE9E1] pt-2">
                     <span className="px-1 text-[11px] font-semibold text-[#6B675F]">
-                      Stamp:
+                      {tr('Cap:')}
                     </span>
                     {STICKER_OPTIONS.slice(0, 4).map((st) => (
                       <button
                         key={`stamp-${st.kind}`}
                         type="button"
-                        title={`Stamp ${st.label}`}
+                        title={tr('Cap {name}', { name: tr(st.label) })}
                         onClick={() => {
                           setDrawMode(false);
                           setStampKind(stampKind === st.kind ? null : st.kind);
@@ -1992,8 +2003,8 @@ function EditorWorkspaceInner({
             <div className="relative">
               <button
                 type="button"
-                aria-label="Crayon drawing pen"
-                title="Draw (Crayon / Highlighter)"
+                aria-label={tr('Pena gambar krayon')}
+                title={tr('Menggambar (krayon / stabilo)')}
                 onClick={() => {
                   const next = !penPopoverOpen;
                   closeAllPopovers();
@@ -2013,7 +2024,7 @@ function EditorWorkspaceInner({
                     <button
                       key={hex}
                       type="button"
-                      aria-label={`Pen color ${hex}`}
+                      aria-label={tr('Warna pena {name}', { name: hex })}
                       onClick={() => {
                         setPenColor(hex);
                         setDrawMode(true);
@@ -2032,12 +2043,12 @@ function EditorWorkspaceInner({
                       penHighlighter ? 'bg-[#FEF3C7] text-[#92400E]' : 'hover:bg-[#ECE9E1]'
                     }`}
                   >
-                    {penHighlighter ? 'Highlight' : 'Crayon'}
+                    {penHighlighter ? tr('Stabilo') : tr('Krayon')}
                   </button>
                   <button
                     type="button"
-                    aria-label="Undo drawing stroke"
-                    title="Undo stroke"
+                    aria-label={tr('Urungkan goresan')}
+                    title={tr('Urungkan goresan')}
                     disabled={decorations.drawings.length === 0}
                     onClick={handleUndoDrawing}
                     className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full hover:bg-[#ECE9E1] disabled:opacity-40"
@@ -2046,8 +2057,8 @@ function EditorWorkspaceInner({
                   </button>
                   <button
                     type="button"
-                    aria-label="Clear drawings"
-                    title="Clear all drawings"
+                    aria-label={tr('Hapus gambar')}
+                    title={tr('Hapus semua gambar')}
                     disabled={decorations.drawings.length === 0}
                     onClick={handleClearDrawings}
                     className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-red-600 hover:bg-red-50 disabled:opacity-40"
@@ -2059,8 +2070,8 @@ function EditorWorkspaceInner({
             </div>
             <button
               type="button"
-              aria-label="Text tool"
-              title="Text: click, then click the canvas (Esc to cancel)"
+              aria-label={tr('Alat teks')}
+              title={tr('Teks: klik, lalu klik kanvas (Esc untuk membatalkan)')}
               aria-pressed={textMode}
               onClick={() => {
                 const next = !textMode;
@@ -2079,8 +2090,8 @@ function EditorWorkspaceInner({
             </button>
             <button
               type="button"
-              aria-label="Add section frame"
-              title="Add section group"
+              aria-label={tr('Tambah bingkai bagian')}
+              title={tr('Tambah kelompok bagian')}
               onClick={handleAddSection}
               className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
             >
@@ -2089,8 +2100,8 @@ function EditorWorkspaceInner({
             <div className="relative">
               <button
                 type="button"
-                aria-label="Add washi tape"
-                title="Add washi tape"
+                aria-label={tr('Tambah selotip dekoratif')}
+                title={tr('Tambah selotip dekoratif')}
                 onClick={() => {
                   const next = !tapePopoverOpen;
                   closeAllPopovers();
@@ -2108,8 +2119,8 @@ function EditorWorkspaceInner({
                     <button
                       key={pat}
                       type="button"
-                      aria-label={`Add ${pat} washi tape`}
-                      title={pat}
+                      aria-label={tr('Tambah selotip pola {name}', { name: tr(WASHI_PATTERN_LABEL[pat]) })}
+                      title={tr(WASHI_PATTERN_LABEL[pat])}
                       onClick={() => handleAddTape(pat)}
                       style={WASHI_STYLES[pat]}
                       className="h-6 w-12 cursor-pointer rounded-sm border border-black/10 transition-transform hover:scale-110"
@@ -2121,8 +2132,8 @@ function EditorWorkspaceInner({
             <div className="relative">
               <button
                 type="button"
-                aria-label="Canvas background theme"
-                title="Canvas background"
+                aria-label={tr('Tema latar kanvas')}
+                title={tr('Latar kanvas')}
                 onClick={() => {
                   const next = !themePopoverOpen;
                   closeAllPopovers();
@@ -2147,7 +2158,7 @@ function EditorWorkspaceInner({
                           : 'text-[#2B2A27] hover:bg-[#ECE9E1]'
                       }`}
                     >
-                      {t.label}
+                      {tr(t.label)}
                     </button>
                   ))}
                 </div>
@@ -2156,8 +2167,8 @@ function EditorWorkspaceInner({
             <span className="mx-1 h-6 w-px bg-[#DAD6CC]" aria-hidden="true" />
             <button
               type="button"
-              aria-label="Rapikan otomatis"
-              title="Rapikan otomatis"
+              aria-label={tr('Rapikan otomatis')}
+              title={tr('Rapikan otomatis')}
               onClick={() => {
                 pushHistory();
                 commitGraph(computeAutoLayout(nodesRef.current));
@@ -2168,12 +2179,12 @@ function EditorWorkspaceInner({
               <Network size={18} aria-hidden="true" />
             </button>
             <span
-              title="Jumlah node / batas maksimum"
+              title={tr('Jumlah node / batas maksimum')}
               className={`whitespace-nowrap px-2 text-sm font-semibold ${
                 nodes.length >= 45 ? 'text-amber-800' : 'text-[#6B675F]'
               }`}
             >
-              {nodes.length}/{APP_LIMITS.maxNodesPerGeneration} node
+              {nodes.length}/{APP_LIMITS.maxNodesPerGeneration} {tr('node')}
             </span>
           </div>
           )}
@@ -2240,11 +2251,12 @@ function EditorWorkspaceInner({
 
       {/* Modal Konfirmasi Hapus Node Beranak */}
       {modalState?.type === 'delete' && (
-        <Modal title="Hapus node?" onClose={() => setModalState(null)}>
+        <Modal title={tr('Hapus node?')} onClose={() => setModalState(null)}>
           <p className="font-semibold text-[#6B675F]">
-            Node {nodes.find((n) => n.id === modalState.id)?.label ?? ''} punya{' '}
-            {getDescendantIds(nodes, modalState.id).length} subnode. Hapus node dan semua
-            turunannya?
+            {tr('Node {name} punya {n} subnode. Hapus node dan semua turunannya?', {
+              name: nodes.find((n) => n.id === modalState.id)?.label ?? '',
+              n: getDescendantIds(nodes, modalState.id).length,
+            })}
           </p>
           <div className="mt-4 flex justify-end gap-2">
             <button
@@ -2252,14 +2264,14 @@ function EditorWorkspaceInner({
               onClick={() => setModalState(null)}
               className={UI_CLASSES.btnSecondary}
             >
-              Batal
+              {tr('Batal')}
             </button>
             <button
               type="button"
               onClick={() => executeDeleteNode(modalState.id)}
               className={UI_CLASSES.btnDanger}
             >
-              Hapus semua
+              {tr('Hapus semua')}
             </button>
           </div>
         </Modal>
@@ -2267,15 +2279,15 @@ function EditorWorkspaceInner({
 
       {/* Modal Konfirmasi Keluar Belum Tersimpan */}
       {modalState?.type === 'exit' && (
-        <Modal title="Keluar tanpa menyimpan?" onClose={() => setModalState(null)}>
-          <p className="font-semibold text-[#6B675F]">Ada perubahan yang belum tersimpan.</p>
+        <Modal title={tr('Keluar tanpa menyimpan?')} onClose={() => setModalState(null)}>
+          <p className="font-semibold text-[#6B675F]">{tr('Ada perubahan yang belum tersimpan.')}</p>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             <button
               type="button"
               onClick={() => setModalState(null)}
               className={UI_CLASSES.btnSecondary}
             >
-              Batal
+              {tr('Batal')}
             </button>
             <button
               type="button"
@@ -2285,7 +2297,7 @@ function EditorWorkspaceInner({
               }}
               className={UI_CLASSES.btnDanger}
             >
-              Keluar
+              {tr('Keluar')}
             </button>
             <button
               type="button"
@@ -2295,7 +2307,7 @@ function EditorWorkspaceInner({
               }}
               className={UI_CLASSES.btnPrimary}
             >
-              Simpan &amp; keluar
+              {tr('Simpan & keluar')}
             </button>
           </div>
         </Modal>
@@ -2303,10 +2315,9 @@ function EditorWorkspaceInner({
 
       {/* Modal Simpan Sebagai Tamu */}
       {modalState?.type === 'guest-save' && (
-        <Modal title="Simpan proyek ini?" onClose={() => setModalState(null)}>
+        <Modal title={tr('Simpan proyek ini?')} onClose={() => setModalState(null)}>
           <p className="font-semibold text-[#6B675F]">
-            Masuk dengan satu langkah agar proyek tersimpan permanen di akunmu, atau simpan
-            sementara di browser sebagai tamu.
+            {tr('Masuk dengan satu langkah agar proyek tersimpan permanen di akunmu, atau simpan sementara di browser sebagai tamu.')}
           </p>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             <button
@@ -2314,7 +2325,7 @@ function EditorWorkspaceInner({
               onClick={() => setModalState(null)}
               className={UI_CLASSES.btnSecondary}
             >
-              Batal
+              {tr('Batal')}
             </button>
             <button
               type="button"
@@ -2326,7 +2337,7 @@ function EditorWorkspaceInner({
               }}
               className={UI_CLASSES.btnSecondary}
             >
-              Simpan sementara
+              {tr('Simpan sementara')}
             </button>
             <button
               type="button"
@@ -2337,7 +2348,7 @@ function EditorWorkspaceInner({
               }}
               className={UI_CLASSES.btnPrimary}
             >
-              Masuk &amp; simpan
+              {tr('Masuk & simpan')}
             </button>
           </div>
         </Modal>
@@ -2345,9 +2356,9 @@ function EditorWorkspaceInner({
 
       {/* Modal Sesi Berakhir */}
       {modalState?.type === 'expired' && (
-        <Modal title="Sesi berakhir" onClose={() => setModalState(null)}>
+        <Modal title={tr('Sesi berakhir')} onClose={() => setModalState(null)}>
           <p className="font-semibold text-[#6B675F]">
-            Sesi berakhir. Masuk lagi untuk menyimpan. Perubahan di layar tetap aman.
+            {tr('Sesi berakhir. Masuk lagi untuk menyimpan. Perubahan di layar tetap aman.')}
           </p>
           <div className="mt-4 flex justify-end gap-2">
             <button
@@ -2355,7 +2366,7 @@ function EditorWorkspaceInner({
               onClick={() => setModalState(null)}
               className={UI_CLASSES.btnSecondary}
             >
-              Nanti
+              {tr('Nanti')}
             </button>
             <button
               type="button"
@@ -2366,7 +2377,7 @@ function EditorWorkspaceInner({
               }}
               className={UI_CLASSES.btnPrimary}
             >
-              Masuk
+              {tr('Masuk')}
             </button>
           </div>
         </Modal>
@@ -2375,7 +2386,7 @@ function EditorWorkspaceInner({
       {/* Modal Pulihkan Cadangan Lokal (jika koneksi putus sebelumnya) */}
       {modalState?.type === 'restore-backup' && (
         <Modal
-          title="Pulihkan perubahan terakhir?"
+          title={tr('Pulihkan perubahan terakhir?')}
           onClose={() => {
             clearEditorBackup(backupKey);
             recoveryBackupRef.current = null;
@@ -2383,7 +2394,7 @@ function EditorWorkspaceInner({
           }}
         >
           <p className="font-semibold text-[#6B675F]">
-            Ditemukan perubahan lokal yang belum sempat tersimpan ke server. Ingin memulihkannya?
+            {tr('Ditemukan perubahan lokal yang belum sempat tersimpan ke server. Ingin memulihkannya?')}
           </p>
           <div className="mt-4 flex justify-end gap-2">
             <button
@@ -2395,7 +2406,7 @@ function EditorWorkspaceInner({
               }}
               className={UI_CLASSES.btnSecondary}
             >
-              Abaikan
+              {tr('Abaikan')}
             </button>
             <button
               type="button"
@@ -2413,7 +2424,7 @@ function EditorWorkspaceInner({
               }}
               className={UI_CLASSES.btnPrimary}
             >
-              Pulihkan
+              {tr('Pulihkan')}
             </button>
           </div>
         </Modal>

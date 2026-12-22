@@ -3,6 +3,7 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
 import type { Node as FlowNode, NodeProps } from '@xyflow/react';
 import { Pencil, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
+import { useTr } from '@/components/LangProvider';
 
 export interface FreeLabelNodeData extends Record<string, unknown> {
   text: string;
@@ -25,6 +26,7 @@ const MAX_SCALE = 2.5;
 const SCALE_STEP = 0.15;
 
 function FreeLabelNodeComponent({ id, data, selected }: NodeProps<FreeLabelFlowNode>) {
+  const tr = useTr();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
   const scale = Number.isFinite(data.scale) ? data.scale : 1;
@@ -70,7 +72,7 @@ function FreeLabelNodeComponent({ id, data, selected }: NodeProps<FreeLabelFlowN
       {contextMenu && (
         <div
           role="menu"
-          aria-label="Text options"
+          aria-label={tr('Opsi teks')}
           style={{ left: contextMenu.x, top: contextMenu.y }}
           onPointerDown={(event) => event.stopPropagation()}
           className="nodrag nopan absolute z-50 min-w-36 rounded-xl border border-[#DAD6CC] bg-white p-1.5 shadow-lg"
@@ -85,7 +87,7 @@ function FreeLabelNodeComponent({ id, data, selected }: NodeProps<FreeLabelFlowN
             className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50"
           >
             <Trash2 size={15} aria-hidden="true" />
-            Delete text
+            {tr('Hapus teks')}
           </button>
         </div>
       )}
@@ -93,7 +95,7 @@ function FreeLabelNodeComponent({ id, data, selected }: NodeProps<FreeLabelFlowN
         <input
           autoFocus
           defaultValue={data.text}
-          aria-label="Edit text"
+          aria-label={tr('Edit teks')}
           onFocus={(e) => e.currentTarget.select()}
           onPointerDown={(e) => e.stopPropagation()}
           onBlur={(e) => {
@@ -117,7 +119,7 @@ function FreeLabelNodeComponent({ id, data, selected }: NodeProps<FreeLabelFlowN
           style={{ color: data.color, fontSize }}
           className="whitespace-nowrap font-serif font-semibold"
         >
-          {data.text || 'Double-click to edit'}
+          {data.text || tr('Klik dua kali untuk mengedit')}
         </span>
       )}
 
@@ -129,8 +131,8 @@ function FreeLabelNodeComponent({ id, data, selected }: NodeProps<FreeLabelFlowN
         >
           <button
             type="button"
-            aria-label="Edit text"
-            title="Edit text"
+            aria-label={tr('Edit teks')}
+            title={tr('Edit teks')}
             onClick={() => data.onStartEdit(id)}
             className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1]"
           >
@@ -139,8 +141,8 @@ function FreeLabelNodeComponent({ id, data, selected }: NodeProps<FreeLabelFlowN
           <span className="mx-0.5 h-4 w-px bg-[#DAD6CC]" aria-hidden="true" />
           <button
             type="button"
-            aria-label="Shrink text"
-            title="Shrink text"
+            aria-label={tr('Perkecil teks')}
+            title={tr('Perkecil teks')}
             disabled={scale <= MIN_SCALE}
             onClick={() => data.onChangeScale(id, Math.max(MIN_SCALE, scale - SCALE_STEP))}
             className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1] disabled:cursor-not-allowed disabled:opacity-35"
@@ -149,8 +151,8 @@ function FreeLabelNodeComponent({ id, data, selected }: NodeProps<FreeLabelFlowN
           </button>
           <button
             type="button"
-            aria-label="Enlarge text"
-            title="Enlarge text"
+            aria-label={tr('Perbesar teks')}
+            title={tr('Perbesar teks')}
             disabled={scale >= MAX_SCALE}
             onClick={() => data.onChangeScale(id, Math.min(MAX_SCALE, scale + SCALE_STEP))}
             className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1] disabled:cursor-not-allowed disabled:opacity-35"
@@ -162,7 +164,7 @@ function FreeLabelNodeComponent({ id, data, selected }: NodeProps<FreeLabelFlowN
             <button
               key={hex}
               type="button"
-              aria-label={`Label color ${hex}`}
+              aria-label={tr('Warna label {name}', { name: hex })}
               onClick={() => data.onChangeColor(id, hex)}
               style={{ backgroundColor: hex }}
               className={`h-4 w-4 cursor-pointer rounded-full transition-transform hover:scale-125 ${
@@ -173,7 +175,7 @@ function FreeLabelNodeComponent({ id, data, selected }: NodeProps<FreeLabelFlowN
           <span className="mx-0.5 h-4 w-px bg-[#DAD6CC]" aria-hidden="true" />
           <button
             type="button"
-            aria-label="Delete label"
+            aria-label={tr('Hapus label')}
             onClick={() => data.onDelete(id)}
             className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-red-600 hover:bg-red-50"
           >

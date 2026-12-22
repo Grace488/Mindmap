@@ -3,6 +3,7 @@
 import React, { memo, useState } from 'react';
 import type { Node, NodeProps } from '@xyflow/react';
 import { Trash2 } from 'lucide-react';
+import { useTr } from '@/components/LangProvider';
 import { STICKY_COLORS, getStickyTheme } from '@/components/editor/decorations';
 import type { StickyColorKey } from '@/lib/storage';
 
@@ -18,6 +19,7 @@ export interface StickyNoteNodeData extends Record<string, unknown> {
 export type StickyFlowNode = Node<StickyNoteNodeData, 'stickyNote'>;
 
 function StickyNoteNodeComponent({ id, data, selected }: NodeProps<StickyFlowNode>) {
+  const tr = useTr();
   const [editing, setEditing] = useState(false);
   const theme = getStickyTheme(data.color);
 
@@ -49,7 +51,7 @@ function StickyNoteNodeComponent({ id, data, selected }: NodeProps<StickyFlowNod
           autoFocus
           rows={4}
           defaultValue={data.text}
-          placeholder="Write a note..."
+          placeholder={tr('Tulis catatan...')}
           onPointerDown={(e) => e.stopPropagation()}
           onBlur={(e) => {
             data.onChangeText(id, e.target.value);
@@ -66,7 +68,7 @@ function StickyNoteNodeComponent({ id, data, selected }: NodeProps<StickyFlowNod
         />
       ) : (
         <p className="min-h-[84px] whitespace-pre-wrap break-words text-sm font-medium leading-snug">
-          {data.text || 'Double-click to write...'}
+          {data.text || tr('Klik dua kali untuk menulis...')}
         </p>
       )}
 
@@ -81,7 +83,7 @@ function StickyNoteNodeComponent({ id, data, selected }: NodeProps<StickyFlowNod
             <button
               key={c.key}
               type="button"
-              aria-label={`Sticky color ${c.label}`}
+              aria-label={tr('Warna catatan tempel {name}', { name: c.label })}
               title={c.label}
               onClick={() => data.onChangeColor(id, c.key)}
               style={{ backgroundColor: c.bg, borderColor: c.border }}
@@ -93,8 +95,8 @@ function StickyNoteNodeComponent({ id, data, selected }: NodeProps<StickyFlowNod
           <span className="mx-0.5 h-4 w-px bg-[#DAD6CC]" aria-hidden="true" />
           <button
             type="button"
-            aria-label="Delete sticky note"
-            title="Delete note"
+            aria-label={tr('Hapus catatan tempel')}
+            title={tr('Hapus catatan')}
             onClick={() => data.onDelete(id)}
             className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-red-600 hover:bg-red-50"
           >

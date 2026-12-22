@@ -14,7 +14,7 @@ import {
 import { useTr } from '@/components/LangProvider';
 import { NODE_CUSTOM_COLORS } from '@/components/editor/decorations';
 import { APP_LIMITS, UI_CLASSES } from '@/config/limits';
-import { ApiClientError, expandMindMapNode } from '@/lib/api';
+import { ApiClientError, expandMindMapNode, getApiErrorMessage } from '@/lib/api';
 import { getAncestorLabels } from '@/lib/mindmap-utils';
 import type { FlatMindMapNode, MindMapEdge } from '@/types/mindmap';
 
@@ -114,8 +114,8 @@ export function NodeDetailPanel({
     } catch (err) {
       setAiError(
         err instanceof ApiClientError
-          ? err.message
-          : 'Gagal membuat saran subtopik. Silakan coba lagi.',
+          ? getApiErrorMessage(err, tr)
+          : tr('Gagal membuat saran subtopik. Silakan coba lagi.'),
       );
     } finally {
       aiRequestInFlightRef.current = false;
@@ -134,7 +134,7 @@ export function NodeDetailPanel({
 
   return (
     <aside
-      aria-label="Detail Node"
+      aria-label={tr('Detail Node')}
       className="absolute inset-x-0 bottom-0 z-30 max-h-[70%] overflow-y-auto rounded-t-3xl border-t-2 border-[#DAD6CC] bg-white p-4 shadow-[0_-12px_40px_-12px_rgba(99,102,241,0.45)] md:inset-x-auto md:inset-y-0 md:right-0 md:max-h-none md:w-[340px] md:rounded-none md:border-l-2 md:border-t-0"
     >
       {!aiOpen ? (
@@ -153,7 +153,7 @@ export function NodeDetailPanel({
           </div>
 
           <label htmlFor="node-label-input" className="font-semibold">
-            Label{' '}
+            {tr('Label')}{' '}
             <span className="text-red-600" aria-hidden="true">
               *
             </span>
@@ -219,7 +219,7 @@ export function NodeDetailPanel({
                   <button
                     key={c.key}
                     type="button"
-                    aria-label={`Color ${c.label}`}
+                    aria-label={tr('Warna node {name}', { name: c.label })}
                     title={c.label}
                     onClick={() => onChangeNodeColor(node.id, active ? null : c.key)}
                     style={{ backgroundColor: c.bg, borderColor: c.bd }}
@@ -239,7 +239,7 @@ export function NodeDetailPanel({
             className={`${UI_CLASSES.btnPrimary} mt-4 w-full`}
           >
             <Wand2 size={18} aria-hidden="true" />
-            Expand with AI
+            {tr('Kembangkan node dengan AI')}
           </button>
           {isMaxDepth && (
             <p className="mt-1 text-sm font-semibold text-[#6B675F]">
@@ -443,7 +443,7 @@ export function NodeDetailPanel({
               }}
               className={UI_CLASSES.btnPrimary}
             >
-              Apply
+              {tr('Terapkan')}
             </button>
             <button
               type="button"
@@ -451,18 +451,18 @@ export function NodeDetailPanel({
               onClick={() => void fetchSuggestions()}
               className={UI_CLASSES.btnSecondary}
             >
-              Regenerate
+              {tr('Buat ulang')}
             </button>
             <button
               type="button"
               onClick={() => setAiOpen(false)}
               className="min-h-[44px] cursor-pointer px-3 font-medium text-[#6B675F] underline"
             >
-              Cancel
+              {tr('Batal')}
             </button>
             <p className="w-full text-sm font-semibold text-[#6B675F]">
               {triesExhausted
-                ? tr('Batas percobaan tercapai untuk node ini. Pilih saran yang ada atau Cancel.')
+                ? tr('Batas percobaan tercapai untuk node ini. Pilih saran yang ada atau batalkan.')
                 : tr('Sisa percobaan: {a} dari {b}', {
                     a: APP_LIMITS.maxExpandAttemptsPerNode - aiTries,
                     b: APP_LIMITS.maxExpandAttemptsPerNode,

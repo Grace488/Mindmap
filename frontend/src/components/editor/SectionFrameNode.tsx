@@ -3,6 +3,7 @@
 import React, { memo, useState } from 'react';
 import type { Node, NodeProps } from '@xyflow/react';
 import { Trash2 } from 'lucide-react';
+import { useTr } from '@/components/LangProvider';
 import { STICKY_COLORS, getStickyTheme } from '@/components/editor/decorations';
 import type { StickyColorKey } from '@/lib/storage';
 
@@ -20,6 +21,7 @@ export interface SectionFrameNodeData extends Record<string, unknown> {
 export type SectionFlowNode = Node<SectionFrameNodeData, 'sectionFrame'>;
 
 function SectionFrameNodeComponent({ id, data, selected }: NodeProps<SectionFlowNode>) {
+  const tr = useTr();
   const [editing, setEditing] = useState(false);
   const theme = getStickyTheme(data.color);
 
@@ -50,7 +52,7 @@ function SectionFrameNodeComponent({ id, data, selected }: NodeProps<SectionFlow
             defaultValue={data.title}
             onPointerDown={(e) => e.stopPropagation()}
             onBlur={(e) => {
-              data.onChangeTitle(id, e.target.value.trim() || 'Section');
+              data.onChangeTitle(id, e.target.value.trim() || tr('Bagian'));
               setEditing(false);
             }}
             onKeyDown={(e) => {
@@ -60,7 +62,7 @@ function SectionFrameNodeComponent({ id, data, selected }: NodeProps<SectionFlow
             className="nodrag nopan w-32 bg-transparent outline-none"
           />
         ) : (
-          <span>{data.title || 'Section'}</span>
+          <span>{data.title || tr('Bagian')}</span>
         )}
       </div>
 
@@ -75,7 +77,7 @@ function SectionFrameNodeComponent({ id, data, selected }: NodeProps<SectionFlow
             <button
               key={c.key}
               type="button"
-              aria-label={`Section color ${c.label}`}
+              aria-label={tr('Warna section {name}', { name: c.label })}
               onClick={() => data.onChangeColor(id, c.key)}
               style={{ backgroundColor: c.bg, borderColor: c.border }}
               className={`h-5 w-5 cursor-pointer rounded-full border-2 transition-transform hover:scale-110 ${
@@ -88,7 +90,7 @@ function SectionFrameNodeComponent({ id, data, selected }: NodeProps<SectionFlow
             type="button"
             onClick={() => data.onResize(id, Math.max(220, data.width - 60), data.height)}
             className="cursor-pointer rounded-full px-1.5 text-xs font-bold hover:bg-[#ECE9E1]"
-            title="Narrower"
+            title={tr('Lebih sempit')}
           >
             −W
           </button>
@@ -96,7 +98,7 @@ function SectionFrameNodeComponent({ id, data, selected }: NodeProps<SectionFlow
             type="button"
             onClick={() => data.onResize(id, data.width + 60, data.height)}
             className="cursor-pointer rounded-full px-1.5 text-xs font-bold hover:bg-[#ECE9E1]"
-            title="Wider"
+            title={tr('Lebih lebar')}
           >
             +W
           </button>
@@ -104,7 +106,7 @@ function SectionFrameNodeComponent({ id, data, selected }: NodeProps<SectionFlow
             type="button"
             onClick={() => data.onResize(id, data.width, Math.max(160, data.height - 50))}
             className="cursor-pointer rounded-full px-1.5 text-xs font-bold hover:bg-[#ECE9E1]"
-            title="Shorter"
+            title={tr('Lebih pendek')}
           >
             −H
           </button>
@@ -112,14 +114,14 @@ function SectionFrameNodeComponent({ id, data, selected }: NodeProps<SectionFlow
             type="button"
             onClick={() => data.onResize(id, data.width, data.height + 50)}
             className="cursor-pointer rounded-full px-1.5 text-xs font-bold hover:bg-[#ECE9E1]"
-            title="Taller"
+            title={tr('Lebih tinggi')}
           >
             +H
           </button>
           <span className="mx-0.5 h-4 w-px bg-[#DAD6CC]" aria-hidden="true" />
           <button
             type="button"
-            aria-label="Delete section"
+            aria-label={tr('Hapus section')}
             onClick={() => data.onDelete(id)}
             className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-red-600 hover:bg-red-50"
           >

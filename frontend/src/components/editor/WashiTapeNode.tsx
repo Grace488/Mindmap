@@ -3,6 +3,7 @@
 import React, { memo } from 'react';
 import type { Node, NodeProps } from '@xyflow/react';
 import { RotateCcw, RotateCw, Trash2 } from 'lucide-react';
+import { useTr } from '@/components/LangProvider';
 import type { WashiPattern } from '@/lib/storage';
 
 export interface WashiTapeNodeData extends Record<string, unknown> {
@@ -40,6 +41,7 @@ export const WASHI_STYLES: Record<WashiPattern, React.CSSProperties> = {
 };
 
 function WashiTapeNodeComponent({ id, data, selected }: NodeProps<WashiTapeFlowNode>) {
+  const tr = useTr();
   return (
     <div className="relative flex flex-col items-center">
       <div
@@ -63,7 +65,7 @@ function WashiTapeNodeComponent({ id, data, selected }: NodeProps<WashiTapeFlowN
         >
           <button
             type="button"
-            aria-label="Rotate left"
+            aria-label={tr('Putar ke kiri')}
             onClick={() => data.onRotate(id, data.rotation - 15)}
             className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full hover:bg-[#ECE9E1]"
           >
@@ -71,7 +73,7 @@ function WashiTapeNodeComponent({ id, data, selected }: NodeProps<WashiTapeFlowN
           </button>
           <button
             type="button"
-            aria-label="Rotate right"
+            aria-label={tr('Putar ke kanan')}
             onClick={() => data.onRotate(id, data.rotation + 15)}
             className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full hover:bg-[#ECE9E1]"
           >
@@ -80,7 +82,7 @@ function WashiTapeNodeComponent({ id, data, selected }: NodeProps<WashiTapeFlowN
           <span className="mx-0.5 h-4 w-px bg-[#DAD6CC]" aria-hidden="true" />
           <button
             type="button"
-            aria-label="Delete tape"
+            aria-label={tr('Hapus selotip dekoratif')}
             onClick={() => data.onDelete(id)}
             className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-red-600 hover:bg-red-50"
           >

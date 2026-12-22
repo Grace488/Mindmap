@@ -3,6 +3,7 @@
 import React, { memo, useRef } from 'react';
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { Plus } from 'lucide-react';
+import { useTr } from '@/components/LangProvider';
 import { APP_LIMITS } from '@/config/limits';
 import { BRANCH_STYLES, getNodeDimensions } from '@/lib/mindmap-utils';
 
@@ -30,6 +31,7 @@ export interface MindMapNodeData extends Record<string, unknown> {
 export type MindMapFlowNode = Node<MindMapNodeData, 'mindmapNode'>;
 
 function MindMapNodeCardComponent({ id, data, selected }: NodeProps<MindMapFlowNode>) {
+  const tr = useTr();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [baseWidth, minHeight, fontSize] = getNodeDimensions(data.depth);
   const branchStyle = BRANCH_STYLES[Math.max(data.groupIndex, 0)] ?? BRANCH_STYLES[0]!;
@@ -69,7 +71,10 @@ function MindMapNodeCardComponent({ id, data, selected }: NodeProps<MindMapFlowN
       <div
         role="button"
         tabIndex={0}
-        aria-label={`Node ${data.label}${data.isRoot ? ' (akar)' : ''}`}
+        aria-label={tr('Node {name}{root}', {
+          name: data.label,
+          root: data.isRoot ? ` ${tr('(akar)')}` : '',
+        })}
         data-node={id}
         onDoubleClick={(e) => {
           e.stopPropagation();
@@ -124,7 +129,7 @@ function MindMapNodeCardComponent({ id, data, selected }: NodeProps<MindMapFlowN
             autoFocus
             defaultValue={data.label}
             maxLength={APP_LIMITS.maxNodeLabelLength}
-            aria-label="Ubah label"
+            aria-label={tr('Ubah label')}
             className="nodrag nopan w-full rounded-lg bg-white/90 px-1 text-[#141414] outline-none"
             onPointerDown={(e) => e.stopPropagation()}
             onFocus={(e) => e.target.select()}
@@ -148,8 +153,10 @@ function MindMapNodeCardComponent({ id, data, selected }: NodeProps<MindMapFlowN
         {data.hasChildren && !data.isRoot && !data.isEditing && (
           <button
             type="button"
-            aria-label={`${data.isCollapsed ? 'Buka' : 'Ciutkan'} cabang ${data.label}`}
-            title={data.isCollapsed ? 'Buka cabang' : 'Ciutkan cabang'}
+            aria-label={tr(data.isCollapsed ? 'Buka cabang {name}' : 'Ciutkan cabang {name}', {
+              name: data.label,
+            })}
+            title={tr(data.isCollapsed ? 'Buka cabang' : 'Ciutkan cabang')}
             data-export-ignore="true"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
@@ -173,8 +180,8 @@ function MindMapNodeCardComponent({ id, data, selected }: NodeProps<MindMapFlowN
       {selected && data.showAddChild && !data.isEditing && canAddChild && !data.isLinkingTarget && (
         <button
           type="button"
-          aria-label="Tambah anak"
-          title="Tambah anak (Tab)"
+          aria-label={tr('Tambah anak')}
+          title={tr('Tambah anak (Tab)')}
           data-export-ignore="true"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
