@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -65,6 +65,7 @@ export default function DashboardPage() {
   const [userLabel, setUserLabel] = useState<string | null>(null);
   const [isGuest, setIsGuest] = useState(true);
   const [guestBannerOpen, setGuestBannerOpen] = useState(true);
+  const projectRequestIdRef = useRef(0);
 
   const refreshUser = useCallback(async () => {
     const user = await getCurrentUser();
@@ -81,10 +82,12 @@ export default function DashboardPage() {
   }, []);
 
   const loadProjects = useCallback(async (searchText: string) => {
+    const requestId = ++projectRequestIdRef.current;
     setLoading(true);
     setFetchError(null);
     try {
       const items = await listProjects(searchText);
+      if (requestId !== projectRequestIdRef.current) return;
       setProjects(items);
       const previews: Record<string, FlatMindMapNode[]> = {};
       for (const item of items) {
@@ -96,13 +99,14 @@ export default function DashboardPage() {
       setCachedPreviews(previews);
       void refreshUser();
     } catch (err) {
+      if (requestId !== projectRequestIdRef.current) return;
       if (err instanceof ApiClientError) {
         setFetchError(err.message);
       } else {
         setFetchError('Gagal memuat daftar proyek.');
       }
     } finally {
-      setLoading(false);
+      if (requestId === projectRequestIdRef.current) setLoading(false);
     }
   }, [refreshUser]);
 
@@ -110,7 +114,10 @@ export default function DashboardPage() {
     const timer = setTimeout(() => {
       void loadProjects(query);
     }, 250);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      projectRequestIdRef.current += 1;
+    };
   }, [query, loadProjects]);
 
   useEffect(() => {
@@ -357,7 +364,7 @@ export default function DashboardPage() {
                     <h3 className="truncate text-lg font-semibold">{project.title}</h3>
                     <p className="text-sm font-semibold text-[#6B675F]">
                       Diubah {formatRelativeTime(project.updatedAt)}
-                      {previewNodes ? ` • ${previewNodes.length} node` : ''}
+                      {` • ${project.nodeCount} node`}
                     </p>
                   </div>
                 </Link>

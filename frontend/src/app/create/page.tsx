@@ -45,7 +45,9 @@ export default function CreateMindMapPage() {
   const [tries, setTries] = useState(0);
   const [authOpen, setAuthOpen] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const isGeneratingRef = useRef(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [textTouched, setTextTouched] = useState(false);
 
   const textLength = text.length;
   const trimmedLength = text.trim().length;
@@ -105,7 +107,7 @@ export default function CreateMindMapPage() {
       setValidationMsg('over');
       return;
     }
-    if (stage === 'loading') return;
+    if (stage === 'loading' || isGeneratingRef.current) return;
 
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       setErrorKind('offline');
@@ -117,6 +119,7 @@ export default function CreateMindMapPage() {
     setValidationMsg(null);
     setErrorMessage(null);
     setTries((prev) => prev + 1);
+    isGeneratingRef.current = true;
     setStage('loading');
 
     const controller = new AbortController();
@@ -167,6 +170,7 @@ export default function CreateMindMapPage() {
       }
       setStage('error');
     } finally {
+      isGeneratingRef.current = false;
       abortRef.current = null;
     }
   };
@@ -330,14 +334,18 @@ export default function CreateMindMapPage() {
               ref={textareaRef}
               id="create-text"
               rows={8}
+              required
               value={text}
               onChange={(e) => {
                 setText(e.target.value);
                 setTries(0);
                 setValidationMsg(null);
               }}
-              aria-invalid={validationMsg === 'empty' || isOverLimit}
+              aria-invalid={
+                validationMsg === 'empty' || isOverLimit || (textTouched && trimmedLength === 0)
+              }
               aria-describedby="create-text-msg"
+              onBlur={() => setTextTouched(true)}
               placeholder={tr('Tempel catatan, paragraf, atau tulis topik')}
               className={`${UI_CLASSES.input} mt-1 resize-y`}
             />
@@ -395,7 +403,7 @@ export default function CreateMindMapPage() {
               </p>
             </div>
             <div id="create-text-msg" className="mt-1 text-sm font-semibold">
-              {validationMsg === 'empty' && trimmedLength === 0 && (
+              {trimmedLength === 0 && (textTouched || validationMsg === 'empty') && (
                 <p role="alert" className="text-red-700">
                   {tr('Isi teks terlebih dahulu')}
                 </p>
@@ -458,10 +466,10 @@ export default function CreateMindMapPage() {
 
           <button
             type="button"
-            aria-disabled={isBadInput}
+            disabled={isBadInput}
             onClick={() => void handleGenerate()}
             className={`${UI_CLASSES.btnPrimary} w-full !min-h-[52px] text-lg ${
-              isBadInput ? 'cursor-not-allowed opacity-40 shadow-none' : ''
+              isBadInput ? 'shadow-none' : ''
             }`}
           >
             <Sparkles size={18} aria-hidden="true" />

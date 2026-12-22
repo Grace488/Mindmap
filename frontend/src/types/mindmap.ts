@@ -71,6 +71,7 @@ export interface ProjectSummary {
   mapType: MapType;
   createdAt: string;
   updatedAt: string;
+  nodeCount: number;
 }
 
 export interface ProjectDetail extends ProjectSummary {

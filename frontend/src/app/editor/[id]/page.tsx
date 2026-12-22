@@ -29,12 +29,15 @@ export default function EditorPage() {
 
   const [loaded, setLoaded] = useState<LoadedState | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorTitle, setErrorTitle] = useState('Tidak dapat membuka mind map');
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
 
     const init = async () => {
       setErrorMsg(null);
+      setErrorTitle('Tidak dapat membuka mind map');
       setLoaded(null);
 
       if (rawId === 'new') {
@@ -88,8 +91,11 @@ export default function EditorPage() {
         if (!active) return;
         if (err instanceof ApiClientError) {
           setErrorMsg(err.message);
+          if (err.code === 'NOT_FOUND' || err.code === 'FORBIDDEN') {
+            setErrorTitle('Proyek tidak ditemukan');
+          }
         } else {
-          setErrorMsg('Proyek tidak ditemukan atau Anda tidak punya akses.');
+          setErrorMsg('Terjadi kendala saat membuka proyek. Periksa koneksi lalu coba lagi.');
         }
       }
     };
@@ -98,20 +104,29 @@ export default function EditorPage() {
     return () => {
       active = false;
     };
-  }, [rawId]);
+  }, [loadAttempt, rawId]);
 
   if (errorMsg) {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
         <Mascot className="mx-auto w-40" />
-        <h1 className="mt-4 font-serif text-4xl">Proyek tidak ditemukan</h1>
+        <h1 className="mt-4 font-serif text-4xl">{errorTitle}</h1>
         <p className="mt-2 flex items-center justify-center gap-1.5 text-[#6B675F]">
           <AlertTriangle size={16} className="shrink-0 text-red-700" aria-hidden="true" />
           <span>{errorMsg}</span>
         </p>
-        <Link href="/dashboard" className={`${UI_CLASSES.btnPrimary} mt-6`}>
-          Kembali ke Dashboard
-        </Link>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+            className={UI_CLASSES.btnPrimary}
+          >
+            Coba lagi
+          </button>
+          <Link href="/dashboard" className={UI_CLASSES.btnSecondary}>
+            Kembali ke Dashboard
+          </Link>
+        </div>
       </div>
     );
   }

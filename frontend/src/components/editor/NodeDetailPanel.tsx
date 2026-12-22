@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   AlertTriangle,
   Link2,
@@ -76,12 +76,14 @@ export function NodeDetailPanel({
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiTries, setAiTries] = useState(0);
   const [suggestions, setSuggestions] = useState<SuggestionOption[]>([]);
+  const aiRequestInFlightRef = useRef(false);
 
   const isMaxDepth = depth >= APP_LIMITS.maxTreeDepth - 1; // depth 0..3 -> tingkat 4 adalah depth === 3
   const triesExhausted = aiTries >= APP_LIMITS.maxExpandAttemptsPerNode;
 
   const fetchSuggestions = async () => {
-    if (aiTries >= APP_LIMITS.maxExpandAttemptsPerNode) return;
+    if (aiRequestInFlightRef.current || aiTries >= APP_LIMITS.maxExpandAttemptsPerNode) return;
+    aiRequestInFlightRef.current = true;
     setAiLoading(true);
     setAiError(null);
     setAiTries((prev) => prev + 1);
@@ -116,6 +118,7 @@ export function NodeDetailPanel({
           : 'Gagal membuat saran subtopik. Silakan coba lagi.',
       );
     } finally {
+      aiRequestInFlightRef.current = false;
       setAiLoading(false);
     }
   };

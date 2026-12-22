@@ -23,6 +23,7 @@ export interface ProjectSummary {
   mapType: MapType;
   createdAt: string;
   updatedAt: string;
+  nodeCount: number;
 }
 
 export interface ProjectDetail extends ProjectSummary {
@@ -39,6 +40,7 @@ interface ProjectRow {
   map_type: MapType;
   created_at: string;
   updated_at: string;
+  node_count?: { count: number }[];
 }
 
 interface NodeRow {
@@ -114,6 +116,7 @@ function toProjectSummary(row: ProjectRow): ProjectSummary {
     mapType: row.map_type,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    nodeCount: row.node_count?.[0]?.count ?? 0,
   };
 }
 
@@ -127,7 +130,9 @@ export async function listProjects(
 ): Promise<ProjectSummary[]> {
   let query = supabase
     .from('projects')
-    .select('project_id, user_id, title, description, map_type, created_at, updated_at')
+    .select(
+      'project_id, user_id, title, description, map_type, created_at, updated_at, node_count:mindmap_nodes(count)',
+    )
     .eq('user_id', userId);
 
   const cleanSearch = searchQuery ? sanitizeInlineText(searchQuery) : '';
@@ -253,6 +258,7 @@ export async function getProjectById(
 
   return {
     ...toProjectSummary(projectRow),
+    nodeCount: nodes.length,
     root,
     nodes,
     edges,
@@ -326,7 +332,9 @@ export async function renameProject(
     .update(updates)
     .eq('project_id', projectId)
     .eq('user_id', userId)
-    .select('project_id, user_id, title, description, map_type, created_at, updated_at')
+    .select(
+      'project_id, user_id, title, description, map_type, created_at, updated_at, node_count:mindmap_nodes(count)',
+    )
     .maybeSingle();
 
   if (error) {
