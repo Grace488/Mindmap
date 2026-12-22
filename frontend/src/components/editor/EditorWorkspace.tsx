@@ -107,6 +107,11 @@ type CanvasFlowNode =
   | SectionFlowNode
   | WashiTapeFlowNode;
 
+interface GraphSnapshot {
+  nodes: FlatMindMapNode[];
+  edges: MindMapEdge[];
+}
+
 const NODE_TYPES = {
   mindmapNode: MindMapNodeCard,
   stickyNote: StickyNoteNode,
@@ -490,8 +495,8 @@ function EditorWorkspaceInner({
   const pendingAfterAuthRef = useRef<(() => void) | null>(null);
   const recoveryBackupRef = useRef<ReturnType<typeof loadEditorBackup>>(null);
 
-  const pastRef = useRef<FlatMindMapNode[][]>([]);
-  const futureRef = useRef<FlatMindMapNode[][]>([]);
+  const pastRef = useRef<GraphSnapshot[]>([]);
+  const futureRef = useRef<GraphSnapshot[]>([]);
   const nodesRef = useRef(nodes);
   const edgesRef = useRef(edges);
   const titleRef = useRef(title);
@@ -567,7 +572,8 @@ function EditorWorkspaceInner({
   }, [saveStatus]);
 
   const pushHistory = useCallback(() => {
-    pastRef.current.push(nodesRef.current);
+    // Undo/redo harus memulihkan graph lengkap; relasi tambahan tidak boleh tertinggal.
+    pastRef.current.push({ nodes: nodesRef.current, edges: edgesRef.current });
     if (pastRef.current.length > 50) pastRef.current.shift();
     futureRef.current = [];
   }, []);
@@ -588,15 +594,15 @@ function EditorWorkspaceInner({
   const undo = useCallback(() => {
     const prev = pastRef.current.pop();
     if (!prev) return;
-    futureRef.current.push(nodesRef.current);
-    commitGraph(prev);
+    futureRef.current.push({ nodes: nodesRef.current, edges: edgesRef.current });
+    commitGraph(prev.nodes, prev.edges);
   }, [commitGraph]);
 
   const redo = useCallback(() => {
     const next = futureRef.current.pop();
     if (!next) return;
-    pastRef.current.push(nodesRef.current);
-    commitGraph(next);
+    pastRef.current.push({ nodes: nodesRef.current, edges: edgesRef.current });
+    commitGraph(next.nodes, next.edges);
   }, [commitGraph]);
 
   const nodeMeta = useMemo(() => computeNodeMeta(nodes), [nodes]);
