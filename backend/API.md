@@ -149,6 +149,7 @@ Mengembangkan satu node menjadi `3–6` subtopik baru sebagai **pratinjau** (ID 
 ### 4. `GET /api/projects`
 
 Mengambil daftar proyek milik pengguna yang masuk, diurutkan berdasarkan `updatedAt` terbaru. Mendukung query pencarian `?q=kata`.
+Setiap proyek mencakup `nodeCount`, jumlah node tersimpan untuk ditampilkan pada kartu Dashboard.
 
 ### 5. `POST /api/projects`
 

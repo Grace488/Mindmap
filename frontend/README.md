@@ -69,7 +69,7 @@ Prioritas mengacu pada SKPL & Panduan UX: **P0 (Wajib MVP)**, **P1 (Penting)**, 
 | Elemen | Jenis | Isi & Perilaku | Prioritas |
 | --- | --- | --- | --- |
 | Tombol `+ Mind Map Baru` | Tombol utama | Selalu terlihat di kanan atas → menuju halaman Buat | P0 |
-| Kartu proyek | Grid card | Thumbnail/ikon, judul, waktu terakhir diubah (`updatedAt`), jumlah node; klik membuka editor | P0 |
+| Kartu proyek | Grid card | Thumbnail/ikon, judul, waktu terakhir diubah (`updatedAt`), jumlah node (`nodeCount`); klik membuka editor | P0 |
 | Menu kartu (⋮) | Dropdown | `Buka`, `Ganti nama` (`PATCH /api/projects/[id]`), `Hapus` (`DELETE /api/projects/[id]`) | P0 |
 | Empty state | Card ilustrasi | *"Belum ada mind map"* + tombol `Buat yang pertama` & `Coba contoh` | P0 |
 | Dialog hapus | Modal | *"Hapus Proyek X? Tidak dapat dibatalkan."* + tombol `Hapus` (merah) & `Batal` | P0 |
@@ -100,6 +100,7 @@ Tata letak **satu kolom** yang bersih:
 - **Tombol `Save` (P0):** Tombol utama + pintasan `Ctrl+S` / `Cmd+S`.
   - Jika belum tersimpan di DB (baru selesai `/api/generate`): panggil `POST /api/projects`, lalu arahkan ke `/editor/[projectId]`.
   - Jika sudah punya `projectId`: panggil `PUT /api/projects/[id]`.
+  - Setelah penyimpanan pertama, perubahan proyek akun tersimpan otomatis setelah jeda singkat; mode guest tetap meminta persetujuan untuk penyimpanan pertama dan menyimpan cadangan lokal saat ada perubahan.
 - **Tombol `Export PNG` (P1):** Tangkap elemen viewport React Flow dengan `html-to-image` (`toPng`) → unduh file `.png` → toast `Gambar terunduh` / `Gagal ekspor`.
 - **Undo / Redo (P2):** Dua tombol ikon + pintasan `Ctrl+Z` / `Ctrl+Y`.
 
@@ -114,7 +115,7 @@ Tata letak **satu kolom** yang bersih:
 - **Garis relasi / edge (P0):** Garis melengkung (`smoothstep` atau `bezier`) otomatis dari induk ke anak (`parentId → id`).
 - **Tombol `+` di samping node terpilih (P0):** Menambah anak dengan satu klik (pintasan `Tab`).
 - **Navigasi kanvas (P0):** Scroll untuk zoom, seret latar untuk pan, `fitView` otomatis saat peta pertama kali muncul.
-- **Minimap (P2):** Panel `<MiniMap />` di pojok kanvas.
+- **Minimap (P2):** Tidak ditampilkan sesuai keputusan UX; navigasi memakai zoom dan `Fit view`.
 - **Empty state kanvas (P1):** Jika proyek tanpa node, tampilkan tombol `Tambah node pertama`.
 - **Hint sekali tampil:** Tooltip singkat untuk pengguna baru (*"Klik dua kali untuk mengubah, tarik untuk memindah"*).
 
@@ -237,5 +238,5 @@ Penanganan error wajib di UI:
 - [ ] **Halaman Buat:** Input judul, textarea + penghitung `n / 8.000`, 3 pilihan `mapType`, catatan privasi, loading bertahap + tombol Batalkan, kartu error tanpa menghapus teks form
 - [ ] **Editor Kanvas:** Render `nodes` & `edges` dari API, warna cabang per level 2 + pembeda non-warna, edit label (klik 2x), edit deskripsi di panel kanan, tambah anak (`+` / `Tab`), hapus node dengan konfirmasi jika punya anak, drag posisi, zoom/pan/`Fit view`, banner *"Hasil AI perlu ditinjau"*
 - [ ] **AI Expansion:** Panel pratinjau `POST /api/expand` dengan checkbox, Apply (ubah ID ke `crypto.randomUUID()`), Regenerate, Cancel; tombol Expand nonaktif di kedalaman tingkat 4
-- [ ] **Simpan & Ekspor:** Indikator status simpan, `Save` (`Ctrl+S`), peringatan `beforeunload`, fallback `localStorage` saat offline, dan `Export PNG` (`html-to-image`)
+- [ ] **Simpan & Ekspor:** Indikator status simpan, `Save` (`Ctrl+S`), autosave tertunda untuk proyek akun yang sudah tersimpan, peringatan `beforeunload`, fallback `localStorage` saat offline, dan `Export PNG` (`html-to-image`)
 - [ ] **Responsif & Aksesibilitas:** Cek tampilan desktop, tablet, dan mobile (tombol sentuh minimal `44px`, teks node minimal `14px`, navigasi keyboard & fokus terlihat)
