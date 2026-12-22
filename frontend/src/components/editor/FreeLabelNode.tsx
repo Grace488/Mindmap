@@ -2,33 +2,33 @@
 
 import React, { memo, useEffect, useRef, useState } from 'react';
 import type { Node as FlowNode, NodeProps } from '@xyflow/react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
 
 export interface FreeLabelNodeData extends Record<string, unknown> {
   text: string;
   color: string;
-  size: 'sm' | 'md' | 'lg';
+  scale: number;
   isEditing: boolean;
   onStartEdit: (id: string) => void;
   onStopEdit: (id: string) => void;
   onChangeText: (id: string, text: string) => void;
   onChangeColor: (id: string, color: string) => void;
-  onChangeSize: (id: string, size: 'sm' | 'md' | 'lg') => void;
+  onChangeScale: (id: string, scale: number) => void;
   onDelete: (id: string) => void;
 }
 
 export type FreeLabelFlowNode = FlowNode<FreeLabelNodeData, 'freeLabel'>;
 
 const LABEL_COLORS = ['#141414', '#5E60E8', '#DB2777', '#0284C7', '#16A34A', '#D97706'] as const;
-const SIZE_CLASS: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'text-sm font-semibold',
-  md: 'text-lg font-bold',
-  lg: 'font-serif text-3xl font-semibold',
-};
+const MIN_SCALE = 0.5;
+const MAX_SCALE = 2.5;
+const SCALE_STEP = 0.15;
 
 function FreeLabelNodeComponent({ id, data, selected }: NodeProps<FreeLabelFlowNode>) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+  const scale = Number.isFinite(data.scale) ? data.scale : 1;
+  const fontSize = Math.round(30 * scale);
 
   useEffect(() => {
     if (!contextMenu) return;
@@ -109,13 +109,13 @@ function FreeLabelNodeComponent({ id, data, selected }: NodeProps<FreeLabelFlowN
               e.currentTarget.blur();
             }
           }}
-          style={{ color: data.color }}
-          className={`nodrag nopan min-w-[140px] rounded-lg bg-white/85 px-2 py-0.5 outline-none ${SIZE_CLASS[data.size]}`}
+          className="nodrag nopan min-w-[140px] rounded-lg bg-white/85 px-2 py-0.5 font-serif font-semibold outline-none"
+          style={{ color: data.color, fontSize }}
         />
       ) : (
         <span
-          style={{ color: data.color }}
-          className={`whitespace-nowrap ${SIZE_CLASS[data.size]}`}
+          style={{ color: data.color, fontSize }}
+          className="whitespace-nowrap font-serif font-semibold"
         >
           {data.text || 'Double-click to edit'}
         </span>
@@ -137,20 +137,26 @@ function FreeLabelNodeComponent({ id, data, selected }: NodeProps<FreeLabelFlowN
             <Pencil size={13} aria-hidden="true" />
           </button>
           <span className="mx-0.5 h-4 w-px bg-[#DAD6CC]" aria-hidden="true" />
-          {(['sm', 'md', 'lg'] as const).map((sz) => (
-            <button
-              key={sz}
-              type="button"
-              onClick={() => data.onChangeSize(id, sz)}
-              className={`h-6 w-6 cursor-pointer rounded-full text-[11px] font-bold uppercase transition ${
-                data.size === sz
-                  ? 'bg-[#5E60E8] text-white'
-                  : 'text-[#2B2A27] hover:bg-[#ECE9E1]'
-              }`}
-            >
-              {sz === 'sm' ? 'S' : sz === 'md' ? 'M' : 'L'}
-            </button>
-          ))}
+          <button
+            type="button"
+            aria-label="Shrink text"
+            title="Shrink text"
+            disabled={scale <= MIN_SCALE}
+            onClick={() => data.onChangeScale(id, Math.max(MIN_SCALE, scale - SCALE_STEP))}
+            className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1] disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            <ZoomOut size={14} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label="Enlarge text"
+            title="Enlarge text"
+            disabled={scale >= MAX_SCALE}
+            onClick={() => data.onChangeScale(id, Math.min(MAX_SCALE, scale + SCALE_STEP))}
+            className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[#2B2A27] hover:bg-[#ECE9E1] disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            <ZoomIn size={14} aria-hidden="true" />
+          </button>
           <span className="mx-0.5 h-4 w-px bg-[#DAD6CC]" aria-hidden="true" />
           {LABEL_COLORS.map((hex) => (
             <button

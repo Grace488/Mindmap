@@ -10,7 +10,7 @@ Dokumen ini menjadi acuan lengkap pengembangan aplikasi **`frontend/`** untuk **
 | --- | --- | --- |
 | **Framework & Bahasa** | **Next.js (App Router) + TypeScript** | Berjalan di port `3000` (sudah diizinkan oleh CORS `backend/` secara default). |
 | **Styling** | **Tailwind CSS** | Responsif untuk desktop, tablet, dan mobile (editor dioptimalkan untuk desktop). |
-| **Kanvas Mind Map** | **`@xyflow/react`** (React Flow v12) | Render node, edge melengkung, drag-and-drop, zoom, pan, `fitView`, dan `MiniMap`. |
+| **Kanvas Mind Map** | **`@xyflow/react`** (React Flow v12) | Render node, edge melengkung, drag-and-drop, zoom, pan, dan `fitView`. |
 | **Ekspor Gambar** | **`html-to-image`** | Ekspor kanvas menjadi PNG 100% di sisi browser (`toPng`), tanpa lewat backend. |
 | **Autentikasi & Sesi** | **`@supabase/supabase-js`** (dan `@supabase/ssr` jika memakai SSR) | Login akun & **Supabase Anonymous Sign-In** (mode guest) untuk memperoleh `access_token`. |
 | **Ikon** | **`lucide-react`** (disarankan) | Semua tombol berikon wajib memiliki label atau tooltip. |

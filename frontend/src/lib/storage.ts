@@ -39,7 +39,7 @@ export interface FreeLabelItem {
   id: string;
   text: string;
   color: string;
-  size: 'sm' | 'md' | 'lg';
+  scale: number;
   position: { x: number; y: number };
 }
 
@@ -90,6 +90,42 @@ const EMPTY_DECORATIONS: EditorDecorations = {
   drawings: [],
 };
 
+function normalizeFreeLabel(value: unknown): FreeLabelItem | null {
+  if (!value || typeof value !== 'object') return null;
+  const label = value as Record<string, unknown>;
+  const position = label.position;
+  if (
+    typeof label.id !== 'string' ||
+    typeof label.text !== 'string' ||
+    typeof label.color !== 'string' ||
+    !position ||
+    typeof position !== 'object' ||
+    !('x' in position) ||
+    !('y' in position) ||
+    typeof position.x !== 'number' ||
+    typeof position.y !== 'number' ||
+    !Number.isFinite(position.x) ||
+    !Number.isFinite(position.y)
+  ) {
+    return null;
+  }
+
+  const legacyScale =
+    label.size === 'sm' ? 0.5 : label.size === 'md' ? 0.6 : 1;
+  const scale =
+    typeof label.scale === 'number' && Number.isFinite(label.scale)
+      ? Math.min(2.5, Math.max(0.5, label.scale))
+      : legacyScale;
+
+  return {
+    id: label.id,
+    text: label.text,
+    color: label.color,
+    scale,
+    position: { x: position.x, y: position.y },
+  };
+}
+
 export function saveEditorDecorations(projectKey: string, data: EditorDecorations): void {
   if (typeof window === 'undefined') return;
   try {
@@ -117,7 +153,9 @@ export function loadEditorDecorations(projectKey: string): EditorDecorations {
         parsed.bgTheme === 'dots'
           ? parsed.bgTheme
           : 'dots',
-      labels: Array.isArray(parsed.labels) ? parsed.labels : [],
+      labels: Array.isArray(parsed.labels)
+        ? parsed.labels.map(normalizeFreeLabel).filter((label) => label !== null)
+        : [],
       sections: Array.isArray(parsed.sections) ? parsed.sections : [],
       tapes: Array.isArray(parsed.tapes) ? parsed.tapes : [],
       drawings: Array.isArray(parsed.drawings) ? parsed.drawings : [],

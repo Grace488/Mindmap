@@ -313,7 +313,7 @@ function EditorWorkspaceInner({
           id,
           text: 'Section Title',
           color: '#141414',
-          size: 'lg',
+          scale: 1,
           position,
         },
       ],
@@ -432,10 +432,10 @@ function EditorWorkspaceInner({
       labels: prev.labels.map((l) => (l.id === id ? { ...l, color } : l)),
     }));
   }, []);
-  const handleUpdateLabelSize = useCallback((id: string, size: 'sm' | 'md' | 'lg') => {
+  const handleUpdateLabelScale = useCallback((id: string, scale: number) => {
     setDecorations((prev) => ({
       ...prev,
-      labels: prev.labels.map((l) => (l.id === id ? { ...l, size } : l)),
+      labels: prev.labels.map((l) => (l.id === id ? { ...l, scale } : l)),
     }));
   }, []);
   const handleDeleteLabel = useCallback((id: string) => {
@@ -488,6 +488,7 @@ function EditorWorkspaceInner({
   >(null);
   const [authOpen, setAuthOpen] = useState(false);
   const pendingAfterAuthRef = useRef<(() => void) | null>(null);
+  const recoveryBackupRef = useRef<ReturnType<typeof loadEditorBackup>>(null);
 
   const pastRef = useRef<FlatMindMapNode[][]>([]);
   const futureRef = useRef<FlatMindMapNode[][]>([]);
@@ -507,7 +508,8 @@ function EditorWorkspaceInner({
 
   useEffect(() => {
     const existingBackup = loadEditorBackup(backupKey);
-    if (existingBackup && existingBackup.nodes.length > 0 && initialProjectId) {
+    if (existingBackup && existingBackup.nodes.length > 0) {
+      recoveryBackupRef.current = existingBackup;
       setModalState({ type: 'restore-backup' });
     }
   }, [backupKey, initialProjectId]);
@@ -541,6 +543,7 @@ function EditorWorkspaceInner({
 
   // Simpan cadangan sementara di browser setiap kali ada perubahan yang belum tersimpan
   useEffect(() => {
+    if (recoveryBackupRef.current) return;
     if (saveStatus === 'unsaved' || saveStatus === 'failed') {
       saveEditorBackup(backupKey, {
         title,
@@ -1128,13 +1131,13 @@ function EditorWorkspaceInner({
       data: {
         text: l.text,
         color: l.color,
-        size: l.size,
+        scale: l.scale,
         isEditing: editingLabelId === l.id,
         onStartEdit: handleStartEditLabel,
         onStopEdit: handleStopEditLabel,
         onChangeText: handleUpdateLabelText,
         onChangeColor: handleUpdateLabelColor,
-        onChangeSize: handleUpdateLabelSize,
+        onChangeScale: handleUpdateLabelScale,
         onDelete: handleDeleteLabel,
       },
     }));
@@ -1171,7 +1174,7 @@ function EditorWorkspaceInner({
     handleResizeSection,
     handleRotateTape,
     handleUpdateLabelColor,
-    handleUpdateLabelSize,
+    handleUpdateLabelScale,
     handleUpdateLabelText,
     handleStartEditLabel,
     handleStopEditLabel,
@@ -2363,7 +2366,14 @@ function EditorWorkspaceInner({
 
       {/* Modal Pulihkan Cadangan Lokal (jika koneksi putus sebelumnya) */}
       {modalState?.type === 'restore-backup' && (
-        <Modal title="Pulihkan perubahan terakhir?" onClose={() => setModalState(null)}>
+        <Modal
+          title="Pulihkan perubahan terakhir?"
+          onClose={() => {
+            clearEditorBackup(backupKey);
+            recoveryBackupRef.current = null;
+            setModalState(null);
+          }}
+        >
           <p className="font-semibold text-[#6B675F]">
             Ditemukan perubahan lokal yang belum sempat tersimpan ke server. Ingin memulihkannya?
           </p>
@@ -2372,6 +2382,7 @@ function EditorWorkspaceInner({
               type="button"
               onClick={() => {
                 clearEditorBackup(backupKey);
+                recoveryBackupRef.current = null;
                 setModalState(null);
               }}
               className={UI_CLASSES.btnSecondary}
@@ -2381,7 +2392,8 @@ function EditorWorkspaceInner({
             <button
               type="button"
               onClick={() => {
-                const backup = loadEditorBackup(backupKey);
+                const backup = recoveryBackupRef.current ?? loadEditorBackup(backupKey);
+                recoveryBackupRef.current = null;
                 if (backup) {
                   setTitle(backup.title);
                   setNodes(backup.nodes);
