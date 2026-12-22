@@ -362,50 +362,80 @@ export default function LandingPage() {
           />
         </section>
 
-        <section id="manfaat" className="mx-auto mt-24 max-w-5xl px-4">
-          <p className={MICRO}>{tr('Manfaat')}</p>
-          <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-[28px] border border-[#DAD6CC] bg-[#DAD6CC] lg:grid-cols-4">
-            {BENEFITS.map(({ title, desc, Icon }) => (
-              <div key={title} className="flex min-h-[190px] flex-col bg-[#F5F3EE] p-6">
-                <Icon size={20} className="text-[#5E60E8]" aria-hidden="true" />
-                <h3 className="mt-10 font-serif text-3xl">{tr(title)}</h3>
-                <p className="mt-1 text-sm text-[#6B675F]">{tr(desc)}</p>
-              </div>
+        <section id="manfaat" className="mx-auto mt-28 max-w-6xl px-4">
+          <div className="grid items-end gap-5 md:grid-cols-[1fr_auto]">
+            <div>
+              <p className={MICRO}>{tr('Kenapa MindMap AI')}</p>
+              <h2 className="mt-3 max-w-2xl font-serif text-4xl leading-[1.06] tracking-[-0.01em] sm:text-5xl">
+                {tr('Dari pikiran yang ramai,')} <em className="text-[#5E60E8]">{tr('jadi langkah yang jelas.')}</em>
+              </h2>
+            </div>
+            <p className="max-w-xs pb-1 text-sm leading-relaxed text-[#6B675F]">
+              {tr('Bukan sekadar rangkuman. Susun ide, rapikan hubungan, lalu lanjutkan kapan saja.')}
+            </p>
+          </div>
+
+          <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {BENEFITS.map(({ title, desc, Icon }, index) => (
+              <article
+                key={title}
+                className="group relative min-h-[230px] overflow-hidden rounded-[28px] border border-[#DAD6CC] bg-white/65 p-6 transition duration-300 hover:-translate-y-1 hover:border-[#9B9BF4] hover:bg-white hover:shadow-[0_20px_40px_-26px_rgba(43,42,39,0.55)]"
+              >
+                <span className="absolute right-5 top-4 font-serif text-5xl leading-none text-[#5E60E8]/10 transition group-hover:text-[#5E60E8]/20">
+                  0{index + 1}
+                </span>
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#E8E8FF] text-[#5E60E8]">
+                  <Icon size={21} aria-hidden="true" />
+                </span>
+                <h3 className="mt-10 font-serif text-3xl leading-none">{tr(title)}</h3>
+                <p className="mt-3 max-w-[19ch] text-[15px] leading-relaxed text-[#6B675F]">{tr(desc)}</p>
+                <span className="absolute bottom-5 h-px w-10 bg-[#5E60E8]/40 transition-all duration-300 group-hover:w-16" />
+              </article>
             ))}
           </div>
-          <p className="mt-6 flex items-center gap-2 text-sm text-[#6B675F]">
-            <Lock size={14} aria-hidden="true" />
-            {tr('Teks diproses layanan AI eksternal')}
-          </p>
+
+          <div className="mt-5 flex flex-col gap-4 rounded-[28px] border border-[#DAD6CC] bg-[#E9E7FF] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <p className="flex max-w-xl items-start gap-2 text-sm leading-relaxed text-[#514F84]">
+              <Lock size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+              {tr('Teks diproses layanan AI eksternal. Hindari memasukkan informasi pribadi yang sensitif.')}
+            </p>
+            <Link href="/create" className={`${UI_CLASSES.btnPrimary} shrink-0`}>
+              {tr('Mulai buat mind map')}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
         </section>
       </main>
 
-      <footer className="mt-24 overflow-hidden border-t border-[#DAD6CC] pt-6">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 text-sm text-[#6B675F]">
-          <span className={MICRO}>© 2026 MindMap AI</span>
-          <span className="flex gap-2">
+      <footer className="mt-28 border-t border-[#DAD6CC] bg-[#ECE9E1]">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-[1fr_auto] sm:items-end">
+          <div>
+            <div className="flex items-center gap-2">
+              <Logo />
+              <span className="font-serif text-2xl">MindMap AI</span>
+            </div>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#6B675F]">
+              {tr('Tempat untuk mengubah catatan yang berantakan menjadi arah yang mudah diikuti.')}
+            </p>
+            <span className={`${MICRO} mt-6 block`}>© 2026 MindMap AI</span>
+          </div>
+          <span className="flex flex-wrap gap-x-2 gap-y-1 text-sm text-[#6B675F] sm:justify-end">
             <button
               type="button"
               onClick={() => setInfoModal('privacy')}
-              className="min-h-[44px] cursor-pointer px-2 underline underline-offset-4"
+              className="min-h-[44px] cursor-pointer px-2 underline decoration-[#AAA69C] underline-offset-4 hover:text-[#141414]"
             >
               {tr('Kebijakan privasi')}
             </button>
             <button
               type="button"
               onClick={() => setInfoModal('contact')}
-              className="min-h-[44px] cursor-pointer px-2 underline underline-offset-4"
+              className="min-h-[44px] cursor-pointer px-2 underline decoration-[#AAA69C] underline-offset-4 hover:text-[#141414]"
             >
               {tr('Kontak')}
             </button>
           </span>
         </div>
-        <p
-          aria-hidden="true"
-          className="-mb-[2vw] mt-6 select-none whitespace-nowrap text-center font-serif text-[21vw] leading-[0.8] tracking-[-0.02em] text-[#141414]/[0.06]"
-        >
-          MindMap AI
-        </p>
       </footer>
 
       {authOpen && (
