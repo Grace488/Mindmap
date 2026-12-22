@@ -2,8 +2,16 @@ import { createClient, type SupabaseClient, type User } from '@supabase/supabase
 
 let client: SupabaseClient | null = null;
 
+function getSupabaseUrl(): string {
+  // Dashboard Supabase kadang menampilkan REST endpoint (`.../rest/v1`).
+  // SDK membutuhkan URL project utama, bukan endpoint REST-nya.
+  return (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '')
+    .replace(/\/rest\/v1\/?$/, '')
+    .replace(/\/+$/, '');
+}
+
 export function isSupabaseConfigured(): boolean {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
+  const url = getSupabaseUrl();
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
   return (
     url.length > 0 &&
@@ -19,7 +27,7 @@ export function getSupabaseClient(): SupabaseClient | null {
   }
   if (!client) {
     client = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      getSupabaseUrl(),
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
       {
         auth: {

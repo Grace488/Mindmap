@@ -146,7 +146,7 @@ export default function LandingPage() {
         <nav className="flex items-center gap-1 rounded-full border border-[#DAD6CC] bg-white/60 px-1.5 py-1 backdrop-blur">
           <Link
             href="/dashboard"
-            className="inline-flex min-h-[44px] items-center rounded-full bg-[#141414] px-4 text-sm font-medium text-[#F5F3EE]"
+            className="inline-flex min-h-[44px] items-center rounded-full px-4 text-sm font-medium transition hover:bg-white"
           >
             Dashboard
           </Link>
