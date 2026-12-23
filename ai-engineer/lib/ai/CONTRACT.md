@@ -73,3 +73,13 @@ Backend meneruskan code, userMessage, dan retryable ke frontend; frontend memili
 | AI\_EMPTY\_RESPONSE | Respons kosong | ya | Hasil belum bisa dibuat. Silakan coba lagi. |
 | AI\_INVALID\_OUTPUT | Hasil tidak valid setelah perbaikan otomatis | ya | Hasil belum bisa dibaca. Silakan coba lagi. |
 | EXPAND\_INVALID\_NODE | Data node untuk expansion tidak valid | tidak | Node tidak dapat dikembangkan. |
+
+## 3.3 Perubahan kontrak
+
+Tidak ada perbedaan keputusan yang memerlukan perubahan kontrak pada implementasi final T10. Sinkronisasi mencakup:
+
+- `avoidLabels?: string[]` sudah menjadi bagian dari `ExpandInput` dan dipakai untuk Regenerate agar saran lama tidak diulang.
+- Penyimpanan respon llm bisa memakai `LLM_BASE_URL` dan mode `LLM_JSON_MODE` pada penyedia kompatibel OpenAI; keduanya tidak mengubah kontrak respons `generateMindMap` maupun `expandNode`.
+- Node pada tingkat 4 tidak dapat diekspansi. `EXPAND_INVALID_NODE` dipakai untuk node yang melebihi atau sudah mencapai kedalaman maksimum.
+- Hasil memiliki metadata final: generate mencatat `nodeCount`, `depth`, dan `mocked`; expansion mencatat `model`, `repaired`, `durationMs`, dan `mocked`.
+- `AiError` juga menyimpan `internalDetail` dan `debug` untuk diagnostik server. Nilai tersebut tidak boleh dikirim ke klien; respons backend hanya boleh meneruskan `code`, `userMessage`, dan `retryable`.

@@ -5,7 +5,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["**/*.ts"],
-      exclude: ["**/__tests__/**", "**/*.test.ts", "llm/providers/**", "vitest.config.ts"],
+      exclude: ["**/__tests__/**", "**/*.test.ts", "llm/providers/**", "examples/**", "vitest.config.ts"],
       reporter: ["text", "json-summary"],
       thresholds: {
         lines: 90,
