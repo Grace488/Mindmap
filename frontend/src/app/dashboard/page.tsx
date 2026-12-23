@@ -355,7 +355,7 @@ export default function DashboardPage() {
           {sortedProjects.map((project) => {
             const previewNodes = cachedPreviews[project.projectId];
             return (
-              <li key={project.projectId} className={`${UI_CLASSES.card} relative overflow-hidden transition hover:border-[#C4B5FD]`}>
+              <li key={project.projectId} className={`${UI_CLASSES.card} mm-project-card relative overflow-hidden hover:border-[#C4B5FD]`}>
                 <Link
                   href={`/editor/${project.projectId}`}
                   aria-label={tr('Buka {name}', { name: project.title })}

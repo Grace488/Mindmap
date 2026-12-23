@@ -326,7 +326,8 @@ export default function LandingPage() {
           <h1 className="mt-5 font-serif text-[clamp(2.9rem,8.6vw,7rem)] leading-[1.04] tracking-[-0.01em]">
             {tr('Ubah pikiranmu')}
             <br />
-            {tr('menjadi')} <em className="text-[#5E60E8]">{tr('lebih jelas.')}</em>
+            {tr('menjadi')}{' '}
+            <em className="mm-marker-underline text-[#5E60E8]">{tr('lebih jelas.')}</em>
           </h1>
           <p className="mx-auto mt-6 max-w-md text-lg text-[#6B675F]">
             {tr('Tempel catatan berantakan, dapatkan peta ide yang rapi dalam hitungan detik.')}
@@ -484,7 +485,7 @@ export default function LandingPage() {
               {HOW_IT_WORKS.map(([title, desc], idx) => (
                 <li
                   key={title}
-                  className="flex min-h-[280px] flex-col rounded-[28px] border border-white/10 bg-white/[0.04] p-6 backdrop-blur"
+                  className="mm-step-card flex min-h-[280px] flex-col rounded-[28px] border border-white/10 bg-white/[0.04] p-6 backdrop-blur"
                 >
                   <Viz index={idx} />
                   <h3 className="mt-8 font-serif text-3xl">
