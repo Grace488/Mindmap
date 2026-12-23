@@ -15,6 +15,7 @@ interface MockProjectRow {
   map_type: 'summary' | 'brainstorming' | 'planning';
   created_at: string;
   updated_at: string;
+  decorations?: unknown;
   node_count?: { count: number }[];
 }
 
@@ -221,7 +222,7 @@ function createMockSupabaseForUser(userId: string | null) {
         return { data: null, error: { code: '42501', message: 'Autentikasi diperlukan' } };
       }
 
-      if (fnName === 'create_project_with_graph') {
+      if (fnName === 'create_project_with_graph' || fnName === 'create_project_with_document') {
         const now = new Date().toISOString();
         const projectId = crypto.randomUUID();
         const project: MockProjectRow = {
@@ -233,6 +234,7 @@ function createMockSupabaseForUser(userId: string | null) {
           map_type: (params.p_map_type as MockProjectRow['map_type']) ?? 'summary',
           created_at: now,
           updated_at: now,
+          decorations: params.p_decorations,
         };
         mockDb.projects.push(project);
 
@@ -251,7 +253,7 @@ function createMockSupabaseForUser(userId: string | null) {
         };
       }
 
-      if (fnName === 'save_project_graph') {
+      if (fnName === 'save_project_graph' || fnName === 'save_project_document') {
         const projectId = String(params.p_project_id);
         const project = mockDb.projects.find((p) => p.project_id === projectId);
         if (!project) return { data: null, error: { code: 'P0002', message: 'Not found' } };
@@ -274,6 +276,9 @@ function createMockSupabaseForUser(userId: string | null) {
 
         if (typeof params.p_title === 'string' && params.p_title.trim().length > 0) {
           project.title = params.p_title.trim();
+        }
+        if (fnName === 'save_project_document') {
+          project.decorations = params.p_decorations;
         }
         project.updated_at = now;
         return { data: now, error: null };
@@ -460,6 +465,25 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
           },
         ],
         edges: [{ id: edgeId, source: rootId, target: childId, relationLabel: '' }],
+        decorations: {
+          stickies: [],
+          stickers: [],
+          nodeColors: { [rootId]: 'lavender' },
+          bgTheme: 'grid',
+          labels: [],
+          sections: [
+            {
+              id: 'section-1',
+              title: 'Riset',
+              color: 'mint',
+              position: { x: 20, y: 30 },
+              width: 420,
+              height: 300,
+            },
+          ],
+          tapes: [],
+          drawings: [],
+        },
       }),
     );
     expect(createRes.status).toBe(201);
@@ -489,6 +513,16 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
           },
         ],
         edges: [{ id: edgeId, source: rootId, target: childId, relationLabel: 'terhubung' }],
+        decorations: {
+          stickies: [],
+          stickers: [],
+          nodeColors: { [rootId]: 'peach' },
+          bgTheme: 'plain',
+          labels: [],
+          sections: [],
+          tapes: [],
+          drawings: [],
+        },
       }),
       { params: Promise.resolve({ id: projectId }) },
     );
@@ -506,6 +540,8 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
     expect(getBody.data.title).toBe('Proyek Diedit');
     expect(getBody.data.root.label).toBe('Utama Baru');
     expect(getBody.data.root.children[0].position).toEqual({ x: 350, y: 120 });
+    expect(getBody.data.decorations.bgTheme).toBe('plain');
+    expect(getBody.data.decorations.nodeColors[rootId]).toBe('peach');
 
     // List & PATCH
     const listRes = await projectsGET(

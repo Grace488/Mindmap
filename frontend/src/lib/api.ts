@@ -1,5 +1,6 @@
 import { getAccessToken, isSupabaseConfigured } from '@/lib/supabase';
 import type { Translator } from '@/types/i18n';
+import type { EditorDecorations } from '@/lib/storage';
 import type {
   ExpandResponseData,
   FlatMindMapNode,
@@ -38,6 +39,7 @@ const API_ERROR_TRANSLATIONS: Record<string, string> = {
   NOT_FOUND: 'Proyek tidak ditemukan atau Anda tidak punya akses.',
   FORBIDDEN: 'Proyek tidak ditemukan atau Anda tidak punya akses.',
   RATE_LIMITED: 'Batas penggunaan tercapai. Coba lagi nanti.',
+  RATE_LIMIT_UNAVAILABLE: 'Layanan pembatasan permintaan sedang tidak tersedia. Coba lagi sebentar lagi.',
   LLM_TIMEOUT: 'Layanan AI terlalu lama merespons. Coba lagi sebentar lagi.',
   LLM_UNAVAILABLE: 'Layanan AI sedang tidak tersedia. Coba lagi beberapa saat lagi.',
   LLM_INVALID_OUTPUT: 'Hasil AI belum dapat disusun dengan benar. Coba lagi.',
@@ -195,10 +197,15 @@ export async function listProjects(query?: string): Promise<ProjectSummary[]> {
   return data.projects;
 }
 
-export function getProjectById(projectId: string): Promise<ProjectDetail> {
-  return apiFetch<ProjectDetail>(`/api/projects/${encodeURIComponent(projectId)}`, {
-    method: 'GET',
-  });
+export function getProjectById(
+  projectId: string,
+): Promise<ProjectDetail & { decorations: EditorDecorations | null }> {
+  return apiFetch<ProjectDetail & { decorations: EditorDecorations | null }>(
+    `/api/projects/${encodeURIComponent(projectId)}`,
+    {
+      method: 'GET',
+    },
+  );
 }
 
 export function createProject(input: {
@@ -208,6 +215,7 @@ export function createProject(input: {
   mapType: MapType;
   nodes: FlatMindMapNode[];
   edges: MindMapEdge[];
+  decorations: EditorDecorations;
 }): Promise<{ projectId: string; title: string; createdAt: string; updatedAt: string }> {
   return apiFetch('/api/projects', {
     method: 'POST',
@@ -221,6 +229,7 @@ export function saveProjectGraph(
     title?: string;
     nodes: FlatMindMapNode[];
     edges: MindMapEdge[];
+    decorations: EditorDecorations;
   },
 ): Promise<{ projectId: string; updatedAt: string }> {
   return apiFetch(`/api/projects/${encodeURIComponent(projectId)}`, {

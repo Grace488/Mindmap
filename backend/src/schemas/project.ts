@@ -2,13 +2,14 @@ import { z } from 'zod';
 import { limits } from '@/config/limits';
 import { AppError } from '@/lib/errors';
 import { sanitizeDescription, sanitizeInlineText, sanitizeSourceText } from '@/lib/sanitize';
+import { EditorDecorationsRequestSchema } from './decorations';
 import { MapTypeSchema, NodeTypeSchema, PositionSchema, UuidSchema } from './common';
 import type { FlatMindMapNode, MapType, MindMapEdge, NodeType } from '@/types/mindmap';
 
 export const ProjectNodeInputSchema = z.object({
   id: UuidSchema,
   parentId: UuidSchema.nullable(),
-  label: z.string({ required_error: 'Label node wajib diisi.' }),
+  label: z.string({ error: 'Label node wajib diisi.' }).max(500),
   description: z.string().optional().default(''),
   nodeType: NodeTypeSchema.optional(),
   position: PositionSchema,
@@ -23,23 +24,31 @@ export const ProjectEdgeInputSchema = z.object({
 });
 
 const CreateProjectRawSchema = z.object({
-  title: z.string({ required_error: 'Judul proyek wajib diisi.' }),
+  title: z.string({ error: 'Judul proyek wajib diisi.' }).max(400),
   description: z.string().optional().default(''),
   sourceText: z.string().optional().nullable().default(null),
   mapType: MapTypeSchema.optional().default('summary'),
-  nodes: z.array(ProjectNodeInputSchema).min(1, 'Proyek wajib memiliki minimal satu node root.'),
-  edges: z.array(ProjectEdgeInputSchema).optional().default([]),
+  nodes: z
+    .array(ProjectNodeInputSchema)
+    .min(1, 'Proyek wajib memiliki minimal satu node root.')
+    .max(limits.maxNodesPerGeneration),
+  edges: z.array(ProjectEdgeInputSchema).max(1225).optional().default([]),
+  decorations: EditorDecorationsRequestSchema.optional(),
 });
 
 const UpdateProjectGraphRawSchema = z.object({
-  title: z.string().optional(),
-  nodes: z.array(ProjectNodeInputSchema).min(1, 'Daftar node tidak boleh kosong.'),
-  edges: z.array(ProjectEdgeInputSchema).optional().default([]),
+  title: z.string().max(400).optional(),
+  nodes: z
+    .array(ProjectNodeInputSchema)
+    .min(1, 'Daftar node tidak boleh kosong.')
+    .max(limits.maxNodesPerGeneration),
+  edges: z.array(ProjectEdgeInputSchema).max(1225).optional().default([]),
+  decorations: EditorDecorationsRequestSchema.optional(),
 });
 
 const RenameProjectRawSchema = z.object({
-  title: z.string().optional(),
-  description: z.string().optional(),
+  title: z.string().max(400).optional(),
+  description: z.string().max(limits.maxNodeDescLength * 2).optional(),
 });
 
 export interface ValidatedProjectNode {
@@ -66,12 +75,14 @@ export interface ValidatedCreateProjectInput {
   mapType: MapType;
   nodes: FlatMindMapNode[];
   edges: MindMapEdge[];
+  decorations?: z.infer<typeof EditorDecorationsRequestSchema>;
 }
 
 export interface ValidatedUpdateGraphInput {
   title?: string;
   nodes: FlatMindMapNode[];
   edges: MindMapEdge[];
+  decorations?: z.infer<typeof EditorDecorationsRequestSchema>;
 }
 
 export interface ValidatedRenameProjectInput {
@@ -186,6 +197,7 @@ export function parseCreateProjectInput(rawBody: unknown): ValidatedCreateProjec
     mapType: parsed.mapType,
     nodes,
     edges,
+    decorations: parsed.decorations,
   };
 }
 
@@ -198,6 +210,7 @@ export function parseUpdateProjectGraphInput(rawBody: unknown): ValidatedUpdateG
     title,
     nodes,
     edges,
+    decorations: parsed.decorations,
   };
 }
 

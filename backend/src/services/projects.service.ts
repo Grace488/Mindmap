@@ -6,6 +6,7 @@ import type {
   ValidatedRenameProjectInput,
   ValidatedUpdateGraphInput,
 } from '@/schemas/project';
+import { EditorDecorationsSchema, type ValidatedEditorDecorations } from '@/schemas/decorations';
 import { reassembleTreeFromNodes } from '@/services/graph/reassemble';
 import { validateFlatGraph } from '@/services/graph/validate-tree';
 import type {
@@ -30,6 +31,7 @@ export interface ProjectDetail extends ProjectSummary {
   root: PositionedMindMapTreeNode;
   nodes: FlatMindMapNode[];
   edges: MindMapEdge[];
+  decorations: ValidatedEditorDecorations | null;
 }
 
 interface ProjectRow {
@@ -40,6 +42,7 @@ interface ProjectRow {
   map_type: MapType;
   created_at: string;
   updated_at: string;
+  decorations?: unknown;
   node_count?: { count: number }[];
 }
 
@@ -158,13 +161,15 @@ export async function createProject(
 ): Promise<{ projectId: string; title: string; createdAt: string; updatedAt: string }> {
   const validated = validateFlatGraph(input.nodes, input.edges);
 
-  const { data, error } = await supabase.rpc('create_project_with_graph', {
+  const rpcName = input.decorations ? 'create_project_with_document' : 'create_project_with_graph';
+  const { data, error } = await supabase.rpc(rpcName, {
     p_title: input.title,
     p_description: input.description,
     p_source_text: input.sourceText,
     p_map_type: input.mapType,
     p_nodes: toDbNodesPayload(validated.nodes),
     p_edges: toDbEdgesPayload(validated.edges),
+    ...(input.decorations ? { p_decorations: input.decorations } : {}),
   });
 
   if (error) {
@@ -196,7 +201,9 @@ export async function getProjectById(
 ): Promise<ProjectDetail> {
   const { data: projectData, error: projectError } = await supabase
     .from('projects')
-    .select('project_id, user_id, title, description, map_type, created_at, updated_at')
+    .select(
+      'project_id, user_id, title, description, map_type, created_at, updated_at, decorations',
+    )
     .eq('project_id', projectId)
     .maybeSingle();
 
@@ -254,6 +261,17 @@ export async function getProjectById(
     relationLabel: row.relation_label,
   }));
 
+  let decorations: ValidatedEditorDecorations | null = null;
+  if (projectRow.decorations !== null && projectRow.decorations !== undefined) {
+    const parsedDecorations = EditorDecorationsSchema.safeParse(projectRow.decorations);
+    if (!parsedDecorations.success) {
+      throw new AppError('DB_ERROR', 'Dekorasi proyek tidak dapat dibaca.', {
+        cause: parsedDecorations.error,
+      });
+    }
+    decorations = parsedDecorations.data;
+  }
+
   const root = reassembleTreeFromNodes(nodes);
 
   return {
@@ -262,6 +280,7 @@ export async function getProjectById(
     root,
     nodes,
     edges,
+    decorations,
   };
 }
 
@@ -294,11 +313,13 @@ export async function saveProjectGraph(
     throw new AppError('FORBIDDEN', 'Anda tidak memiliki izin untuk mengubah proyek ini.');
   }
 
-  const { data: updatedAt, error: rpcError } = await supabase.rpc('save_project_graph', {
+  const rpcName = input.decorations ? 'save_project_document' : 'save_project_graph';
+  const { data: updatedAt, error: rpcError } = await supabase.rpc(rpcName, {
     p_project_id: projectId,
     p_nodes: toDbNodesPayload(validated.nodes),
     p_edges: toDbEdgesPayload(validated.edges),
     p_title: input.title ?? null,
+    ...(input.decorations ? { p_decorations: input.decorations } : {}),
   });
 
   if (rpcError) {
