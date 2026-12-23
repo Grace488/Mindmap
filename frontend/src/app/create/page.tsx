@@ -9,6 +9,7 @@ import {
   Check,
   FileText,
   Lock,
+  PlugZap,
   Sparkles,
   WifiOff,
 } from 'lucide-react';
@@ -16,7 +17,13 @@ import { AuthModal } from '@/components/AuthModal';
 import { LangSwitch, useLang, useTr } from '@/components/LangProvider';
 import { Mascot } from '@/components/Mascot';
 import { APP_LIMITS, UI_CLASSES } from '@/config/limits';
-import { ApiClientError, generateMindMap, getApiErrorTranslationKey } from '@/lib/api';
+import {
+  ApiClientError,
+  generateMindMap,
+  getApiErrorTranslationKey,
+  getBackendHealth,
+  type BackendHealth,
+} from '@/lib/api';
 import {
   buildHierarchyEdges,
   getDemoScenarios,
@@ -44,10 +51,31 @@ export default function CreateMindMapPage() {
   const [validationMsg, setValidationMsg] = useState<'empty' | 'over' | null>(null);
   const [tries, setTries] = useState(0);
   const [authOpen, setAuthOpen] = useState(false);
+  const [backendHealth, setBackendHealth] = useState<BackendHealth | null>(null);
+  const [backendUnavailable, setBackendUnavailable] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const isGeneratingRef = useRef(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const [textTouched, setTextTouched] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void getBackendHealth()
+      .then((health) => {
+        if (!active) return;
+        setBackendHealth(health);
+        setBackendUnavailable(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setBackendHealth(null);
+        setBackendUnavailable(true);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const textLength = text.length;
   const trimmedLength = text.trim().length;
@@ -55,6 +83,10 @@ export default function CreateMindMapPage() {
   const isNearLimit = textLength >= APP_LIMITS.warnTextLength && !isOverLimit;
   const isShort = trimmedLength > 0 && trimmedLength < APP_LIMITS.shortTextThreshold;
   const isBadInput = trimmedLength === 0 || isOverLimit;
+  const hasBackendSetupIssue =
+    backendUnavailable ||
+    (backendHealth !== null &&
+      (!backendHealth.configuration.supabase || !backendHealth.configuration.ai));
 
   useEffect(() => {
     if (stage !== 'loading') return;
@@ -208,7 +240,7 @@ export default function CreateMindMapPage() {
   }[errorKind];
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-5">
+    <div className="mx-auto max-w-6xl px-4 py-5 sm:py-8">
       <div className="mb-4 flex items-center justify-between gap-2">
         <Link href="/dashboard" className={UI_CLASSES.btnSecondary}>
           <ArrowLeft size={18} aria-hidden="true" />
@@ -217,12 +249,63 @@ export default function CreateMindMapPage() {
         <LangSwitch />
       </div>
 
-      <h1 className="mb-6 font-serif text-5xl tracking-[-0.005em] sm:text-6xl">
-        {tr('Buat')} <em>{tr('mind map')}</em>
-      </h1>
+      <main className="grid items-start gap-8 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-14">
+        <section className="mm-create-intro relative pt-5 lg:sticky lg:top-10 lg:pt-12">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-[#6B675F]">
+            {tr('DARI KUSUT JADI JELAS')}
+          </p>
+          <h1 className="mt-4 max-w-xl font-serif text-[clamp(3.2rem,7vw,5.5rem)] leading-[0.98] tracking-[-0.025em]">
+            {tr('Satu ide besar.')}
+            <br />
+            <em className="mm-marker-underline text-[#5E60E8]">{tr('Peta yang jelas.')}</em>
+          </h1>
+          <p className="mt-5 max-w-md text-base leading-relaxed text-[#6B675F] sm:text-lg">
+            {tr('Tuangkan catatanmu. Biar AI merapikan hubungan antaride, lalu kamu lanjutkan dengan caramu.')}
+          </p>
+
+          <div className="relative mt-8 hidden h-[270px] max-w-[500px] lg:mt-12 lg:block">
+            <svg
+              className="absolute inset-0 h-full w-full overflow-visible"
+              viewBox="0 0 480 270"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path className="mm-map-line" pathLength="1" d="M105 136C170 136 166 53 239 53" stroke="#8F91F6" strokeWidth="3" strokeLinecap="round" />
+              <path className="mm-map-line" pathLength="1" d="M105 136H239" stroke="#E3A95B" strokeWidth="3" strokeLinecap="round" style={{ animationDelay: '460ms' }} />
+              <path className="mm-map-line" pathLength="1" d="M105 136C170 136 166 220 239 220" stroke="#80A77D" strokeWidth="3" strokeLinecap="round" style={{ animationDelay: '620ms' }} />
+              <path className="mm-map-line" pathLength="1" d="M315 53C363 53 354 88 405 88" stroke="#B5B1A5" strokeWidth="2" strokeLinecap="round" style={{ animationDelay: '820ms' }} />
+              <path className="mm-map-line" pathLength="1" d="M315 220C363 220 354 185 405 185" stroke="#B5B1A5" strokeWidth="2" strokeLinecap="round" style={{ animationDelay: '980ms' }} />
+            </svg>
+            <div className="mm-map-node absolute left-[1%] top-[39%] z-10 rounded-2xl border-2 border-[#141414] bg-[#F7D5B3] px-4 py-3 font-semibold -rotate-2">
+              {tr('Ide utama')}
+            </div>
+            <div className="mm-map-node absolute left-[43%] top-[7%] z-10 rounded-2xl border border-[#DAD6CC] bg-[#E5E4FF] px-4 py-3 text-sm font-semibold rotate-2">
+              {tr('Tujuan')}
+            </div>
+            <div className="mm-map-node absolute left-[43%] top-[39%] z-10 rounded-2xl border border-[#DAD6CC] bg-white px-4 py-3 text-sm font-semibold -rotate-1">
+              {tr('Langkah')}
+            </div>
+            <div className="mm-map-node absolute left-[43%] top-[72%] z-10 rounded-2xl border border-[#DAD6CC] bg-[#DDEBDD] px-4 py-3 text-sm font-semibold rotate-1">
+              {tr('Risiko')}
+            </div>
+            <div className="mm-map-node absolute left-[83%] top-[24%] z-10 rounded-xl border border-[#DAD6CC] bg-white/90 px-3 py-2 text-xs font-semibold -rotate-2" style={{ animationDelay: '1s' }}>
+              {tr('PIC')}
+            </div>
+            <div className="mm-map-node absolute left-[83%] top-[60%] z-10 rounded-xl border border-[#DAD6CC] bg-[#FFF2D6] px-3 py-2 text-xs font-semibold rotate-2" style={{ animationDelay: '1.12s' }}>
+              {tr('Rencana cadangan')}
+            </div>
+            <div className="mm-sparkle absolute right-[4%] top-[18%] font-hand text-4xl text-[#E3A95B]" aria-hidden="true">✳</div>
+            <div className="mm-sparkle absolute bottom-[2%] right-[8%] font-hand text-3xl text-[#5E60E8]" aria-hidden="true" style={{ animationDelay: '900ms' }}>✦</div>
+            <span className="absolute bottom-0 left-1 font-hand -rotate-3 text-[26px] font-semibold text-[#5E60E8]">
+              {tr('Tempel. Tata. Selesai.')}
+            </span>
+          </div>
+        </section>
+
+        <section className="min-w-0 lg:pt-8">
 
       {stage === 'loading' ? (
-        <div className={`${UI_CLASSES.card} p-8 text-center`}>
+        <div className={`${UI_CLASSES.card} mm-form-card p-8 text-center`}>
           <Mascot className="mm-fl mx-auto w-36" />
           <p aria-live="polite" className="mt-3 text-xl font-semibold">
             {tr(LOADING_STEPS[loadingStep] ?? 'Membaca teks')}...
@@ -242,7 +325,7 @@ export default function CreateMindMapPage() {
           </button>
         </div>
       ) : stage === 'error' ? (
-        <div role="alert" className="rounded-[28px] border-2 border-red-200 bg-red-50 p-6">
+        <div role="alert" className="mm-form-card rounded-[28px] border-2 border-red-200 bg-red-50 p-6">
           <div className="flex items-center gap-2 text-lg font-semibold text-red-700">
             {errorKind === 'offline' ? (
               <WifiOff size={20} aria-hidden="true" />
@@ -307,7 +390,35 @@ export default function CreateMindMapPage() {
             )}
         </div>
       ) : (
-        <div className={`${UI_CLASSES.card} space-y-5 p-5`}>
+        <div className={`${UI_CLASSES.card} mm-form-card space-y-5 p-5 sm:p-7`}>
+          <div
+            role={hasBackendSetupIssue ? 'alert' : 'status'}
+            className={`flex items-start gap-2 rounded-2xl border px-4 py-3 text-sm font-semibold ${
+              hasBackendSetupIssue
+                ? 'border-amber-300 bg-amber-50 text-amber-950'
+                : 'border-[#DAD6CC] bg-white/70 text-[#6B675F]'
+            }`}
+          >
+            {backendUnavailable ? (
+              <WifiOff size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <PlugZap size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
+            )}
+            <span>
+              {backendUnavailable
+                ? tr('Backend belum terhubung. Jalankan backend di port 3001.')
+                : !backendHealth
+                  ? tr('Memeriksa koneksi backend...')
+                  : !backendHealth.configuration.supabase
+                    ? tr('Supabase belum dikonfigurasi di backend.')
+                    : !backendHealth.configuration.ai
+                      ? tr('Tambahkan API key {provider} di backend/.env.local untuk memakai AI.', {
+                          provider: backendHealth.configuration.aiProvider,
+                        })
+                      : tr('Backend dan konfigurasi AI sudah siap.')}
+            </span>
+          </div>
+
           <div>
             <label htmlFor="create-title" className="font-semibold">
               {tr('Judul mind map')}
@@ -374,7 +485,7 @@ export default function CreateMindMapPage() {
                       setTries(0);
                       setValidationMsg(null);
                     }}
-                    className="min-h-[36px] cursor-pointer rounded-full border border-[#DAD6CC] bg-white/70 px-3 text-xs font-semibold text-[#2B2A27] transition hover:bg-white"
+                    className="mm-button-motion min-h-[36px] cursor-pointer rounded-full border border-[#DAD6CC] bg-white/70 px-3 text-xs font-semibold text-[#2B2A27] transition hover:bg-white"
                   >
                     {preset.tabLabel}
                   </button>
@@ -440,9 +551,9 @@ export default function CreateMindMapPage() {
                     role="radio"
                     aria-checked={selected}
                     onClick={() => setMapType(option.value)}
-                    className={`min-h-[44px] cursor-pointer rounded-2xl border-2 p-3 text-left transition ${
+                    className={`mm-button-motion min-h-[44px] cursor-pointer rounded-2xl border-2 p-3 text-left transition ${
                       selected
-                        ? 'border-[#141414] bg-white'
+                        ? 'mm-option-selected border-[#141414] bg-white'
                         : 'border-[#D3CFC4] bg-white hover:bg-[#F1EEE7]'
                     }`}
                   >
@@ -477,6 +588,8 @@ export default function CreateMindMapPage() {
           </button>
         </div>
       )}
+        </section>
+      </main>
 
       {authOpen && (
         <AuthModal
