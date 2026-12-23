@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { parseLimits } from '@/config/limits';
 import { AppError, ERROR_STATUS_MAP, toAppError } from '@/lib/errors';
+import { getHealthConfiguration } from '@/lib/health';
 import { fail, ok } from '@/lib/response';
 import { GET as healthGET } from '../../app/api/health/route';
 
@@ -124,6 +125,27 @@ describe('Stage 1 Setup — limits, errors, response, health', () => {
       expect(body.data.status).toBe('ok');
       expect(body.data.service).toBe('mindmap-ai-backend');
       expect(typeof body.data.timestamp).toBe('string');
+      expect(body.data.configuration).toEqual(getHealthConfiguration());
+    });
+
+    it('melaporkan dependency yang sudah atau belum dikonfigurasi tanpa mengembalikan secret', () => {
+      expect(
+        getHealthConfiguration({
+          NEXT_PUBLIC_SUPABASE_URL: 'https://project.supabase.co',
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: 'public-anon-key',
+          LLM_PROVIDER: 'anthropic',
+          ANTHROPIC_API_KEY: 'private-api-key',
+        }),
+      ).toEqual({ supabase: true, aiProvider: 'anthropic', ai: true });
+
+      expect(
+        getHealthConfiguration({
+          NEXT_PUBLIC_SUPABASE_URL: 'https://your-project-id.supabase.co',
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: 'your-supabase-anon-key',
+          LLM_PROVIDER: 'openai',
+          OPENAI_API_KEY: '',
+        }),
+      ).toEqual({ supabase: false, aiProvider: 'openai', ai: false });
     });
   });
 });
