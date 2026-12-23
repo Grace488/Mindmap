@@ -1,4 +1,5 @@
 import { ok } from '@/lib/response';
+import { getHealthConfiguration } from '@/lib/health';
 
 export const dynamic = 'force-dynamic';
 
@@ -7,10 +8,15 @@ export interface HealthData {
   service: string;
   timestamp: string;
   environment: string;
+  configuration: {
+    supabase: boolean;
+    aiProvider: string;
+    ai: boolean;
+  };
 }
 
 /**
- * GET /api/health — Memeriksa status ketersediaan layanan backend.
+ * GET /api/health — Memeriksa layanan backend dan kelengkapan konfigurasi dependency.
  */
 export async function GET() {
   const data: HealthData = {
@@ -18,6 +24,7 @@ export async function GET() {
     service: 'mindmap-ai-backend',
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV ?? 'development',
+    configuration: getHealthConfiguration(),
   };
 
   return ok(data);
