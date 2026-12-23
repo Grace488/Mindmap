@@ -128,6 +128,26 @@ describe('Layanan LLM, Prompt, & Parse/Repair', () => {
     expect(expanded.children.every((c) => c.id.startsWith('tmp_'))).toBe(true);
     expect(expanded.children.some((c) => c.label === 'Sudah Ada')).toBe(false);
 
+    const insufficientProvider: LLMProvider = {
+      modelName: 'mock-gpt',
+      generateJSON: vi.fn().mockResolvedValue(
+        JSON.stringify({
+          root: {
+            id: 'target',
+            label: 'Topik',
+            description: '',
+            children: [
+              { id: '1', label: 'Anak Baru 1', description: '', children: [] },
+              { id: '2', label: 'Anak Baru 2', description: '', children: [] },
+            ],
+          },
+        }),
+      ),
+    };
+    await expect(expandMindMapNode(input, insufficientProvider)).rejects.toMatchObject({
+      code: 'LLM_INVALID_OUTPUT',
+    });
+
     // Node di kedalaman maksimal (4) harus ditolak
     expect(() =>
       parseExpandInput({

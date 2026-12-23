@@ -6,8 +6,8 @@ import { MapTypeSchema } from './common';
 import type { MapType } from '@/types/mindmap';
 
 const GenerateBodyShapeSchema = z.object({
-  title: z.string({ required_error: 'Judul wajib diisi.' }),
-  text: z.string({ required_error: 'Teks sumber wajib diisi.' }),
+  title: z.string({ error: 'Judul wajib diisi.' }).max(400),
+  text: z.string({ error: 'Teks sumber wajib diisi.' }).max(limits.maxTextLength * 4),
   mapType: MapTypeSchema.optional().default('summary'),
 });
 
