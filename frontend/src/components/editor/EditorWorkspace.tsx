@@ -1268,10 +1268,14 @@ function EditorWorkspaceInner({
 
     if (dimensionChanges.length > 0) {
       setNodeMeasurements((previous) => {
-        const next = { ...previous };
+        let next = previous;
         for (const change of dimensionChanges) {
           if (change.type === 'dimensions' && change.dimensions) {
-            next[change.id] = change.dimensions;
+            const { width, height } = change.dimensions;
+            const current = next[change.id];
+            if (current?.width === width && current.height === height) continue;
+            if (next === previous) next = { ...previous };
+            next[change.id] = { width, height };
           }
         }
         return next;

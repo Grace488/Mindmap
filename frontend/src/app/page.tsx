@@ -598,59 +598,65 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="relative mt-28 overflow-hidden border-t border-dashed border-[#CFCABD] bg-[#ECE9E1]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-32 h-72 w-72 rounded-full bg-[#E5E4FF]/70 blur-3xl"
-        />
-        <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-[1fr_auto] sm:items-center sm:py-14">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#DAD6CC] bg-[#FFFCF1] px-4 py-2">
-              <Logo />
-              <span className="font-serif text-xl">MindMap AI</span>
+      <footer className="mt-48 border-y border-[#DAD6CC] bg-[#E5E4FF]">
+        <div className="mx-auto max-w-6xl">
+          <div className="relative grid min-h-[260px] items-center gap-6 px-4 py-8 sm:px-6 sm:py-10 md:grid-cols-[1fr_0.85fr]">
+            <div className="relative z-10">
+              <div className="flex items-center gap-2">
+                <Logo />
+                <span className="font-serif text-xl">MindMap AI</span>
+              </div>
+              <h2 className="font-hand mt-6 max-w-lg text-[clamp(2.7rem,6vw,4.6rem)] font-semibold leading-[0.88] text-[#5E60E8]">
+                {tr('Ide besar, langkah jelas.')}
+              </h2>
+              <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#514F84]">
+                {tr('Tempat untuk mengubah catatan yang berantakan menjadi arah yang mudah diikuti.')}
+              </p>
             </div>
-            <p className="font-hand mt-4 text-2xl font-semibold text-[#5E60E8]">
-              {tr('Ide besar, langkah jelas.')}
-            </p>
-            <p className="mt-1 max-w-sm text-sm leading-relaxed text-[#6B675F]">
-              {tr('Tempat untuk mengubah catatan yang berantakan menjadi arah yang mudah diikuti.')}
-            </p>
-            <span className={`${MICRO} mt-6 block text-[10px]`}>© 2026 MindMap AI</span>
-          </div>
 
-          <div className="flex flex-col items-start gap-4 sm:items-end">
             <svg
               aria-hidden="true"
-              viewBox="0 0 230 78"
-              className="h-[78px] w-[230px] max-w-full"
+              viewBox="0 0 420 250"
+              className="pointer-events-none mx-auto w-full max-w-[390px] md:col-start-2 md:row-start-1"
               fill="none"
             >
               <path
-                d="M17 39C45 39 40 18 73 18H113M73 39H145M73 60H113C132 60 129 39 157 39H210"
-                stroke="#7779EF"
-                strokeWidth="2.5"
+                d="M40 126C90 126 86 122 131 122C177 122 162 56 226 56H287M131 122C180 122 180 190 229 190H287M287 56C330 56 317 98 360 98M287 190C332 190 325 150 360 150"
+                stroke="#6668E8"
+                strokeWidth="5"
                 strokeLinecap="round"
-                strokeDasharray="5 6"
+                strokeDasharray="1 1"
               />
-              <rect x="4" y="27" width="25" height="24" rx="7" fill="#F9E8D8" stroke="#2B2A27" strokeWidth="1.5" />
-              <rect x="103" y="6" width="27" height="24" rx="7" fill="#E5E4FF" stroke="#2B2A27" strokeWidth="1.5" />
-              <rect x="135" y="27" width="27" height="24" rx="7" fill="#DDEBDD" stroke="#2B2A27" strokeWidth="1.5" />
-              <rect x="103" y="48" width="27" height="24" rx="7" fill="#F5E0EA" stroke="#2B2A27" strokeWidth="1.5" />
-              <circle cx="211" cy="39" r="10" fill="#F2B84B" stroke="#2B2A27" strokeWidth="1.5" />
-              <path d="m187 13 3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#F2B84B" stroke="#2B2A27" strokeWidth="1.2" />
+              <path d="M41 121c28-2 53 4 89 0" stroke="#8F91F6" strokeWidth="2" strokeLinecap="round" />
+              <g stroke="#2B2A27" strokeWidth="3" strokeLinejoin="round">
+                <path d="m17 102 39-2 3 48-40 1z" fill="#F9E8D8" transform="rotate(-4 38 125)" />
+                <path d="m202 32 48-3 2 50-48 2z" fill="#FFFCF1" transform="rotate(3 226 56)" />
+                <path d="m266 99 48-2 1 50-49 2z" fill="#DDEBDD" transform="rotate(-3 290 124)" />
+                <path d="m202 165 49-2 2 51-49 1z" fill="#F5E0EA" transform="rotate(2 226 190)" />
+                <circle cx="367" cy="98" r="20" fill="#F9E8D8" />
+                <circle cx="367" cy="150" r="20" fill="#F5E0EA" />
+              </g>
+              <path d="m333 36 7 17 18 7-18 7-7 18-7-18-18-7 18-7z" fill="#F2B84B" stroke="#2B2A27" strokeWidth="2.5" />
+              <path d="m99 187 5 12 13 5-13 5-5 13-5-13-13-5 13-5z" fill="#F2B84B" stroke="#2B2A27" strokeWidth="2" />
+              <circle cx="137" cy="57" r="5" fill="#5E60E8" />
+              <circle cx="163" cy="190" r="4" fill="#5E60E8" />
             </svg>
-            <nav aria-label={tr('Tautan informasi')} className="flex flex-wrap gap-2">
+          </div>
+
+          <div className="flex flex-col gap-3 border-t border-dashed border-[#BDB9E8] px-4 py-4 text-xs text-[#6B675F] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <span className="font-semibold tracking-[0.12em]">© 2026 MINDMAP AI</span>
+            <nav aria-label={tr('Tautan informasi')} className="flex flex-wrap gap-x-5 gap-y-2">
               <button
                 type="button"
                 onClick={() => setInfoModal('privacy')}
-                className="min-h-[40px] cursor-pointer rounded-full border border-[#DAD6CC] bg-[#FFFCF1] px-4 text-sm text-[#514F49] transition hover:-translate-y-0.5 hover:border-[#9B9BF4] hover:text-[#141414]"
+                className="min-h-[36px] cursor-pointer underline decoration-[#AAA69C] underline-offset-4 transition hover:text-[#141414]"
               >
                 {tr('Kebijakan privasi')}
               </button>
               <button
                 type="button"
                 onClick={() => setInfoModal('contact')}
-                className="min-h-[40px] cursor-pointer rounded-full border border-[#DAD6CC] bg-[#FFFCF1] px-4 text-sm text-[#514F49] transition hover:-translate-y-0.5 hover:border-[#9B9BF4] hover:text-[#141414]"
+                className="min-h-[36px] cursor-pointer underline decoration-[#AAA69C] underline-offset-4 transition hover:text-[#141414]"
               >
                 {tr('Kontak')}
               </button>
