@@ -8,6 +8,8 @@ interface WindowCounter {
 
 const memoryBuckets = new Map<string, WindowCounter>();
 const inFlightRequests = new Map<string, Promise<unknown>>();
+const MAX_MEMORY_BUCKETS = 10_000;
+let memoryRequestCount = 0;
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -18,6 +20,19 @@ export interface RateLimitResult {
 
 function checkInMemoryWindow(key: string, maxRequests: number, windowMs: number): RateLimitResult {
   const now = Date.now();
+  memoryRequestCount += 1;
+  if (memoryRequestCount % 128 === 0) {
+    for (const [bucketKey, bucket] of memoryBuckets) {
+      if (now >= bucket.resetAtMs) memoryBuckets.delete(bucketKey);
+    }
+  }
+  if (!memoryBuckets.has(key) && memoryBuckets.size >= MAX_MEMORY_BUCKETS) {
+    throw new AppError(
+      'RATE_LIMIT_UNAVAILABLE',
+      'Penyimpanan batas permintaan lokal sedang penuh. Coba lagi sebentar lagi.',
+    );
+  }
+
   const existing = memoryBuckets.get(key);
 
   if (!existing || now >= existing.resetAtMs) {
@@ -58,6 +73,12 @@ async function checkUpstashWindow(
   const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
 
   if (!redisUrl || !redisToken) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new AppError(
+        'RATE_LIMIT_UNAVAILABLE',
+        'Rate limiter terdistribusi wajib dikonfigurasi untuk production.',
+      );
+    }
     return null;
   }
 
@@ -77,12 +98,16 @@ async function checkUpstashWindow(
     });
 
     if (!pipelineResponse.ok) {
-      return null;
+      throw new Error(`Upstash returned HTTP ${pipelineResponse.status}.`);
     }
 
     const results = (await pipelineResponse.json()) as Array<{ result?: number }>;
-    const count = Number(results[0]?.result ?? 1);
-    const ttl = Math.max(1, Number(results[2]?.result ?? windowSeconds));
+    const count = Number(results[0]?.result);
+    const ttlValue = Number(results[2]?.result);
+    if (!Number.isSafeInteger(count) || count < 1 || !Number.isFinite(ttlValue) || ttlValue < 0) {
+      throw new Error('Upstash returned an invalid rate-limit response.');
+    }
+    const ttl = Math.max(1, ttlValue);
 
     return {
       allowed: count <= maxRequests,
@@ -90,8 +115,12 @@ async function checkUpstashWindow(
       remaining: Math.max(0, maxRequests - count),
       retryAfterSeconds: ttl,
     };
-  } catch {
-    return null;
+  } catch (err) {
+    throw new AppError(
+      'RATE_LIMIT_UNAVAILABLE',
+      'Rate limiter terdistribusi sedang tidak tersedia. Coba lagi sebentar lagi.',
+      { cause: err },
+    );
   }
 }
 
@@ -178,4 +207,5 @@ export async function deduplicateInFlight<T>(key: string, work: () => Promise<T>
 export function __resetRateLimitForTests(): void {
   memoryBuckets.clear();
   inFlightRequests.clear();
+  memoryRequestCount = 0;
 }

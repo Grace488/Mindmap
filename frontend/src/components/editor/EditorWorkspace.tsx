@@ -89,7 +89,6 @@ import {
   clearPendingNewDraft,
   getGuestSaveAck,
   loadEditorBackup,
-  loadEditorDecorations,
   saveEditorBackup,
   saveEditorDecorations,
   saveProjectPreviewNodes,
@@ -160,6 +159,7 @@ interface EditorWorkspaceProps {
   initialSourceText: string | null;
   initialNodes: FlatMindMapNode[];
   initialEdges: MindMapEdge[];
+  initialDecorations: EditorDecorations;
   initialStatus: SaveStatus;
   showAiBanner: boolean;
 }
@@ -171,6 +171,7 @@ function EditorWorkspaceInner({
   initialSourceText,
   initialNodes,
   initialEdges,
+  initialDecorations,
   initialStatus,
   showAiBanner,
 }: EditorWorkspaceProps) {
@@ -205,15 +206,20 @@ function EditorWorkspaceInner({
   const [stampKind, setStampKind] = useState<StickerKind | null>(null);
   const [presentMode, setPresentMode] = useState(false);
   const decorationKey = projectId ?? 'new';
-  const [decorations, setDecorations] = useState<EditorDecorations>(() =>
-    loadEditorDecorations(initialProjectId ?? 'new'),
-  );
+  const [decorations, setDecorations] = useState<EditorDecorations>(initialDecorations);
   const [nodeMeasurements, setNodeMeasurements] = useState<
     Record<string, { width: number; height: number }>
   >({});
   const decorationsRef = useRef(decorations);
+  const persistedDecorationsRef = useRef(decorations);
   const isDraggingNodeRef = useRef(false);
   decorationsRef.current = decorations;
+
+  useEffect(() => {
+    if (persistedDecorationsRef.current !== decorations) {
+      setSaveStatus((current) => (current === 'saving' ? current : 'unsaved'));
+    }
+  }, [decorations]);
 
   useEffect(() => {
     if (isDraggingNodeRef.current) return;
@@ -748,6 +754,7 @@ function EditorWorkspaceInner({
       const cleanTitle = titleRef.current.trim() || 'Mind Map Tanpa Judul';
       const currentNodes = nodesRef.current;
       const currentEdgesSnapshot = edgesRef.current;
+      const currentDecorationsSnapshot = decorationsRef.current;
       if (currentNodes.length === 0) {
         showToast('err', tr('Tambahkan minimal satu node sebelum menyimpan.'));
         return false;
@@ -769,6 +776,7 @@ function EditorWorkspaceInner({
         const hasChangesDuringSave = () =>
           nodesRef.current !== currentNodes ||
           edgesRef.current !== currentEdgesSnapshot ||
+          decorationsRef.current !== currentDecorationsSnapshot ||
           (titleRef.current.trim() || 'Mind Map Tanpa Judul') !== cleanTitle;
 
         if (!projectId) {
@@ -779,10 +787,12 @@ function EditorWorkspaceInner({
             mapType: initialMapType,
             nodes: currentNodes,
             edges: currentEdges,
+            decorations: currentDecorationsSnapshot,
           });
           clearPendingNewDraft();
           clearEditorBackup('new');
           saveProjectPreviewNodes(created.projectId, currentNodes);
+          persistedDecorationsRef.current = currentDecorationsSnapshot;
           setProjectId(created.projectId);
           const hasNewChanges = hasChangesDuringSave();
           setSaveStatus(hasNewChanges ? 'unsaved' : 'saved');
@@ -805,9 +815,11 @@ function EditorWorkspaceInner({
           title: cleanTitle,
           nodes: currentNodes,
           edges: currentEdges,
+          decorations: currentDecorationsSnapshot,
         });
         const hasNewChanges = hasChangesDuringSave();
         if (!hasNewChanges) clearEditorBackup(projectId);
+        persistedDecorationsRef.current = currentDecorationsSnapshot;
         saveProjectPreviewNodes(projectId, currentNodes);
         setSaveStatus(hasNewChanges ? 'unsaved' : 'saved');
         if (!silent) {
@@ -2324,7 +2336,7 @@ function EditorWorkspaceInner({
       {modalState?.type === 'guest-save' && (
         <Modal title={tr('Simpan proyek ini?')} onClose={() => setModalState(null)}>
           <p className="font-semibold text-[#6B675F]">
-            {tr('Masuk dengan satu langkah agar proyek tersimpan permanen di akunmu, atau simpan sementara di browser sebagai tamu.')}
+            {tr('Proyek guest tersimpan di sesi ini. Buat akun dari sesi ini untuk mempertahankan akses; masuk ke akun lain tidak memindahkan proyek.')}
           </p>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             <button

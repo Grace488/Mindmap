@@ -57,7 +57,10 @@ export function DrawingOverlay({
       if (!active || !drawingRef.current) return;
       e.stopPropagation();
       const pt = screenToFlowPosition({ x: e.clientX, y: e.clientY });
-      setDraft((prev) => (prev ? [...prev, pt] : [pt]));
+      setDraft((prev) => {
+        if (!prev) return [pt];
+        return prev.length < 2000 ? [...prev, pt] : prev;
+      });
     },
     [active, screenToFlowPosition],
   );

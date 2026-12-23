@@ -23,7 +23,9 @@ Semua respons menggunakan amplop JSON konsisten:
 
 - Semua endpoint selain `GET /api/health` memerlukan sesi Supabase (cookie SSR atau header `Authorization: Bearer <access_token>`).
 - Untuk mode guest, frontend melakukan **Supabase Anonymous Sign-In** sehingga `auth.uid()` tetap valid dan Row Level Security (RLS) aktif.
+- Proyek guest terikat ke identitas guest saat ini. Buat akun dari sesi guest tersebut untuk mempertahankan akses; beralih ke akun lain tidak memindahkan proyek.
 - Permintaan dengan body JSON wajib menyertakan `Content-Type: application/json` (maksimal `1 MB`).
+- Untuk production, konfigurasi `UPSTASH_REDIS_REST_URL` dan `UPSTASH_REDIS_REST_TOKEN` wajib tersedia. Jika limiter terdistribusi tidak dapat dipakai, API mengembalikan `503 RATE_LIMIT_UNAVAILABLE` alih-alih memakai batas per-instance yang tidak konsisten.
 
 ## Daftar Kode Error
 
@@ -35,6 +37,7 @@ Semua respons menggunakan amplop JSON konsisten:
 | `NOT_FOUND`          | 404  | Proyek atau node tidak ditemukan                                       |
 | `INPUT_TOO_LONG`     | 413  | Judul > 100 karakter, teks > 8.000 karakter, atau body > 1 MB          |
 | `RATE_LIMITED`       | 429  | Batas permintaan/kuota tercapai (menyertakan header `Retry-After`)     |
+| `RATE_LIMIT_UNAVAILABLE` | 503 | Rate limiter terdistribusi belum dikonfigurasi atau tidak tersedia |
 | `LLM_TIMEOUT`        | 504  | Pemanggilan AI melebihi batas waktu (`30 detik`)                       |
 | `LLM_UNAVAILABLE`    | 502  | Layanan AI tidak tersedia / gangguan jaringan                          |
 | `LLM_INVALID_OUTPUT` | 502  | JSON AI tetap tidak valid setelah maks 1x perbaikan otomatis           |
@@ -160,7 +163,7 @@ Setiap proyek mencakup `nodeCount`, jumlah node tersimpan untuk ditampilkan pada
 
 ### 5. `POST /api/projects`
 
-Membuat proyek baru beserta seluruh node & edge awal dalam **satu transaksi atomik**.
+Membuat proyek baru beserta seluruh node, edge, dan dekorasi editor awal (bila dikirim) dalam **satu transaksi atomik**.
 
 **Request Body:**
 
@@ -184,15 +187,17 @@ Membuat proyek baru beserta seluruh node & edge awal dalam **satu transaksi atom
 }
 ```
 
+`decorations` opsional. Jika dikirim, field ini divalidasi dan disimpan bersama graph.
+
 **Response 201:** `{ "projectId": "...", "title": "...", "createdAt": "...", "updatedAt": "..." }`
 
 ### 6. `GET /api/projects/[id]`
 
-Membuka detail proyek milik pengguna beserta pohon `root` (dirakit kembali lewat `parentId`), `nodes`, dan `edges`.
+Membuka detail proyek milik pengguna beserta pohon `root` (dirakit kembali lewat `parentId`), `nodes`, `edges`, dan `decorations` (`null` untuk proyek lama yang belum menyimpan dekorasi ke server).
 
 ### 7. `PUT /api/projects/[id]`
 
-Menyimpan seluruh perubahan editor (`title` opsional, `nodes`, `edges`, posisi) dalam **satu transaksi atomik**.
+Menyimpan seluruh perubahan editor (`title` opsional, `nodes`, `edges`, posisi, dan `decorations` opsional) dalam **satu transaksi atomik**.
 
 **Request Body:**
 
@@ -200,11 +205,14 @@ Menyimpan seluruh perubahan editor (`title` opsional, `nodes`, `edges`, posisi) 
 {
   "title": "Judul Terbaru",
   "nodes": [ ... ],
-  "edges": [ ... ]
+  "edges": [ ... ],
+  "decorations": { "stickies": [], "stickers": [], "nodeColors": {}, "bgTheme": "dots", "labels": [], "sections": [], "tapes": [], "drawings": [] }
 }
 ```
 
 **Response 200:** `{ "projectId": "...", "updatedAt": "..." }`
+
+Sebelum menjalankan API terhadap database Supabase, terapkan semua migrasi pada `backend/supabase/migrations/`, termasuk `0002_editor_decorations.sql`.
 
 ### 8. `PATCH /api/projects/[id]`
 

@@ -164,6 +164,23 @@ const EN_DICT: Record<string, string> = {
     'Could not sign up. Check your email and password.',
   'Akun dibuat! Cek email bila verifikasi diaktifkan.':
     'Account created! Check your email if verification is enabled.',
+  'Akun ditautkan ke sesi guest. Proyek tetap terjaga; verifikasi email bila diminta.':
+    'Account linked to the guest session. Your projects are preserved; verify your email if prompted.',
+  'Gagal menghubungkan akun. Proyek tetap ada di sesi guest saat ini; periksa email atau gunakan alamat lain.':
+    'Could not link the account. Projects remain in this guest session; check your email or try another address.',
+  'Autentikasi gagal karena koneksi bermasalah. Periksa koneksi lalu coba lagi.':
+    'Authentication failed because of a connection issue. Check your connection and try again.',
+  'Mode guest gagal karena koneksi bermasalah. Periksa koneksi lalu coba lagi.':
+    'Guest mode failed because of a connection issue. Check your connection and try again.',
+  'Masuk ke akun lain akan mengganti sesi guest. Proyek guest tetap di sesi lama dan tidak dipindahkan.':
+    'Signing in to another account will replace this guest session. Guest projects remain in the old session and are not moved.',
+  'Masuk ke akun lain akan mengganti akun aktif. Proyek akun saat ini tidak dipindahkan.':
+    'Signing in to another account will replace the active account. Its projects are not moved.',
+  'Beralih ke sesi guest akan mengganti akun aktif. Proyek akun saat ini tidak dipindahkan.':
+    'Switching to a guest session will replace the active account. Its projects are not moved.',
+  'Tetap di sesi ini': 'Stay in this session',
+  'Lanjutkan dan ganti sesi': 'Continue and switch session',
+  'Anda sudah berada di sesi guest ini.': 'You are already in this guest session.',
   'Mode guest gagal dimulai. Pastikan Anonymous Sign-Ins aktif di Supabase.':
     'Could not start guest mode. Make sure Anonymous Sign-Ins are enabled in Supabase.',
   'Masuk sebagai tamu (guest)': 'Signed in as a guest',
@@ -200,14 +217,14 @@ const EN_DICT: Record<string, string> = {
   'Kata sandi': 'Password',
   'Minimal 6 karakter': 'At least 6 characters',
   'Lanjut tanpa daftar (Mode Guest)': 'Continue without an account (guest mode)',
-  'Mode guest menyimpan proyek sementara di sesi browser Anda saat ini.':
-    'Guest mode saves projects temporarily in your current browser session.',
+  'Mode guest menyimpan proyek di akun guest yang terkait sesi browser ini. Buat akun dari sesi ini agar akses proyek tetap terjaga.':
+    'Guest mode saves projects under the guest account linked to this browser session. Create an account from this session to keep access to the projects.',
   'Mindi, maskot MindMap AI': 'Mindi, the MindMap AI mascot',
   'MindMap AI, ke beranda': 'MindMap AI, go to home',
   'Ke beranda': 'Go to home',
   'Mind Map Baru': 'New Mind Map',
-  'Mode tamu: proyek tersimpan sementara di browser. Masuk untuk menyimpan permanen.':
-    'Guest mode: projects are saved temporarily in your browser. Sign in to save permanently.',
+  'Proyek tersimpan di sesi guest ini. Buat akun dari sesi ini agar aksesnya tetap terjaga; masuk ke akun lain tidak memindahkannya.':
+    'Projects are saved in this guest session. Create an account from this session to keep access; signing in to another account does not move them.',
   'Tutup info mode tamu': 'Close guest mode info',
   'Cari judul': 'Search by title',
   'Belum ada mind map': 'No mind maps yet',
@@ -327,13 +344,15 @@ const EN_DICT: Record<string, string> = {
   Keluar: 'Leave',
   'Simpan & keluar': 'Save & leave',
   'Simpan proyek ini?': 'Save this project?',
-  'Masuk dengan satu langkah agar proyek tersimpan permanen di akunmu, atau simpan sementara di browser sebagai tamu.':
-    'Sign in with one step to keep your project permanently in your account, or save it temporarily in your browser as a guest.',
+  'Proyek guest tersimpan di sesi ini. Buat akun dari sesi ini untuk mempertahankan akses; masuk ke akun lain tidak memindahkan proyek.':
+    'Guest projects are saved in this session. Create an account from this session to keep access; signing in to another account does not move them.',
   'Simpan sementara': 'Save temporarily',
   'Masuk & simpan': 'Sign in & save',
   'Sesi berakhir': 'Session expired',
   'Sesi berakhir atau gagal memulai sesi guest. Silakan masuk lagi.':
     'Your session expired or guest sign-in failed. Please sign in again.',
+  'Layanan pembatasan permintaan sedang tidak tersedia. Coba lagi sebentar lagi.':
+    'Request limiting is temporarily unavailable. Please try again shortly.',
   'Sesi berakhir. Masuk lagi untuk menyimpan. Perubahan di layar tetap aman.':
     'Your session expired. Sign in again to save. Your changes on screen are safe.',
   Nanti: 'Later',

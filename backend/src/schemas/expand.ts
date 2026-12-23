@@ -5,15 +5,22 @@ import { sanitizeDescription, sanitizeInlineText } from '@/lib/sanitize';
 
 const ExpandBodySchema = z.object({
   node: z.object({
-    label: z.string({ required_error: 'Label node wajib diisi.' }),
-    description: z.string().optional().default(''),
+    label: z.string({ error: 'Label node wajib diisi.' }).max(500),
+    description: z.string().max(limits.maxNodeDescLength * 2).optional().default(''),
   }),
   parentContext: z
-    .union([z.string(), z.array(z.string())])
+    .union([
+      z.string().max(1000),
+      z.array(z.string().max(limits.maxNodeLabelLength * 2)).max(limits.maxTreeDepth),
+    ])
     .optional()
     .default(''),
-  instruction: z.string().optional().default(''),
-  existingChildLabels: z.array(z.string()).optional().default([]),
+  instruction: z.string().max(1000).optional().default(''),
+  existingChildLabels: z
+    .array(z.string().max(limits.maxNodeLabelLength * 2))
+    .max(limits.maxNodesPerGeneration)
+    .optional()
+    .default([]),
   currentDepth: z.number().int().min(1).max(10).optional().default(1),
 });
 

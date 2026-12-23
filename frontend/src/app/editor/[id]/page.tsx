@@ -10,7 +10,7 @@ import { EditorWorkspace } from '@/components/editor/EditorWorkspace';
 import { UI_CLASSES } from '@/config/limits';
 import { ApiClientError, getApiErrorTranslationKey, getProjectById } from '@/lib/api';
 import { buildHierarchyEdges } from '@/lib/mindmap-utils';
-import { loadPendingNewDraft } from '@/lib/storage';
+import { loadEditorDecorations, loadPendingNewDraft, type EditorDecorations } from '@/lib/storage';
 import type { FlatMindMapNode, MapType, MindMapEdge, SaveStatus } from '@/types/mindmap';
 
 interface LoadedState {
@@ -20,8 +20,22 @@ interface LoadedState {
   sourceText: string | null;
   nodes: FlatMindMapNode[];
   edges: MindMapEdge[];
+  decorations: EditorDecorations;
   status: SaveStatus;
   showAiBanner: boolean;
+}
+
+function hasLocalDecorations(decorations: EditorDecorations): boolean {
+  return (
+    decorations.stickies.length > 0 ||
+    decorations.stickers.length > 0 ||
+    Object.keys(decorations.nodeColors).length > 0 ||
+    decorations.bgTheme !== 'dots' ||
+    decorations.labels.length > 0 ||
+    decorations.sections.length > 0 ||
+    decorations.tapes.length > 0 ||
+    decorations.drawings.length > 0
+  );
 }
 
 export default function EditorPage() {
@@ -55,6 +69,7 @@ export default function EditorPage() {
             nodes: draft.nodes,
             edges:
               draft.edges.length > 0 ? draft.edges : buildHierarchyEdges(draft.nodes),
+            decorations: loadEditorDecorations('new'),
             status: 'unsaved',
             showAiBanner: draft.fromAi,
           });
@@ -70,6 +85,8 @@ export default function EditorPage() {
       try {
         const project = await getProjectById(rawId);
         if (!active) return;
+        const decorations =
+          project.decorations ?? loadEditorDecorations(project.projectId);
         setLoaded({
           projectId: project.projectId,
           title: project.title,
@@ -78,7 +95,11 @@ export default function EditorPage() {
           nodes: project.nodes,
           edges:
             project.edges.length > 0 ? project.edges : buildHierarchyEdges(project.nodes),
-          status: 'saved',
+          decorations,
+          status:
+            project.decorations === null && hasLocalDecorations(decorations)
+              ? 'unsaved'
+              : 'saved',
           showAiBanner: false,
         });
       } catch (err) {
@@ -153,6 +174,7 @@ export default function EditorPage() {
       initialSourceText={loaded.sourceText}
       initialNodes={loaded.nodes}
       initialEdges={loaded.edges}
+      initialDecorations={loaded.decorations}
       initialStatus={loaded.status}
       showAiBanner={loaded.showAiBanner}
     />

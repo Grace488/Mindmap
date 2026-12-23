@@ -204,10 +204,10 @@ export async function expandMindMapNode(
     });
   }
 
-  if (children.length === 0) {
+  if (children.length < limits.expandMinChildren) {
     throw new AppError(
       'LLM_INVALID_OUTPUT',
-      'AI tidak menghasilkan subtopik baru yang berbeda dari anak yang sudah ada. Silakan coba lagi dengan instruksi lebih spesifik.',
+      `AI hanya menghasilkan ${children.length} subtopik baru; minimal ${limits.expandMinChildren} diperlukan. Silakan coba lagi dengan instruksi lebih spesifik.`,
     );
   }
 

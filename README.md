@@ -62,6 +62,7 @@ Skema PostgreSQL/Supabase yang dibuat:
 - `generation_logs`: log pemanggilan AI (`operation_type`, `model_name`, `status`, `error_code`, `latency_ms`) — **tanpa menyimpan teks sumber pengguna** demi privasi.
 - **Row Level Security (RLS):** Aktif di seluruh tabel agar pengguna hanya bisa mengakses data miliknya sendiri (`auth.uid() = user_id`).
 - **RPC Transaksi Tunggal:** `create_project_with_graph` dan `save_project_graph` memastikan penyimpanan proyek dan seluruh node/edge berjalan atomik (gagal simpan tidak merusak data lama).
+- **Dekorasi Editor:** migrasi `0002_editor_decorations.sql` menambah penyimpanan sticky notes, section, label, stiker, warna node, gambar, dan tema kanvas sebagai bagian dari dokumen proyek. Terapkan seluruh SQL pada `backend/supabase/migrations/` sebelum menjalankan versi backend ini.
 
 ---
 
@@ -87,6 +88,7 @@ Skema PostgreSQL/Supabase yang dibuat:
 
 - **Autentikasi & Guest:** Memverifikasi sesi Supabase dari cookie SSR atau header `Authorization: Bearer <token>`, termasuk membedakan token kedaluwarsa (`401`). Mode guest didukung lewat Supabase Anonymous Sign-In agar RLS tetap aktif.
 - **Rate Limiting & Anti Klik Ganda:** Batas per pengguna pada `/api/generate` & `/api/expand` (`10 req/menit`, `100 req/hari`) dan `/api/projects` (`60 req/menit`) dengan header `Retry-After` (Upstash Redis atau fallback in-memory lokal), ditambah deduplikasi request in-flight bila tombol Generate ditekan dua kali bersamaan.
+- **Rate Limiter Production:** `UPSTASH_REDIS_REST_URL` dan `UPSTASH_REDIS_REST_TOKEN` wajib dikonfigurasi di production. Kegagalan Upstash dikembalikan sebagai `503`, tanpa fallback ke limiter per-instance yang tidak konsisten.
 - **Sanitasi & CORS:** Pembersihan tag HTML/script berbahaya & karakter kontrol (`sanitize.ts`), pembatasan ukuran body `1 MB` (`request.ts`), serta middleware CORS (`middleware.ts`) sesuai `ALLOWED_ORIGINS`.
 - **Testing:** Tersedia unit test & integration test (dengan mock Supabase & mock LLM) di `backend/tests/` mencakup seluruh skenario inti SKPL (`TC-01` s.d. `TC-11`).
 

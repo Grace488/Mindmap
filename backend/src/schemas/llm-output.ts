@@ -1,25 +1,17 @@
 import { z } from 'zod';
 import type { MindMapTreeNode } from '@/types/mindmap';
 
-interface LlmTreeNodeInput {
-  id: string;
-  label: string;
-  description?: string;
-  children?: LlmTreeNodeInput[];
-}
-
 /**
  * Skema tunggal keluaran terstruktur dari LLM:
  * { "root": { "id", "label", "description", "children": [...] } }
  */
-export const LlmTreeNodeSchema: z.ZodType<MindMapTreeNode, z.ZodTypeDef, LlmTreeNodeInput> = z.lazy(
-  () =>
-    z.object({
-      id: z.string().trim().min(1, 'ID node LLM wajib diisi.').max(128),
-      label: z.string().trim().min(1, 'Label node LLM wajib diisi.'),
-      description: z.string().optional().default(''),
-      children: z.array(LlmTreeNodeSchema).optional().default([]),
-    }),
+export const LlmTreeNodeSchema: z.ZodType<MindMapTreeNode> = z.lazy(() =>
+  z.object({
+    id: z.string().trim().min(1, 'ID node LLM wajib diisi.').max(128),
+    label: z.string().trim().min(1, 'Label node LLM wajib diisi.'),
+    description: z.string().optional().default(''),
+    children: z.array(LlmTreeNodeSchema).optional().default([]),
+  }),
 );
 
 export const LlmTreeOutputSchema = z.object({
