@@ -1,0 +1,10 @@
+- rapat tim senin bahas alur onboarding
+- user bingung pas verifikasi email
+- cek copy tombol dan pesan error
+- backend endpoint udah ada tapi blm dites semua
+- design minta state loading empty success
+- QA catat bug di android layar kecil
+- prioritas fix login dulu baru animasi
+- perlu sync sama support soal FAQ
+- release candidate target minggu dpn
+- kalau issue blocker kabari PM

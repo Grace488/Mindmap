@@ -30,6 +30,8 @@ export type { FlatNodeInput } from "./tree/fromFlat";
 
 export { generateMindMap } from "./generate";
 export type { GenerateDependencies } from "./generate";
+export { expandNode } from "./expand";
+export type { ExpandDependencies } from "./expand";
 export { getMockGenerate, getMockExpand } from "./mock/index";
 export { createMockClient } from "./mock/mockClient";
 export type { MockClientBehavior, MockClientOptions } from "./mock/mockClient";

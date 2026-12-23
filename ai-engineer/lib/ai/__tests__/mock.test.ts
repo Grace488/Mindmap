@@ -5,6 +5,8 @@ import { getMockExpand, getMockGenerate } from "../mock/index";
 import { createMockClient } from "../mock/mockClient";
 import { assertTree } from "../validate/checkBusinessRules";
 import { normalizeTree } from "../validate/normalize";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 
 const expansionInput = {
   node: { id: "n1", label: "Manajemen Waktu", description: "" },
@@ -13,6 +15,15 @@ const expansionInput = {
 };
 
 describe("fixture samples", () => {
+  it("menyediakan tepat sepuluh kasus evaluasi dengan file sumber yang ada", async () => {
+    const casesPath = resolve(process.cwd(), "eval/cases.json");
+    const cases = JSON.parse(await readFile(casesPath, "utf8")) as Array<{ file: string }>;
+    expect(cases).toHaveLength(10);
+    for (const item of cases) {
+      await expect(readFile(resolve(process.cwd(), "eval", item.file), "utf8")).resolves.toBeTruthy();
+    }
+  });
+
   it.each(["summary", "brainstorm", "plan"] as const)(
     "fixture %s valid, memenuhi ukuran, dan tidak berubah saat normalisasi",
     (type) => {

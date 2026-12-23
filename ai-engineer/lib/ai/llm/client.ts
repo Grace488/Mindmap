@@ -8,11 +8,13 @@ export interface CompleteJsonRequest {
   jsonSchema: object;
   timeoutMs: number;
   temperature?: number;
+  maxAttempts?: number;
 }
 
 export interface CompleteJsonResponse {
   text: string;
   model: string;
+  attempts?: number;
 }
 
 export interface LlmClient {

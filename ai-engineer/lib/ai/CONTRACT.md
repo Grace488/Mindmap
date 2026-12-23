@@ -40,7 +40,7 @@ export interface ExpandInput {
   ancestors: string[];           // label dari root sampai induk node
   existingChildren: string[];    // label anak yang sudah ada (jangan diulang)
   instruction?: string;          // opsional, maks 200 karakter
-  avoidLabels?: string[];        // opsional: label saran pratinjau sebelumnya (Regenerate)
+  avoidLabels?: string[];        // opsional: label saran pratinjau sebelumnya; Regenerate harus menghindarinya
   mapTitle?: string;
 }
 export interface ExpandResult {
@@ -55,6 +55,8 @@ export class AiError extends Error {
   userMessage: string;           // kalimat ramah berbahasa Indonesia, siap tampil
 }
 ```
+
+`avoidLabels` berisi label saran yang sudah ditampilkan pada pratinjau sebelumnya. Saat pengguna meminta Regenerate, ekspansi harus menghindari label-label tersebut (tanpa membedakan huruf besar-kecil) agar saran baru berbeda. Nilai ini hanya konteks untuk membuat saran dan tidak mengubah pohon atau kanvas.
 
 ### 3.2 Kode error
 

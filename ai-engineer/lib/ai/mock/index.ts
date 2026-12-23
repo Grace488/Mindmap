@@ -60,7 +60,7 @@ export function getMockExpand(input: ExpandInput): ExpandResult {
   const selected = shouldRegenerate ? regenerate : standard;
   const suggestions = normalizeSuggestions(
     selected.suggestions,
-    input.existingChildren,
+    [input.node.label, ...input.ancestors, ...input.existingChildren],
     input.avoidLabels,
   );
 

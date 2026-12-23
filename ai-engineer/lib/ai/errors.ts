@@ -12,6 +12,12 @@ export const AI_ERROR_MESSAGES = {
 
 export type AiErrorCode = keyof typeof AI_ERROR_MESSAGES;
 
+export interface AiErrorDebug {
+  status?: number;
+  providerMessage?: string;
+  url?: string;
+}
+
 const RETRYABLE_ERRORS = new Set<AiErrorCode>([
   "AI_TIMEOUT",
   "AI_RATE_LIMIT",
@@ -25,15 +31,21 @@ export class AiError extends Error {
   readonly retryable: boolean;
   readonly userMessage: string;
   readonly internalDetail: string | undefined;
+  readonly debug: AiErrorDebug | undefined;
 
-  constructor(code: AiErrorCode, internalDetail?: string) {
-    const userMessage = AI_ERROR_MESSAGES[code];
+  constructor(
+    code: AiErrorCode,
+    internalDetail?: string,
+    userMessage: string = AI_ERROR_MESSAGES[code],
+    debug?: AiErrorDebug,
+  ) {
     super(userMessage);
     this.name = "AiError";
     this.code = code;
     this.retryable = RETRYABLE_ERRORS.has(code);
     this.userMessage = userMessage;
     this.internalDetail = internalDetail;
+    this.debug = debug;
   }
 }
 

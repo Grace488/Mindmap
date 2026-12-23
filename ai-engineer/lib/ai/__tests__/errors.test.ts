@@ -26,4 +26,21 @@ describe("AiError", () => {
     expect(isAiError(new Error("error biasa"))).toBe(false);
     expect(isAiError(null)).toBe(false);
   });
+
+  it("semua userMessage AiError berbahasa Indonesia dan tidak memuat stack trace", () => {
+    const codes = Object.keys(AI_ERROR_MESSAGES) as AiErrorCode[];
+    for (const code of codes) {
+      const error = new AiError(code, "provider detail termasuk secret");
+      expect(error.userMessage).toMatch(/[a-zA-ZÀ-ÿ]/);
+      expect(error.userMessage).not.toMatch(/\bat\s+\w+\s*\(/i);
+      expect(error.userMessage).not.toContain("provider detail");
+    }
+  });
+
+  it("tidak menampilkan API key pada pesan ramah walau detail internal memuatnya", () => {
+    const apiKey = "test-secret-key-never-show";
+    const error = new AiError("AI_UNAVAILABLE", `provider failure: ${apiKey}`);
+    expect(error.userMessage).not.toContain(apiKey);
+    expect(error.message).not.toContain(apiKey);
+  });
 });

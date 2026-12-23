@@ -10,5 +10,5 @@
     "types": ["node"],
     "typeRoots": ["../lib/ai/node_modules/@types"]
   },
-  "include": ["./ai-try.ts", "../lib/ai/**/*.ts"]
+  "include": ["./ai-try.ts", "./ai-eval.ts", "../lib/ai/**/*.ts"]
 }

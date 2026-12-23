@@ -12,8 +12,15 @@ const environment = {
   mock: false,
 };
 
-function createClient(fetchImplementation: typeof fetch) {
-  return createOpenAiCompatibleClient(environment, { fetchImplementation });
+function createClient(fetchImplementation: typeof fetch, mode = "auto") {
+  const previousMode = process.env.LLM_JSON_MODE;
+  process.env.LLM_JSON_MODE = mode;
+  try {
+    return createOpenAiCompatibleClient(environment, { fetchImplementation });
+  } finally {
+    if (previousMode === undefined) delete process.env.LLM_JSON_MODE;
+    else process.env.LLM_JSON_MODE = previousMode;
+  }
 }
 
 afterEach(() => {
@@ -40,7 +47,7 @@ describe("OpenAI-compatible LLM client", () => {
         jsonSchema: { type: "object" },
         timeoutMs: 5000,
       }),
-    ).resolves.toEqual({ text: '{"root":{}}', model: "actual-model" });
+    ).resolves.toEqual({ text: '{"root":{}}', model: "actual-model", attempts: 1 });
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const body = JSON.parse(String(init.body)) as {
@@ -53,6 +60,146 @@ describe("OpenAI-compatible LLM client", () => {
     expect(body.model).toBe("test-model");
     expect(body.temperature).toBe(0.2);
     expect(body.response_format.json_schema.schema).toEqual({ type: "object" });
+  });
+
+  it("menyusun URL Groq tepat satu kali dan membuang query string", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ choices: [{ message: { content: "{}" } }] }), { status: 200 }),
+    );
+    const client = createOpenAiCompatibleClient(
+      { ...environment, baseUrl: "https://api.groq.com/openai/v1/chat/completions/?key=hidden" },
+      { fetchImplementation: fetchMock },
+    );
+
+    await client.completeJson({ system: "s", user: "u", jsonSchema: {}, timeoutMs: 5000 });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "https://api.groq.com/openai/v1/chat/completions",
+    );
+  });
+
+  it("membatasi pesan provider pada 300 karakter", async () => {
+    const providerMessage = `invalid request ${"x".repeat(500)}`;
+    const client = createClient(
+      vi.fn<typeof fetch>().mockResolvedValue(
+        new Response(JSON.stringify({ error: { message: providerMessage } }), { status: 400 }),
+      ),
+      "schema",
+    );
+    await expect(client.completeJson({
+      system: "system",
+      user: "user",
+      jsonSchema: {},
+      timeoutMs: 5000,
+    })).rejects.toMatchObject({ debug: { providerMessage: providerMessage.slice(0, 300) } });
+  });
+
+  it("menyimpan debug HTTP aman tanpa memasukkan detail ke userMessage atau log", async () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const providerMessage = "response_format json_schema is not supported by this endpoint";
+    const client = createClient(
+      vi.fn<typeof fetch>().mockResolvedValue(
+        new Response(JSON.stringify({ error: { message: providerMessage } }), { status: 400 }),
+      ),
+    );
+
+    try {
+      await client.completeJson({
+        system: "private system prompt",
+        user: "private user text",
+        jsonSchema: {},
+        timeoutMs: 5000,
+        maxAttempts: 1,
+      });
+      throw new Error("Request seharusnya gagal.");
+    } catch (error) {
+      expect(error).toMatchObject({
+        code: "AI_UNAVAILABLE",
+        debug: {
+          status: 400,
+          providerMessage,
+          url: "https://llm.example/v1/chat/completions",
+        },
+      });
+      expect((error as AiError).userMessage).not.toContain(providerMessage);
+      expect(JSON.stringify((error as AiError).debug)).not.toContain(environment.apiKey);
+      expect(JSON.stringify((error as AiError).debug)).not.toContain("private user text");
+      expect(JSON.stringify((error as AiError).debug)).not.toContain("private system prompt");
+    }
+
+    expect(JSON.stringify(log.mock.calls)).not.toContain(environment.apiKey);
+    expect(JSON.stringify(log.mock.calls)).not.toContain("private user text");
+  });
+
+  it("mengulang satu kali dengan json_object bila skema tidak didukung", async () => {
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: { message: "response_format json_schema is not supported" } }), {
+          status: 400,
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ choices: [{ message: { content: "{}" } }] }), { status: 200 }),
+      );
+    const client = createClient(fetchMock);
+
+    await expect(client.completeJson({
+      system: "system prompt",
+      user: "source text",
+      jsonSchema: { type: "object", properties: { root: { type: "string" } } },
+      timeoutMs: 5000,
+      maxAttempts: 2,
+    })).resolves.toMatchObject({ text: "{}", attempts: 2 });
+
+    const firstBody = JSON.parse(String(fetchMock.mock.calls[0][1]?.body)) as { response_format: { type: string } };
+    const secondBody = JSON.parse(String(fetchMock.mock.calls[1][1]?.body)) as {
+      response_format: { type: string };
+      messages: Array<{ role: string; content: string }>;
+    };
+    expect(firstBody.response_format.type).toBe("json_schema");
+    expect(secondBody.response_format).toEqual({ type: "json_object" });
+    expect(secondBody.messages[0].content).toContain('"root"');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("menerapkan LLM_JSON_MODE=object tanpa mengirim json_schema", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ choices: [{ message: { content: "{}" } }] }), { status: 200 }),
+    );
+    const client = createClient(fetchMock, "object");
+
+    await client.completeJson({ system: "system", user: "source", jsonSchema: { type: "object" }, timeoutMs: 5000 });
+
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body)) as {
+      response_format: { type: string };
+      messages: Array<{ role: string; content: string }>;
+    };
+    expect(body.response_format).toEqual({ type: "json_object" });
+    expect(body.messages[0].content).toContain('"type":"object"');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("meredaksi API key yang terpantul pada respons provider dari debug dan log", async () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const client = createClient(
+      vi.fn<typeof fetch>().mockResolvedValue(
+        new Response(JSON.stringify({ error: { message: `invalid credential ${environment.apiKey}` } }), {
+          status: 401,
+        }),
+      ),
+    );
+
+    try {
+      await client.completeJson({ system: "system", user: "user", jsonSchema: {}, timeoutMs: 5000 });
+      throw new Error("Request seharusnya gagal.");
+    } catch (error) {
+      const aiError = error as AiError;
+      expect(aiError.debug?.providerMessage).toBe("[redacted provider message]");
+      expect(aiError.userMessage).not.toContain(environment.apiKey);
+      expect(JSON.stringify(aiError.debug)).not.toContain(environment.apiKey);
+    }
+
+    expect(JSON.stringify(log.mock.calls)).not.toContain(environment.apiKey);
   });
 
   it("meneruskan temperature eksplisit dan menggunakan model konfigurasi bila respons tidak menyertakannya", async () => {
@@ -72,7 +219,7 @@ describe("OpenAI-compatible LLM client", () => {
         timeoutMs: 5000,
         temperature: 0.7,
       }),
-    ).resolves.toEqual({ text: "{}", model: "test-model" });
+    ).resolves.toMatchObject({ text: "{}", model: "test-model", attempts: 1 });
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(JSON.parse(String(init.body)).temperature).toBe(0.7);
   });
@@ -168,7 +315,7 @@ describe("OpenAI-compatible LLM client", () => {
   });
 
   it("factory memilih adapter konfigurasi dan mock client untuk mode mock", () => {
-    const keys = ["LLM_PROVIDER", "LLM_API_KEY", "LLM_MODEL", "LLM_BASE_URL", "MOCK_AI"];
+    const keys = ["LLM_PROVIDER", "LLM_API_KEY", "LLM_MODEL", "LLM_BASE_URL", "MOCK_AI", "LLM_JSON_MODE"];
     const previous = new Map(keys.map((key) => [key, process.env[key]]));
 
     try {
@@ -177,6 +324,7 @@ describe("OpenAI-compatible LLM client", () => {
       process.env.LLM_MODEL = environment.model;
       process.env.LLM_BASE_URL = environment.baseUrl;
       process.env.MOCK_AI = "false";
+      process.env.LLM_JSON_MODE = "auto";
       expect(createLlmClient()).toBeDefined();
 
       process.env.MOCK_AI = "true";

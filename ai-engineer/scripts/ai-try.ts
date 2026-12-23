@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { MindMapType, TreeNode } from "../lib/ai/types";
 
 const VALID_TYPES = new Set<MindMapType>(["summary", "brainstorm", "plan"]);
@@ -9,17 +10,58 @@ interface CliOptions {
   filePath: string;
   type: MindMapType;
   mock: boolean;
+  verbose: boolean;
+}
+
+let verbose = false;
+
+async function loadLocalEnv(): Promise<void> {
+  const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  for (const path of [resolve(repoRoot, ".env"), resolve(repoRoot, "lib/ai/.env")]) {
+    let contents: string;
+    try {
+      contents = await readFile(path, "utf8");
+    } catch {
+      continue;
+    }
+
+    for (const line of contents.split(/\r?\n/)) {
+      const match = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+      if (!match || process.env[match[1]] !== undefined) continue;
+      let value = match[2].trim();
+      if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+        value = value.slice(1, -1);
+      } else {
+        value = value.replace(/\s+#.*$/, "");
+      }
+      process.env[match[1]] = value;
+    }
+  }
+}
+
+async function readTextFile(path: string): Promise<string> {
+  const bytes = await readFile(path);
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) {
+    return new TextDecoder("utf-16le").decode(bytes.subarray(2));
+  }
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) {
+    return new TextDecoder("utf-16be").decode(bytes.subarray(2));
+  }
+  return new TextDecoder("utf-8").decode(bytes);
 }
 
 function parseArgs(args: string[]): CliOptions {
   let filePath: string | undefined;
   let type: MindMapType = "summary";
   let mock = false;
+  let verboseOption = false;
 
   for (let index = 0; index < args.length; index += 1) {
     const argument = args[index];
     if (argument === "--mock") {
       mock = true;
+    } else if (argument === "--verbose") {
+      verboseOption = true;
     } else if (argument === "--type") {
       const value = args[index + 1];
       if (!value || !VALID_TYPES.has(value as MindMapType)) {
@@ -37,10 +79,10 @@ function parseArgs(args: string[]): CliOptions {
   }
 
   if (!filePath) {
-    throw new Error("Penggunaan: npx tsx scripts/ai-try.ts <file> [--type summary|brainstorm|plan] [--mock]");
+    throw new Error("Penggunaan: npx tsx scripts/ai-try.ts <file> [--type summary|brainstorm|plan] [--mock] [--verbose]");
   }
 
-  return { filePath, type, mock };
+  return { filePath, type, mock, verbose: verboseOption };
 }
 
 function printOutline(node: TreeNode, depth: number): void {
@@ -51,8 +93,10 @@ function printOutline(node: TreeNode, depth: number): void {
 }
 
 async function main(): Promise<void> {
+  await loadLocalEnv();
   const options = parseArgs(process.argv.slice(2));
-  const text = await readFile(resolve(options.filePath), "utf8");
+  verbose = options.verbose;
+  const text = await readTextFile(resolve(options.filePath));
 
   if (options.mock) process.env.MOCK_AI = "true";
 
@@ -76,5 +120,12 @@ main().catch((error: unknown) => {
         : "Terjadi kesalahan saat membuat mind map.";
 
   console.error(`Gagal: ${message}`);
+  if (verbose && typeof error === "object" && error !== null) {
+    const details = error as { code?: unknown; debug?: unknown };
+    if (typeof details.code === "string") console.error(`Kode: ${details.code}`);
+    if (details.debug !== undefined) {
+      console.error(`Debug: ${JSON.stringify(details.debug, null, 2)}`);
+    }
+  }
   process.exitCode = 1;
 });

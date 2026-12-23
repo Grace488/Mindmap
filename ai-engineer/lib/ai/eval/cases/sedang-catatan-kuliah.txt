@@ -1,0 +1,7 @@
+Catatan kuliah: pengantar pengelolaan proyek. Sebuah proyek dimulai dengan memahami kebutuhan dan menyepakati hasil yang ingin dicapai. Tim perlu membedakan tujuan utama dari pekerjaan pendukung agar ruang lingkup tetap jelas. Setelah itu, pekerjaan dapat dipecah menjadi tugas yang lebih kecil, diberi urutan, perkiraan waktu, dan penanggung jawab. Rencana awal membantu koordinasi, tetapi perlu diperbarui ketika ditemukan informasi baru.
+
+Dalam pelaksanaan, komunikasi rutin membantu anggota tim berbagi kemajuan, hambatan, dan perubahan. Pertemuan sebaiknya memiliki agenda singkat dan catatan keputusan. Risiko dapat dicatat berdasarkan kemungkinan serta dampaknya, lalu ditinjau secara berkala. Tidak semua risiko dapat dihilangkan, namun tim dapat menyiapkan langkah respons dan menentukan siapa yang perlu dihubungi.
+
+Pemantauan kemajuan perlu menggunakan indikator yang relevan dengan tujuan proyek. Perbandingan antara rencana dan keadaan aktual dapat menunjukkan keterlambatan atau kebutuhan sumber daya tambahan. Jika perubahan ruang lingkup diajukan, tim perlu memahami konsekuensi terhadap waktu, biaya, mutu, dan beban kerja sebelum menyetujuinya.
+
+Penutupan proyek mencakup pemeriksaan hasil, serah terima, dokumentasi, dan refleksi. Evaluasi sebaiknya membahas hal yang berjalan baik serta hal yang perlu diperbaiki tanpa menyalahkan individu. Pelajaran yang diperoleh dapat digunakan untuk menyusun proses berikutnya. Catatan kuliah ini menekankan bahwa rencana, komunikasi, pemantauan, pengelolaan perubahan, dan evaluasi saling mendukung.
