@@ -152,7 +152,7 @@ export default function DashboardPage() {
       fromAi: true,
       createdAt: new Date().toISOString(),
     });
-    showToast('ok', 'Contoh dimuat ke editor');
+    showToast('ok', tr('Contoh dimuat ke editor'));
     router.push('/editor/new');
   };
 
@@ -165,7 +165,7 @@ export default function DashboardPage() {
         prev.map((p) => (p.projectId === renameTarget.id ? { ...p, ...updated } : p)),
       );
       setRenameTarget(null);
-      showToast('ok', 'Tersimpan');
+      showToast('ok', tr('Tersimpan'));
     } catch (err) {
       showToast(
         'err',
@@ -185,7 +185,7 @@ export default function DashboardPage() {
       await deleteProject(deleteTarget.projectId);
       setProjects((prev) => prev.filter((p) => p.projectId !== deleteTarget.projectId));
       setDeleteTarget(null);
-      showToast('ok', 'Proyek dihapus');
+      showToast('ok', tr('Proyek dihapus'));
     } catch (err) {
       showToast(
         'err',
@@ -289,7 +289,11 @@ export default function DashboardPage() {
       </div>
 
       {loading ? (
-        <div className={`${UI_CLASSES.card} mx-auto flex max-w-md flex-col items-center p-10 text-center`}>
+        <div
+          role="status"
+          aria-live="polite"
+          className={`${UI_CLASSES.card} mx-auto flex max-w-md flex-col items-center p-10 text-center`}
+        >
           <Loader2 size={28} className="animate-spin text-[#5E60E8]" aria-hidden="true" />
           <p className="mt-3 font-semibold text-[#6B675F]">{tr('Memuat daftar proyek...')}</p>
         </div>

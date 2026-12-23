@@ -251,7 +251,7 @@ export default function CreateMindMapPage() {
             )}
             {errorHeader.title}
           </div>
-          <p className="mt-1 font-semibold text-red-800">          {tr(errorHeader.desc)}</p>
+          <p className="mt-1 font-semibold text-red-800">{tr(errorHeader.desc)}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {errorKind === 'auth' ? (
               <button

@@ -538,13 +538,13 @@ function EditorWorkspaceInner({
       })
       .catch(() => {
         if (active) {
-          showToast('err', 'Sesi akun tidak dapat diperiksa. Simpan proyek secara manual.');
+          showToast('err', tr('Sesi akun tidak dapat diperiksa. Simpan proyek secara manual.'));
         }
       });
     return () => {
       active = false;
     };
-  }, [showToast]);
+  }, [showToast, tr]);
 
   useEffect(() => {
     const t1 = setTimeout(() => {
@@ -648,20 +648,20 @@ function EditorWorkspaceInner({
 
       const meta = computeNodeMeta(current);
       if ((meta[parentId]?.depth ?? 0) >= APP_LIMITS.maxTreeDepth - 1) {
-        showToast('info', 'Maksimum 4 tingkat. Node ini tidak bisa punya anak lagi.');
+        showToast('info', tr('Maksimum 4 tingkat. Node ini tidak bisa punya anak lagi.'));
         return [];
       }
 
       const room = APP_LIMITS.maxNodesPerGeneration - current.length;
       if (room <= 0) {
-        showToast('info', 'Maksimum 50 node tercapai. Hapus sebagian node untuk menambah.');
+        showToast('info', tr('Maksimum 50 node tercapai. Hapus sebagian node untuk menambah.'));
         return [];
       }
 
       let limitedItems = items;
       if (items.length > room) {
         limitedItems = items.slice(0, room);
-        showToast('info', `Hanya ${room} node yang muat (maksimum 50).`);
+        showToast('info', tr('Hanya {n} node yang muat (maksimum 50).', { n: room }));
       }
 
       const siblings = current.filter((n) => n.parentId === parentId);
@@ -693,7 +693,7 @@ function EditorWorkspaceInner({
       });
       return created.map((c) => c.id);
     },
-    [commitGraph, pushHistory, showToast],
+    [commitGraph, pushHistory, showToast, tr],
   );
 
   const handleAddSingleChild = useCallback(
@@ -728,7 +728,7 @@ function EditorWorkspaceInner({
       const target = nodesRef.current.find((n) => n.id === id);
       if (!target) return;
       if (!target.parentId) {
-        showToast('info', 'Node akar tidak bisa dihapus');
+        showToast('info', tr('Node akar tidak bisa dihapus'));
         return;
       }
       const descendants = getDescendantIds(nodesRef.current, id);
@@ -738,7 +738,7 @@ function EditorWorkspaceInner({
         executeDeleteNode(id);
       }
     },
-    [executeDeleteNode, showToast],
+    [executeDeleteNode, showToast, tr],
   );
 
   const performSave = useCallback(
@@ -749,14 +749,14 @@ function EditorWorkspaceInner({
       const currentNodes = nodesRef.current;
       const currentEdgesSnapshot = edgesRef.current;
       if (currentNodes.length === 0) {
-        showToast('err', 'Tambahkan minimal satu node sebelum menyimpan.');
+        showToast('err', tr('Tambahkan minimal satu node sebelum menyimpan.'));
         return false;
       }
 
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         setSaveStatus('failed');
-        showToast('err', 'Gagal menyimpan. Perubahan Anda masih ada di layar', {
-          label: 'Coba lagi',
+        showToast('err', tr('Gagal menyimpan. Perubahan Anda masih ada di layar'), {
+          label: tr('Coba lagi'),
           onClick: () => void performSave(afterSave),
         });
         return false;
@@ -790,8 +790,8 @@ function EditorWorkspaceInner({
             showToast(
               hasNewChanges ? 'info' : 'ok',
               hasNewChanges
-                ? 'Perubahan tersimpan. Ada edit baru yang belum tersimpan.'
-                : 'Tersimpan',
+                ? tr('Perubahan tersimpan. Ada edit baru yang belum tersimpan.')
+                : tr('Tersimpan'),
             );
           }
           // Gunakan router Next agar URL, state route, dan data editor tetap sinkron.
@@ -814,8 +814,8 @@ function EditorWorkspaceInner({
           showToast(
             hasNewChanges ? 'info' : 'ok',
             hasNewChanges
-              ? 'Perubahan tersimpan. Ada edit baru yang belum tersimpan.'
-              : 'Tersimpan',
+              ? tr('Perubahan tersimpan. Ada edit baru yang belum tersimpan.')
+              : tr('Tersimpan'),
           );
         }
         if (!hasNewChanges) afterSave?.();
@@ -826,12 +826,12 @@ function EditorWorkspaceInner({
           setModalState({ type: 'expired', afterSave });
         } else if (err instanceof ApiClientError) {
           showToast('err', getApiErrorMessage(err, tr), {
-            label: 'Coba lagi',
+            label: tr('Coba lagi'),
             onClick: () => void performSave(afterSave),
           });
         } else {
-          showToast('err', 'Gagal menyimpan. Perubahan Anda masih ada di layar', {
-            label: 'Coba lagi',
+          showToast('err', tr('Gagal menyimpan. Perubahan Anda masih ada di layar'), {
+            label: tr('Coba lagi'),
             onClick: () => void performSave(afterSave),
           });
         }
@@ -864,10 +864,13 @@ function EditorWorkspaceInner({
         await performSave(afterSave);
       } catch {
         setSaveStatus('failed');
-        showToast('err', 'Sesi akun tidak dapat diperiksa. Perubahan Anda masih aman di browser.');
+        showToast(
+          'err',
+          tr('Sesi akun tidak dapat diperiksa. Perubahan Anda masih aman di browser.'),
+        );
       }
     },
-    [performSave, projectId, showToast],
+    [performSave, projectId, showToast, tr],
   );
 
   // Deteksi status offline / online (otomatis coba simpan lagi saat terhubung kembali)
@@ -875,7 +878,7 @@ function EditorWorkspaceInner({
     const onOffline = () => setIsOffline(true);
     const onOnline = () => {
       setIsOffline(false);
-      showToast('ok', 'Terhubung kembali');
+      showToast('ok', tr('Terhubung kembali'));
       if (saveStatusRef.current === 'failed') {
         void performSave();
       }
@@ -886,13 +889,13 @@ function EditorWorkspaceInner({
       window.removeEventListener('offline', onOffline);
       window.removeEventListener('online', onOnline);
     };
-  }, [performSave, showToast]);
+  }, [performSave, showToast, tr]);
 
   const handleExportPng = useCallback(async () => {
     const targetEl = canvasWrapperRef.current?.querySelector('.react-flow') as HTMLElement | null;
     if (!targetEl) {
-      showToast('err', 'Gagal ekspor. Gambar gagal dibuat', {
-        label: 'Coba lagi',
+      showToast('err', tr('Gagal ekspor. Gambar gagal dibuat'), {
+        label: tr('Coba lagi'),
         onClick: () => void handleExportPng(),
       });
       return;
@@ -918,14 +921,14 @@ function EditorWorkspaceInner({
       anchor.download = `${slug}.png`;
       anchor.href = dataUrl;
       anchor.click();
-      showToast('ok', 'Gambar terunduh');
+      showToast('ok', tr('Gambar terunduh'));
     } catch {
-      showToast('err', 'Gagal ekspor. Gambar gagal dibuat', {
-        label: 'Coba lagi',
+      showToast('err', tr('Gagal ekspor. Gambar gagal dibuat'), {
+        label: tr('Coba lagi'),
         onClick: () => void handleExportPng(),
       });
     }
-  }, [showToast]);
+  }, [showToast, tr]);
 
   const handleCompleteLink = useCallback(
     (targetId: string) => {
@@ -938,15 +941,15 @@ function EditorWorkspaceInner({
       const targetNode = currentNodes.find((n) => n.id === targetId);
 
       if (!sourceNode || !targetNode || sourceId === targetId) {
-        showToast('info', 'Pilih node lain sebagai tujuan relasi');
+        showToast('info', tr('Pilih node lain sebagai tujuan relasi'));
         return;
       }
       if (targetNode.parentId === sourceId || sourceNode.parentId === targetId) {
-        showToast('info', 'Node ini sudah terhubung sebagai induk-anak');
+        showToast('info', tr('Node ini sudah terhubung sebagai induk-anak'));
         return;
       }
       if (edgesRef.current.some((e) => e.source === sourceId && e.target === targetId)) {
-        showToast('info', 'Relasi ini sudah ada');
+        showToast('info', tr('Relasi ini sudah ada'));
         return;
       }
 
@@ -958,9 +961,9 @@ function EditorWorkspaceInner({
         relationLabel: 'berhubungan',
       };
       commitGraph(currentNodes, [...edgesRef.current, newEdge]);
-      showToast('ok', 'Relasi ditambahkan');
+      showToast('ok', tr('Relasi ditambahkan'));
     },
-    [commitGraph, linkSourceId, pushHistory, showToast],
+    [commitGraph, linkSourceId, pushHistory, showToast, tr],
   );
 
   // Pintasan keyboard editor
@@ -2244,7 +2247,7 @@ function EditorWorkspaceInner({
             onApplyExpansion={(pid, items) => {
               const ids = addChildrenToParent(pid, items);
               if (ids.length > 0) {
-                showToast('ok', 'Subtopik ditambahkan');
+                showToast('ok', tr('Subtopik ditambahkan'));
               }
             }}
             nodeColor={decorations.nodeColors[selectedNode.id]}
@@ -2422,7 +2425,7 @@ function EditorWorkspaceInner({
                   setNodes(backup.nodes);
                   setEdges(backup.edges);
                   setSaveStatus('unsaved');
-                  showToast('info', 'Perubahan lokal dipulihkan');
+                  showToast('info', tr('Perubahan lokal dipulihkan'));
                 }
                 setModalState(null);
               }}
@@ -2441,7 +2444,10 @@ function EditorWorkspaceInner({
             void getCurrentUser()
               .then((user) => setAutoSaveEnabled(Boolean(user && !user.is_anonymous)))
               .catch(() =>
-                showToast('err', 'Sesi akun tidak dapat diperiksa. Simpan proyek secara manual.'),
+                showToast(
+                  'err',
+                  tr('Sesi akun tidak dapat diperiksa. Simpan proyek secara manual.'),
+                ),
               );
             const after = pendingAfterAuthRef.current ?? undefined;
             pendingAfterAuthRef.current = null;

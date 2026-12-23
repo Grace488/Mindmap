@@ -130,7 +130,11 @@ export default function EditorPage() {
 
   if (!loaded) {
     return (
-      <div className="relative flex min-h-screen flex-col items-center justify-center px-4 text-center">
+      <div
+        role="status"
+        aria-live="polite"
+        className="relative flex min-h-screen flex-col items-center justify-center px-4 text-center"
+      >
         <div className="absolute right-4 top-4">
           <LangSwitch />
         </div>

@@ -44,14 +44,14 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
           setErrorMsg('Email atau kata sandi salah. Periksa kembali lalu coba lagi.');
           return;
         }
-        showToast('ok', 'Berhasil masuk');
+        showToast('ok', tr('Berhasil masuk'));
       } else {
         const { error } = await supabase.auth.signUp({ email: email.trim(), password });
         if (error) {
           setErrorMsg('Gagal mendaftar. Periksa email dan kata sandi Anda.');
           return;
         }
-        showToast('ok', 'Akun dibuat! Cek email bila verifikasi diaktifkan.');
+        showToast('ok', tr('Akun dibuat! Cek email bila verifikasi diaktifkan.'));
       }
 
       onAuthenticated?.();
@@ -75,7 +75,7 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
         setErrorMsg('Mode guest gagal dimulai. Pastikan Anonymous Sign-Ins aktif di Supabase.');
         return;
       }
-      showToast('info', 'Masuk sebagai tamu (guest)');
+      showToast('info', tr('Masuk sebagai tamu (guest)'));
       onAuthenticated?.();
       onClose();
     } finally {

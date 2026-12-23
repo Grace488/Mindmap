@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { Caveat, Fraunces, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
-import { LangProvider, type AppLang } from '@/components/LangProvider';
+import { LangProvider } from '@/components/LangProvider';
+import type { AppLang } from '@/types/i18n';
 import { ToastProvider } from '@/components/ToastProvider';
 
 const plusJakartaSans = Plus_Jakarta_Sans({

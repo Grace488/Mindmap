@@ -1,5 +1,5 @@
 import { getAccessToken, isSupabaseConfigured } from '@/lib/supabase';
-import type { Translator } from '@/components/LangProvider';
+import type { Translator } from '@/types/i18n';
 import type {
   ExpandResponseData,
   FlatMindMapNode,
@@ -32,10 +32,17 @@ export class ApiClientError extends Error {
 const API_ERROR_TRANSLATIONS: Record<string, string> = {
   SUPABASE_NOT_CONFIGURED: 'Konfigurasi Supabase di frontend/.env.local belum diisi.',
   UNAUTHORIZED: 'Sesi berakhir atau gagal memulai sesi guest. Silakan masuk lagi.',
+  VALIDATION_ERROR: 'Sebagian data tidak sesuai. Periksa kembali isian Anda lalu coba lagi.',
+  INPUT_TOO_LONG: 'Teks terlalu panjang untuk diproses. Ringkas teks lalu coba lagi.',
   NETWORK_ERROR: 'Koneksi ke server terputus. Perubahan Anda tetap aman di browser.',
   NOT_FOUND: 'Proyek tidak ditemukan atau Anda tidak punya akses.',
   FORBIDDEN: 'Proyek tidak ditemukan atau Anda tidak punya akses.',
-  RATE_LIMITED: 'Batas penggunaan tercapai. Coba lagi nanti',
+  RATE_LIMITED: 'Batas penggunaan tercapai. Coba lagi nanti.',
+  LLM_TIMEOUT: 'Layanan AI terlalu lama merespons. Coba lagi sebentar lagi.',
+  LLM_UNAVAILABLE: 'Layanan AI sedang tidak tersedia. Coba lagi beberapa saat lagi.',
+  LLM_INVALID_OUTPUT: 'Hasil AI belum dapat disusun dengan benar. Coba lagi.',
+  DB_ERROR: 'Data gagal dimuat atau disimpan. Coba lagi.',
+  INTERNAL_ERROR: 'Terjadi gangguan pada server. Coba lagi nanti.',
 };
 
 export function getApiErrorTranslationKey(error: unknown): string {

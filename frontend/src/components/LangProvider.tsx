@@ -1,10 +1,9 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import type { AppLang, Translator } from '@/types/i18n';
 
-export type AppLang = 'id' | 'en';
-
-export const EN_DICT: Record<string, string> = {
+const EN_DICT: Record<string, string> = {
   'Lompat ke view': 'Jump to view',
   Buat: 'Create',
   'Cara kerja': 'How it works',
@@ -342,6 +341,8 @@ export const EN_DICT: Record<string, string> = {
   'Satu ide, selangkah lebih dekat.': 'One idea, one step closer.',
   'Gagal menyimpan. Perubahan Anda masih ada di layar':
     'Failed to save. Your changes are still on screen',
+  'Perubahan tersimpan. Ada edit baru yang belum tersimpan.':
+    'Changes saved. There are newer edits that are not saved yet.',
   'Gagal ekspor. Gambar gagal dibuat': "Export failed. The image couldn't be created",
   'Node baru': 'New node',
   berhubungan: 'related',
@@ -429,6 +430,20 @@ export const EN_DICT: Record<string, string> = {
   'Sesuaikan tampilan': 'Fit view',
   'Terjadi kesalahan saat menghubungi server. Silakan coba lagi.':
     'An error occurred while contacting the server. Please try again.',
+  'Sebagian data tidak sesuai. Periksa kembali isian Anda lalu coba lagi.':
+    'Some information is invalid. Check your entries and try again.',
+  'Teks terlalu panjang untuk diproses. Ringkas teks lalu coba lagi.':
+    'The text is too long to process. Shorten it and try again.',
+  'Layanan AI terlalu lama merespons. Coba lagi sebentar lagi.':
+    'The AI service took too long to respond. Please try again shortly.',
+  'Layanan AI sedang tidak tersedia. Coba lagi beberapa saat lagi.':
+    'The AI service is temporarily unavailable. Please try again shortly.',
+  'Hasil AI belum dapat disusun dengan benar. Coba lagi.':
+    'The AI could not produce a valid result. Please try again.',
+  'Data gagal dimuat atau disimpan. Coba lagi.':
+    'Data could not be loaded or saved. Please try again.',
+  'Terjadi gangguan pada server. Coba lagi nanti.':
+    'A server problem occurred. Please try again later.',
   'Koneksi ke server terputus. Perubahan Anda tetap aman di browser.':
     'Connection to the server was lost. Your changes are safe in the browser.',
   'Bagian': 'Section',
@@ -467,8 +482,6 @@ export const EN_DICT: Record<string, string> = {
   'Mode menggambar dengan krayon': 'Crayon drawing mode',
   'Klik kanvas untuk membubuhkan cap': 'Click the canvas to stamp',
 };
-
-export type Translator = (key: string, vars?: Record<string, string | number>) => string;
 
 function makeTranslator(lang: AppLang): Translator {
   return (key, vars) => {
