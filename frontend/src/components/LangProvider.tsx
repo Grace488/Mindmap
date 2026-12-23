@@ -151,6 +151,13 @@ const EN_DICT: Record<string, string> = {
     "The project was not found or you don't have access.",
   'Konfigurasi Supabase di frontend/.env.local belum diisi.':
     'Supabase is not configured in frontend/.env.local.',
+  'Backend belum terhubung. Jalankan backend di port 3001.':
+    'Backend is not connected. Start it on port 3001.',
+  'Memeriksa koneksi backend...': 'Checking backend connection...',
+  'Supabase belum dikonfigurasi di backend.': 'Supabase is not configured on the backend.',
+  'Tambahkan API key {provider} di backend/.env.local untuk memakai AI.':
+    'Add the {provider} API key to backend/.env.local to use AI.',
+  'Backend dan konfigurasi AI sudah siap.': 'Backend and AI are configured.',
   'Email atau kata sandi salah. Periksa kembali lalu coba lagi.':
     'Incorrect email or password. Check your details and try again.',
   'Gagal mendaftar. Periksa email dan kata sandi Anda.':
@@ -339,6 +346,15 @@ const EN_DICT: Record<string, string> = {
   'Proyek tidak ditemukan': 'Project not found',
   'Kembali ke Dashboard': 'Back to Dashboard',
   'Satu ide, selangkah lebih dekat.': 'One idea, one step closer.',
+  'DARI KUSUT JADI JELAS': 'FROM MESSY TO CLEAR',
+  'Satu ide besar.': 'One big idea.',
+  'Peta yang jelas.': 'A clearer map.',
+  'Tuangkan catatanmu. Biar AI merapikan hubungan antaride, lalu kamu lanjutkan dengan caramu.':
+    'Drop in your notes. Let AI connect the ideas, then take them wherever you want.',
+  'Ide utama': 'Main idea',
+  'PIC': 'Owner',
+  'Rencana cadangan': 'Backup plan',
+  'Tempel. Tata. Selesai.': 'Paste. Sort. Done.',
   'Gagal menyimpan. Perubahan Anda masih ada di layar':
     'Failed to save. Your changes are still on screen',
   'Perubahan tersimpan. Ada edit baru yang belum tersimpan.':
