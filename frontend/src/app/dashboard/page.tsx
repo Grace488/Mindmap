@@ -241,7 +241,7 @@ export default function DashboardPage() {
         >
           <Lock size={14} aria-hidden="true" />
           <span className="min-w-[200px] flex-1">
-            {tr('Mode tamu: proyek tersimpan sementara di browser. Masuk untuk menyimpan permanen.')}
+            {tr('Proyek tersimpan di sesi guest ini. Buat akun dari sesi ini agar aksesnya tetap terjaga; masuk ke akun lain tidak memindahkannya.')}
           </span>
           <button
             type="button"

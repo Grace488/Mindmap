@@ -23,10 +23,12 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [sessionSwitchWarning, setSessionSwitchWarning] = useState<string | null>(null);
+  const [pendingSessionAction, setPendingSessionAction] = useState<'login' | 'guest' | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitCredentials = async (allowSessionSwitch = false) => {
     setErrorMsg(null);
+    setSessionSwitchWarning(null);
 
     if (!isSupabaseConfigured()) {
       setErrorMsg('Konfigurasi Supabase di frontend/.env.local belum diisi.');
@@ -38,6 +40,24 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
 
     setBusy(true);
     try {
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      const currentUser = userData.user;
+
+      const switchingAwayFromCurrentSession =
+        mode === 'login' &&
+        currentUser &&
+        (currentUser.is_anonymous || currentUser.email?.toLowerCase() !== email.trim().toLowerCase());
+      if (switchingAwayFromCurrentSession && !allowSessionSwitch) {
+        setPendingSessionAction('login');
+        setSessionSwitchWarning(
+          currentUser.is_anonymous
+            ? 'Masuk ke akun lain akan mengganti sesi guest. Proyek guest tetap di sesi lama dan tidak dipindahkan.'
+            : 'Masuk ke akun lain akan mengganti akun aktif. Proyek akun saat ini tidak dipindahkan.',
+        );
+        return;
+      }
+
       if (mode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) {
@@ -46,23 +66,42 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
         }
         showToast('ok', tr('Berhasil masuk'));
       } else {
-        const { error } = await supabase.auth.signUp({ email: email.trim(), password });
+        const { error } = currentUser?.is_anonymous
+          ? await supabase.auth.updateUser({ email: email.trim(), password })
+          : await supabase.auth.signUp({ email: email.trim(), password });
         if (error) {
-          setErrorMsg('Gagal mendaftar. Periksa email dan kata sandi Anda.');
+          setErrorMsg(
+            currentUser?.is_anonymous
+              ? 'Gagal menghubungkan akun. Proyek tetap ada di sesi guest saat ini; periksa email atau gunakan alamat lain.'
+              : 'Gagal mendaftar. Periksa email dan kata sandi Anda.',
+          );
           return;
         }
-        showToast('ok', tr('Akun dibuat! Cek email bila verifikasi diaktifkan.'));
+        showToast(
+          'ok',
+          currentUser?.is_anonymous
+            ? tr('Akun ditautkan ke sesi guest. Proyek tetap terjaga; verifikasi email bila diminta.')
+            : tr('Akun dibuat! Cek email bila verifikasi diaktifkan.'),
+        );
       }
 
       onAuthenticated?.();
       onClose();
+    } catch {
+      setErrorMsg('Autentikasi gagal karena koneksi bermasalah. Periksa koneksi lalu coba lagi.');
     } finally {
       setBusy(false);
     }
   };
 
-  const handleGuest = async () => {
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void submitCredentials();
+  };
+
+  const handleGuest = async (allowSessionSwitch = false) => {
     setErrorMsg(null);
+    setSessionSwitchWarning(null);
     const supabase = getSupabaseClient();
     if (!supabase) {
       setErrorMsg('Konfigurasi Supabase di frontend/.env.local belum diisi.');
@@ -70,6 +109,21 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
     }
     setBusy(true);
     try {
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      if (userData.user?.is_anonymous) {
+        showToast('info', tr('Anda sudah berada di sesi guest ini.'));
+        onAuthenticated?.();
+        onClose();
+        return;
+      }
+      if (userData.user && !userData.user.is_anonymous && !allowSessionSwitch) {
+        setPendingSessionAction('guest');
+        setSessionSwitchWarning(
+          'Beralih ke sesi guest akan mengganti akun aktif. Proyek akun saat ini tidak dipindahkan.',
+        );
+        return;
+      }
       const { error } = await supabase.auth.signInAnonymously();
       if (error) {
         setErrorMsg('Mode guest gagal dimulai. Pastikan Anonymous Sign-Ins aktif di Supabase.');
@@ -78,6 +132,8 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
       showToast('info', tr('Masuk sebagai tamu (guest)'));
       onAuthenticated?.();
       onClose();
+    } catch {
+      setErrorMsg('Mode guest gagal karena koneksi bermasalah. Periksa koneksi lalu coba lagi.');
     } finally {
       setBusy(false);
     }
@@ -133,6 +189,7 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
               onClick={() => {
                 setMode('login');
                 setErrorMsg(null);
+                setSessionSwitchWarning(null);
               }}
               className={`min-h-[38px] cursor-pointer rounded-full px-5 text-sm font-semibold transition ${
                 mode === 'login' ? 'bg-[#141414] text-[#F5F3EE]' : 'text-[#2B2A27]'
@@ -145,6 +202,7 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
               onClick={() => {
                 setMode('register');
                 setErrorMsg(null);
+                setSessionSwitchWarning(null);
               }}
               className={`min-h-[38px] cursor-pointer rounded-full px-5 text-sm font-semibold transition ${
                 mode === 'register' ? 'bg-[#141414] text-[#F5F3EE]' : 'text-[#2B2A27]'
@@ -194,6 +252,44 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
               </p>
             )}
 
+            {sessionSwitchWarning && (
+              <div
+                role="alert"
+                className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-3 py-3 text-sm font-semibold text-amber-950"
+              >
+                <p>{tr(sessionSwitchWarning)}</p>
+                <div className="mt-3 flex flex-wrap justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSessionSwitchWarning(null);
+                      setPendingSessionAction(null);
+                    }}
+                    className={UI_CLASSES.btnSecondary}
+                  >
+                    {tr('Tetap di sesi ini')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      const action = pendingSessionAction;
+                      setSessionSwitchWarning(null);
+                      setPendingSessionAction(null);
+                      if (action === 'guest') {
+                        void handleGuest(true);
+                      } else if (action === 'login') {
+                        void submitCredentials(true);
+                      }
+                    }}
+                    className={UI_CLASSES.btnPrimary}
+                  >
+                    {tr('Lanjutkan dan ganti sesi')}
+                  </button>
+                </div>
+              </div>
+            )}
+
             <button type="submit" disabled={busy} className={`${UI_CLASSES.btnPrimary} w-full`}>
               {busy && <Loader2 size={18} className="animate-spin" />}
               {mode === 'login' ? tr('Masuk') : tr('Daftar Sekarang')}
@@ -204,14 +300,14 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
             <button
               type="button"
               disabled={busy}
-              onClick={handleGuest}
+              onClick={() => void handleGuest()}
               className={`${UI_CLASSES.btnSecondary} w-full`}
             >
               {tr('Lanjut tanpa daftar (Mode Guest)')}
             </button>
             <p className="mt-2 flex items-start justify-center gap-1.5 text-center text-xs leading-relaxed text-[#6B675F]">
               <Lock size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
-              {tr('Mode guest menyimpan proyek sementara di sesi browser Anda saat ini.')}
+              {tr('Mode guest menyimpan proyek di akun guest yang terkait sesi browser ini. Buat akun dari sesi ini agar akses proyek tetap terjaga.')}
             </p>
           </div>
         </div>
