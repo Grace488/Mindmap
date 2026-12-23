@@ -21,11 +21,18 @@ Backend REST API untuk aplikasi **MindMap AI** menggunakan Next.js App Router (R
    ```
    Isi kredensial Supabase (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) dan key LLM di `.env.local`.
    **Jangan pernah** menambahkan prefix `NEXT_PUBLIC_` pada secret atau API key LLM.
+   Frontend juga memerlukan `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, dan `NEXT_PUBLIC_API_BASE_URL=http://localhost:3001` di `frontend/.env.local`. Gunakan Supabase project yang sama pada kedua file dan aktifkan Anonymous Sign-Ins bila memakai mode guest.
 3. Jalankan migrasi SQL [0001_init.sql](supabase/migrations/0001_init.sql) di SQL Editor Supabase (atau `supabase db push`).
-4. Jalankan server pengembangan (port `3001`):
+4. Di terminal terpisah, jalankan frontend pada port `3000`:
+   ```bash
+   cd frontend
+   npm run dev
+   ```
+5. Jalankan server pengembangan backend (port `3001`):
    ```bash
    npm run dev
    ```
+6. Buka `http://localhost:3000/create`. Indikator koneksi di form memeriksa backend, konfigurasi Supabase, serta keberadaan API key AI. `GET http://localhost:3001/api/health` juga menampilkan status konfigurasi tanpa mengembalikan nilai secret.
 
 ## Pengujian & Pemeriksaan Kualitas
 

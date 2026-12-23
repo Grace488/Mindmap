@@ -1,10 +1,29 @@
-# MindMap AI
+# MindMap AI — *Turn Your Thoughts Into Clarity*
 
-Website berbasis AI yang mengubah teks atau catatan menjadi mind map interaktif.  
-Repositori ini terdiri dari dua bagian utama:
+**MindMap AI** adalah aplikasi web berbasis Artificial Intelligence yang mengubah teks, catatan kuliah, notulen rapat, atau ide mentah yang berantakan menjadi **mind map interaktif** dalam hitungan detik—lalu membiarkan pengguna mengedit, mengembangkan cabang dengan AI, menyimpan proyek, dan mengekspornya sebagai gambar PNG.
 
-- `backend/` — REST API & layanan AI/database (**selesai diimplementasikan sesuai SKPL**)
-- `frontend/` — UI React & React Flow (**dikerjakan oleh tim frontend**)
+---
+
+## Masalah yang Dipecahkan
+
+Pelajar, mahasiswa, pekerja, hingga peneliti sering menghadapi informasi dalam bentuk paragraf panjang atau catatan yang belum terstruktur. Memilah gagasan utama, menentukan subtopik, dan memetakan hubungan antaride secara manual memakan banyak waktu dan energi. Akibatnya, orang sering menunda merangkum atau kewalahan saat memulai dari kanvas kosong.
+
+## Solusi & Inovasi
+
+MindMap AI memangkas proses tersebut menjadi satu alur pendek: **Tempel teks → Generate → Edit → Simpan / Ekspor**.
+
+- **AI sebagai penyusun draf, manusia sebagai editor:** AI menghasilkan struktur data tervalidasi (JSON), bukan gambar statis. Semua node dan cabang dirender di kanvas interaktif (**React Flow**) sehingga pengguna bebas mengubah label, menambah/menghapus node, melipat cabang, dan menata ulang posisi.
+- **Pratinjau AI Expansion (Human-in-the-Loop):** Pengguna dapat memperluas satu node terpilih menjadi 3–6 subtopik baru dengan instruksi opsional. Hasil selalu tampil sebagai **pratinjau** (Apply / Regenerate / Cancel) sehingga kanvas tidak pernah berubah tanpa persetujuan pengguna.
+- **Tiga Mode Berpikir:** Mendukung tipe hasil **Ringkasan** (`summary`), **Brainstorming** (`brainstorming`), dan **Perencanaan** (`planning`).
+- **Akses Cepat tanpa Hambatan:** Mendukung mode *guest* (Supabase Anonymous Sign-In) sehingga pengguna baru dapat langsung mencoba dan melihat hasil dalam hitungan detik.
+
+---
+
+## Struktur Repositori
+
+- `frontend/` — UI Next.js (App Router), TypeScript, Tailwind CSS, React Flow (`@xyflow/react`), dan `html-to-image` (**dalam pengembangan**)
+- `backend/` — REST API Next.js Route Handlers, Supabase (PostgreSQL + Auth + RLS), dan layanan AI terabstraksi (**selesai diimplementasikan sesuai SKPL**)
+- `ai-engineer/` — Modul eksplorasi AI, kontrak, dan *fixtures* contoh data
 
 ---
 

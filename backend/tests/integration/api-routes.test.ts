@@ -15,6 +15,7 @@ interface MockProjectRow {
   map_type: 'summary' | 'brainstorming' | 'planning';
   created_at: string;
   updated_at: string;
+  node_count?: { count: number }[];
 }
 
 interface MockNodeRow {
@@ -75,6 +76,7 @@ function createMockSupabaseForUser(userId: string | null) {
       if (table === 'projects') {
         const filters: Array<(r: MockProjectRow) => boolean> = [];
         let ilikeTitle: string | null = null;
+        let includeNodeCount = false;
 
         const runSelect = () => {
           let rows = mockDb.projects.filter((r) => filters.every((fn) => fn(r)));
@@ -82,11 +84,23 @@ function createMockSupabaseForUser(userId: string | null) {
             const needle = ilikeTitle.toLowerCase();
             rows = rows.filter((r) => r.title.toLowerCase().includes(needle));
           }
-          return [...rows].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+          const sortedRows = [...rows].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+          return includeNodeCount
+            ? sortedRows.map((row) => ({
+                ...row,
+                node_count: [
+                  {
+                    count: mockDb.nodes.filter((node) => node.project_id === row.project_id)
+                      .length,
+                  },
+                ],
+              }))
+            : sortedRows;
         };
 
         const builder = {
-          select() {
+          select(columns?: string) {
+            includeNodeCount = Boolean(columns?.includes('node_count:mindmap_nodes(count)'));
             return builder;
           },
           eq(col: string, val: string) {
@@ -114,14 +128,26 @@ function createMockSupabaseForUser(userId: string | null) {
                 updateFilters.push((r) => String(r[col as keyof MockProjectRow]) === val);
                 return updateBuilder;
               },
-              select() {
+              select(columns?: string) {
+                includeNodeCount = Boolean(columns?.includes('node_count:mindmap_nodes(count)'));
                 return updateBuilder;
               },
               maybeSingle() {
                 const target = mockDb.projects.find((r) => updateFilters.every((fn) => fn(r)));
                 if (!target) return Promise.resolve({ data: null, error: null });
                 Object.assign(target, updates, { updated_at: new Date().toISOString() });
-                return Promise.resolve({ data: target, error: null });
+                const data = includeNodeCount
+                  ? {
+                      ...target,
+                      node_count: [
+                        {
+                          count: mockDb.nodes.filter((node) => node.project_id === target.project_id)
+                            .length,
+                        },
+                      ],
+                    }
+                  : target;
+                return Promise.resolve({ data, error: null });
               },
             };
             return updateBuilder;
@@ -485,7 +511,9 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
     const listRes = await projectsGET(
       new NextRequest('http://localhost:3001/api/projects?q=Diedit'),
     );
-    expect((await listRes.json()).data.projects).toHaveLength(1);
+    const listBody = await listRes.json();
+    expect(listBody.data.projects).toHaveLength(1);
+    expect(listBody.data.projects[0].nodeCount).toBe(2);
 
     const patchRes = await projectPATCH(
       jsonReq(`http://localhost:3001/api/projects/${projectId}`, 'PATCH', {
@@ -493,7 +521,9 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
       }),
       { params: Promise.resolve({ id: projectId }) },
     );
-    expect((await patchRes.json()).data.title).toBe('Nama Final');
+    const patchBody = await patchRes.json();
+    expect(patchBody.data.title).toBe('Nama Final');
+    expect(patchBody.data.nodeCount).toBe(2);
 
     // TC-11: Akses lintas pengguna ditolak
     currentUser = { id: '00000000-0000-4000-8000-000000000002' };
