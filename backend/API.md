@@ -62,10 +62,17 @@ Cek status layanan.
     "status": "ok",
     "service": "mindmap-ai-backend",
     "timestamp": "2026-12-16T11:30:00.000Z",
-    "environment": "development"
+    "environment": "development",
+    "configuration": {
+      "supabase": true,
+      "aiProvider": "openai",
+      "ai": true
+    }
   }
 }
 ```
+
+`configuration` hanya menunjukkan kelengkapan konfigurasi publik Supabase dan API key provider AI yang dipilih. Nilai kredensial tidak pernah dikembalikan; status ini tidak menggantikan uji koneksi aktual.
 
 ### 2. `POST /api/generate`
 
