@@ -76,6 +76,18 @@ interface EnvelopeFailure {
   };
 }
 
+export interface BackendHealth {
+  status: 'ok';
+  service: string;
+  timestamp: string;
+  environment: string;
+  configuration: {
+    supabase: boolean;
+    aiProvider: string;
+    ai: boolean;
+  };
+}
+
 async function apiFetch<T>(
   path: string,
   options: RequestInit & { requireAuth?: boolean; allowAnonymous?: boolean } = {},
@@ -142,6 +154,13 @@ async function apiFetch<T>(
   }
 
   return payload.data;
+}
+
+export function getBackendHealth(): Promise<BackendHealth> {
+  return apiFetch<BackendHealth>('/api/health', {
+    method: 'GET',
+    requireAuth: false,
+  });
 }
 
 export function generateMindMap(
