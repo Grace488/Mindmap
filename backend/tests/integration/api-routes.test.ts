@@ -1,7 +1,21 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AiError } from '@mindmap-ai/ai-layer';
 import { __resetRateLimitForTests } from '@/lib/rate-limit';
-import type { LLMProvider } from '@/services/llm/provider';
+
+const aiMocks = vi.hoisted(() => ({
+  generateMindMap: vi.fn(),
+  expandNode: vi.fn(),
+}));
+
+vi.mock('@mindmap-ai/ai-layer', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@mindmap-ai/ai-layer')>();
+  return {
+    ...actual,
+    generateMindMap: aiMocks.generateMindMap,
+    expandNode: aiMocks.expandNode,
+  };
+});
 
 // ============================================================================
 // In-memory Supabase mock yang mensimulasikan tabel, RLS/ownership, dan RPC
@@ -51,10 +65,62 @@ let currentUser: { id: string; is_anonymous?: boolean } | null = {
   is_anonymous: false,
 };
 let currentAuthError: { message: string; status?: number } | null = null;
-let mockProviderImpl: LLMProvider = {
-  modelName: 'mock-llm-v1',
-  generateJSON: vi.fn(),
-};
+function makeGenerateResult() {
+  const root = {
+    id: 'root',
+    label: 'Arsitektur Backend',
+    description: 'Ringkasan sistem',
+    children: [
+      { id: 'n1', label: 'Database', description: 'PostgreSQL + RLS', children: [] },
+      { id: 'n2', label: 'LLM Service', description: 'Structured JSON', children: [] },
+    ],
+  };
+  return {
+    title: 'Backend MindMap',
+    tree: { root },
+    nodes: [
+      {
+        node_id: 'root',
+        parent_id: null,
+        label: root.label,
+        description: root.description,
+        node_type: 'root',
+        order_index: 0,
+        position_x: 0,
+        position_y: 0,
+      },
+      ...root.children.map((node, index) => ({
+        node_id: node.id,
+        parent_id: 'root',
+        label: node.label,
+        description: node.description,
+        node_type: 'leaf' as const,
+        order_index: index,
+        position_x: 250,
+        position_y: index * 80,
+      })),
+    ],
+    meta: {
+      model: 'mock-llm-v1',
+      repaired: false,
+      durationMs: 20,
+      nodeCount: 3,
+      depth: 2,
+      mocked: false,
+    },
+  };
+}
+
+function makeExpandResult() {
+  return {
+    suggestions: [
+      { id: 's1', label: 'SEO', description: 'Optimasi pencarian', children: [] },
+      { id: 's2', label: 'Konten', description: 'Artikel edukasi', children: [] },
+      { id: 's3', label: 'Komunitas', description: 'Event pengguna', children: [] },
+    ],
+    meta: { model: 'mock-llm-v1', repaired: false, durationMs: 15, mocked: false },
+  };
+}
 
 function createMockSupabaseForUser(userId: string | null) {
   return {
@@ -295,10 +361,6 @@ vi.mock('@/lib/supabase/server', () => ({
   ),
 }));
 
-vi.mock('@/services/llm', () => ({
-  getLLMProvider: () => mockProviderImpl,
-}));
-
 import { POST as expandPOST } from '../../app/api/expand/route';
 import { POST as generatePOST } from '../../app/api/generate/route';
 import {
@@ -335,47 +397,33 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
     currentUser = { id: '00000000-0000-4000-8000-000000000001', is_anonymous: false };
     currentAuthError = null;
     __resetRateLimitForTests();
-    mockProviderImpl = {
-      modelName: 'mock-llm-v1',
-      generateJSON: vi.fn(),
-    };
+    aiMocks.generateMindMap.mockReset().mockResolvedValue(makeGenerateResult());
+    aiMocks.expandNode.mockReset().mockResolvedValue(makeExpandResult());
   });
 
   it('TC-01: POST /api/generate mengubah teks valid menjadi graph & mencatat log tanpa teks sumber', async () => {
-    vi.mocked(mockProviderImpl.generateJSON).mockResolvedValueOnce(
-      JSON.stringify({
-        root: {
-          id: 'r',
-          label: 'Arsitektur Backend',
-          description: 'Ringkasan sistem',
-          children: [
-            { id: 'c1', label: 'Database', description: 'PostgreSQL + RLS', children: [] },
-            { id: 'c2', label: 'LLM Service', description: 'Structured JSON', children: [] },
-          ],
-        },
-      }),
-    );
-
     const res = await generatePOST(
       jsonReq('http://localhost:3001/api/generate', 'POST', {
         title: 'Backend MindMap',
         text: 'Catatan rahasia pengguna tentang arsitektur backend dan database.',
-        mapType: 'summary',
+        type: 'summary',
       }),
     );
 
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.success).toBe(true);
+    expect(body.ok).toBe(true);
     expect(body.data.nodes).toHaveLength(3);
-    expect(body.data.edges).toHaveLength(2);
-    expect(body.data.root.position).toEqual({ x: 0, y: 0 });
+    expect(body.data.meta.mocked).toBe(false);
     expect(mockDb.projects).toHaveLength(0); // Tidak menyimpan ke DB proyek
     expect(mockDb.logs).toHaveLength(1);
     expect(JSON.stringify(mockDb.logs[0])).not.toContain('Catatan rahasia pengguna');
+    expect(aiMocks.generateMindMap).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Backend MindMap', type: 'summary' }),
+    );
   });
 
-  it('TC-02 & TC-03: input kosong (400) dan input > 8.000 karakter (413) ditolak TANPA memanggil LLM', async () => {
+  it('menolak input kosong dan teks lebih dari 8.000 karakter tanpa memanggil AI', async () => {
     const emptyRes = await generatePOST(
       jsonReq('http://localhost:3001/api/generate', 'POST', {
         title: 'Judul Valid',
@@ -384,7 +432,9 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
     );
     expect(emptyRes.status).toBe(400);
     const emptyJson = await emptyRes.json();
-    expect(emptyJson.error.code).toBe('VALIDATION_ERROR');
+    expect(emptyJson.ok).toBe(false);
+    expect(emptyJson.error.code).toBe('INPUT_EMPTY');
+    expect(emptyJson.error.retryable).toBe(false);
 
     const longRes = await generatePOST(
       jsonReq('http://localhost:3001/api/generate', 'POST', {
@@ -396,13 +446,13 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
     const longJson = await longRes.json();
     expect(longJson.error.code).toBe('INPUT_TOO_LONG');
 
-    expect(mockProviderImpl.generateJSON).not.toHaveBeenCalled();
+    expect(aiMocks.generateMindMap).not.toHaveBeenCalled();
   });
 
-  it('TC-04: JSON LLM invalid memicu maks 1x repair lalu gagal ramah 502 LLM_INVALID_OUTPUT jika tetap rusak', async () => {
-    vi.mocked(mockProviderImpl.generateJSON)
-      .mockResolvedValueOnce('bukan json')
-      .mockResolvedValueOnce('masih bukan json');
+  it('meneruskan kode dan retryable dari kegagalan AI tanpa detail internal', async () => {
+    aiMocks.generateMindMap.mockRejectedValueOnce(
+      new AiError('AI_INVALID_OUTPUT', 'provider response was malformed'),
+    );
 
     const res = await generatePOST(
       jsonReq('http://localhost:3001/api/generate', 'POST', {
@@ -413,16 +463,17 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
 
     expect(res.status).toBe(502);
     const json = await res.json();
-    expect(json.error.code).toBe('LLM_INVALID_OUTPUT');
-    expect(mockProviderImpl.generateJSON).toHaveBeenCalledTimes(2); // 1 awal + 1 repair
+    expect(json.ok).toBe(false);
+    expect(json.error.code).toBe('AI_INVALID_OUTPUT');
+    expect(json.error.retryable).toBe(true);
+    expect(JSON.stringify(json)).not.toContain('provider response was malformed');
+    expect(aiMocks.generateMindMap).toHaveBeenCalledTimes(1);
   });
 
   it('Edge case J: Generate ditekan dua kali bersamaan hanya memanggil LLM satu kali (deduplikasi)', async () => {
-    vi.mocked(mockProviderImpl.generateJSON).mockImplementation(async () => {
+    aiMocks.generateMindMap.mockImplementation(async () => {
       await new Promise((r) => setTimeout(r, 40));
-      return JSON.stringify({
-        root: { id: 'r', label: 'Topik', description: '', children: [] },
-      });
+      return makeGenerateResult();
     });
 
     const payload = { title: 'Klik Ganda', text: 'Isi catatan klik ganda.' };
@@ -433,7 +484,7 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
 
     expect(res1.status).toBe(200);
     expect(res2.status).toBe(200);
-    expect(mockProviderImpl.generateJSON).toHaveBeenCalledTimes(1);
+    expect(aiMocks.generateMindMap).toHaveBeenCalledTimes(1);
   });
 
   it('TC-07 & TC-11: CRUD proyek + simpan atomic PUT + buka kembali + tolak akses user lain', async () => {
@@ -588,44 +639,30 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
   });
 
   it('TC-09: POST /api/expand hanya mengembalikan pratinjau tmp_ tanpa mengubah database', async () => {
-    vi.mocked(mockProviderImpl.generateJSON).mockResolvedValueOnce(
-      JSON.stringify({
-        root: {
-          id: 'target',
-          label: 'Pemasaran',
-          description: '',
-          children: [
-            { id: '1', label: 'SEO', description: 'Optimasi pencarian', children: [] },
-            { id: '2', label: 'Konten', description: 'Artikel edukasi', children: [] },
-            { id: '3', label: 'Komunitas', description: 'Event pengguna', children: [] },
-          ],
-        },
-      }),
-    );
-
     const res = await expandPOST(
       jsonReq('http://localhost:3001/api/expand', 'POST', {
-        node: { label: 'Pemasaran', description: 'Strategi pertumbuhan' },
-        parentContext: ['Rencana Bisnis'],
-        existingChildLabels: ['Iklan Berbayar'],
-        currentDepth: 2,
+        node: { id: 'node-1', label: 'Pemasaran', description: 'Strategi pertumbuhan' },
+        ancestors: ['Rencana Bisnis'],
+        existingChildren: ['Iklan Berbayar'],
+        avoidLabels: ['SEO lama'],
+        mapTitle: 'Rencana Bisnis',
       }),
     );
 
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.data.children).toHaveLength(3);
-    expect(body.data.children[0].id.startsWith('tmp_')).toBe(true);
+    expect(body.ok).toBe(true);
+    expect(body.data.suggestions).toHaveLength(3);
+    expect(body.data.suggestions[0].id).toBe('s1');
+    expect(aiMocks.expandNode).toHaveBeenCalledWith(
+      expect.objectContaining({ avoidLabels: ['SEO lama'], mapTitle: 'Rencana Bisnis' }),
+    );
     expect(mockDb.projects).toHaveLength(0);
     expect(mockDb.nodes).toHaveLength(0);
     expect(mockDb.edges).toHaveLength(0);
   });
 
   it('Rate limiting mengembalikan 429 dan header Retry-After saat melebihi batas per menit', async () => {
-    vi.mocked(mockProviderImpl.generateJSON).mockResolvedValue(
-      JSON.stringify({ root: { id: 'r', label: 'Root', description: '', children: [] } }),
-    );
-
     for (let i = 0; i < 10; i += 1) {
       const okRes = await generatePOST(
         jsonReq('http://localhost:3001/api/generate', 'POST', {
@@ -644,7 +681,7 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
     );
     expect(limitedRes.status).toBe(429);
     expect(limitedRes.headers.get('Retry-After')).toBeTruthy();
-    expect((await limitedRes.json()).error.code).toBe('RATE_LIMITED');
+    expect((await limitedRes.json()).error.code).toBe('AI_RATE_LIMIT');
   });
 
   it('Middleware CORS mengizinkan origin frontend dan menolak origin asing saat preflight', async () => {
