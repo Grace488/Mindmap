@@ -36,16 +36,17 @@ export interface PositionedMindMapTreeNode {
 }
 
 export interface GenerateResponseData {
-  root: PositionedMindMapTreeNode;
+  title: string;
   nodes: FlatMindMapNode[];
   edges: MindMapEdge[];
   meta: {
     mapType: MapType;
-    truncated: boolean;
-    fallback: boolean;
     model: string;
-    totalNodes: number;
-    maxDepthReached: number;
+    repaired: boolean;
+    durationMs: number;
+    nodeCount: number;
+    depth: number;
+    mocked: boolean;
   };
 }
 
@@ -59,8 +60,10 @@ export interface ExpandChildItem {
 export interface ExpandResponseData {
   children: ExpandChildItem[];
   meta: {
-    fallback: boolean;
     model: string;
+    repaired: boolean;
+    durationMs: number;
+    mocked: boolean;
   };
 }
 
