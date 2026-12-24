@@ -2,13 +2,13 @@
 
 Base URL lokal: `http://localhost:3001`
 
-Semua respons menggunakan amplop JSON konsisten:
+Endpoint proyek menggunakan amplop `{ success, data | error }`. Endpoint AI memakai kontrak modul AI:
 
 ```json
-// Sukses
+// Sukses endpoint proyek
 { "success": true, "data": { ... } }
 
-// Gagal
+// Gagal endpoint proyek
 {
   "success": false,
   "error": {
@@ -17,7 +17,13 @@ Semua respons menggunakan amplop JSON konsisten:
     "details": {}
   }
 }
+
+// Sukses / gagal endpoint AI
+{ "ok": true, "data": { ... } }
+{ "ok": false, "error": { "code": "AI_UNAVAILABLE", "message": "...", "retryable": true } }
 ```
+
+`GET /api/health` juga tetap memakai amplop `{ success, data }`.
 
 ## Autentikasi & Header
 
@@ -42,6 +48,11 @@ Semua respons menggunakan amplop JSON konsisten:
 | `LLM_UNAVAILABLE`    | 502  | Layanan AI tidak tersedia / gangguan jaringan                          |
 | `LLM_INVALID_OUTPUT` | 502  | JSON AI tetap tidak valid setelah maks 1x perbaikan otomatis           |
 | `DB_ERROR`           | 500  | Kegagalan penyimpanan atau pembacaan database                          |
+
+Endpoint AI memakai kode `INPUT_EMPTY`, `INPUT_TOO_LONG`, `TITLE_TOO_LONG`,
+`AI_RATE_LIMIT`, `AI_TIMEOUT`, `AI_UNAVAILABLE`, `AI_EMPTY_RESPONSE`,
+`AI_INVALID_OUTPUT`, dan `EXPAND_INVALID_NODE`. Respons error selalu menyertakan
+`retryable`; detail internal provider tidak pernah dikirim ke klien.
 
 ## Kebijakan Penghapusan Node Induk (BR-06)
 
@@ -69,13 +80,14 @@ Cek status layanan.
     "configuration": {
       "supabase": true,
       "aiProvider": "openai",
-      "ai": true
+      "ai": true,
+      "mocked": false
     }
   }
 }
 ```
 
-`configuration` hanya menunjukkan kelengkapan konfigurasi publik Supabase dan API key provider AI yang dipilih. Nilai kredensial tidak pernah dikembalikan; status ini tidak menggantikan uji koneksi aktual.
+`configuration` hanya menunjukkan kelengkapan konfigurasi publik Supabase dan konfigurasi AI. `mocked: true` berarti endpoint AI memakai fixture lokal. Nilai kredensial tidak pernah dikembalikan; status ini tidak menggantikan uji koneksi aktual.
 
 ### 2. `POST /api/generate`
 
@@ -88,39 +100,41 @@ Mendukung header opsional `Idempotency-Key` dan deduplikasi permintaan ganda yan
 {
   "title": "Rencana Peluncuran Produk",
   "text": "Kita akan meluncurkan MVP dalam 4 minggu...",
-  "mapType": "planning"
+  "type": "plan"
 }
 ```
 
-- `title`: wajib, maks `100` karakter.
+- `title`: opsional, maks `100` karakter.
 - `text`: wajib, maks `8.000` karakter.
-- `mapType`: opsional (`"summary"` | `"brainstorming"` | `"planning"`), default `"summary"`.
+- `type`: opsional (`"summary"` | `"brainstorm"` | `"plan"`), default `"summary"`.
 
 **Response 200:**
 
 ```json
 {
-  "success": true,
+  "ok": true,
   "data": {
-    "root": {
-      "id": "uuid",
-      "parentId": null,
-      "label": "Rencana Peluncuran Produk",
-      "description": "Ringkasan jadwal",
-      "nodeType": "root",
-      "position": { "x": 0, "y": 0 },
-      "orderIndex": 0,
-      "children": []
-    },
-    "nodes": [],
-    "edges": [],
+    "title": "Rencana Peluncuran Produk",
+    "tree": { "root": { "id": "root", "label": "...", "description": "...", "children": [] } },
+    "nodes": [
+      {
+        "node_id": "root",
+        "parent_id": null,
+        "label": "Rencana Peluncuran Produk",
+        "description": "",
+        "node_type": "root",
+        "order_index": 0,
+        "position_x": 0,
+        "position_y": 0
+      }
+    ],
     "meta": {
-      "mapType": "planning",
-      "truncated": false,
-      "fallback": false,
       "model": "gpt-4o-mini",
-      "totalNodes": 12,
-      "maxDepthReached": 3
+      "repaired": false,
+      "durationMs": 800,
+      "nodeCount": 1,
+      "depth": 1,
+      "mocked": false
     }
   }
 }
@@ -128,33 +142,38 @@ Mendukung header opsional `Idempotency-Key` dan deduplikasi permintaan ganda yan
 
 ### 3. `POST /api/expand`
 
-Mengembangkan satu node menjadi `3–6` subtopik baru sebagai **pratinjau** (ID berawalan `tmp_`). **Tidak mengubah database.**
+Mengembangkan satu node menjadi `3–6` subtopik baru sebagai **pratinjau** (ID sementara seperti `s1`). **Tidak mengubah database.**
 
 **Request Body:**
 
 ```json
 {
-  "node": { "label": "Strategi Pemasaran", "description": "Fokus awal akuisisi pengguna" },
-  "parentContext": ["Rencana Peluncuran Produk"],
+  "node": { "id": "node-uuid", "label": "Strategi Pemasaran", "description": "Fokus awal akuisisi pengguna" },
+  "ancestors": ["Rencana Peluncuran Produk"],
+  "existingChildren": ["Iklan Berbayar"],
   "instruction": "Fokus pada kanal organik berbiaya rendah",
-  "existingChildLabels": ["Iklan Berbayar"],
-  "currentDepth": 2
+  "avoidLabels": ["SEO lama"],
+  "mapTitle": "Rencana Peluncuran Produk"
 }
 ```
+
+`node`, `ancestors`, dan `existingChildren` wajib. `instruction`, `avoidLabels`, dan `mapTitle` opsional. `avoidLabels` dipakai Regenerate agar saran dari pratinjau sebelumnya tidak diulang.
 
 **Response 200:**
 
 ```json
 {
-  "success": true,
+  "ok": true,
   "data": {
-    "children": [
-      { "id": "tmp_...", "label": "Konten Edukasi", "description": "...", "children": [] }
+    "suggestions": [
+      { "id": "s1", "label": "Konten Edukasi", "description": "...", "children": [] }
     ],
-    "meta": { "fallback": false, "model": "gpt-4o-mini" }
+    "meta": { "model": "gpt-4o-mini", "repaired": false, "durationMs": 800, "mocked": false }
   }
 }
 ```
+
+Terapkan saran di frontend hanya setelah pengguna memilih **Terapkan**, lalu ganti ID sementara dengan UUID baru. **Batal** tidak mengubah kanvas.
 
 ### 4. `GET /api/projects`
 
@@ -212,7 +231,7 @@ Menyimpan seluruh perubahan editor (`title` opsional, `nodes`, `edges`, posisi, 
 
 **Response 200:** `{ "projectId": "...", "updatedAt": "..." }`
 
-Sebelum menjalankan API terhadap database Supabase, terapkan semua migrasi pada `backend/supabase/migrations/`, termasuk `0002_editor_decorations.sql`.
+Sebelum menjalankan API terhadap database Supabase, terapkan semua migrasi pada `backend/supabase/migrations/`, termasuk metadata AI pada `0003_ai_generation_metadata.sql`.
 
 ### 8. `PATCH /api/projects/[id]`
 

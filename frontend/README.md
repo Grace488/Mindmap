@@ -157,31 +157,21 @@ Tata letak **satu kolom** yang bersih:
 - Untuk **mode guest**, panggil `supabase.auth.signInAnonymously()` sebelum request API pertama agar pengguna mendapat `access_token` dan `auth.uid()` valid di RLS.
 - Sertakan `Content-Type: application/json` untuk `POST`, `PUT`, dan `PATCH`.
 
-### 4.2 Format Respons Standar
+### 4.2 Format Respons
+
+Endpoint proyek menggunakan envelope `{ success, data | error }`. Endpoint AI memakai kontrak modul AI:
 ```ts
-// Sukses
-interface ApiSuccess<T> {
-  success: true;
+interface AiSuccess<T> {
+  ok: true;
   data: T;
 }
 
-// Gagal
-interface ApiFailure {
-  success: false;
+interface AiFailure {
+  ok: false;
   error: {
-    code:
-      | 'VALIDATION_ERROR'
-      | 'UNAUTHORIZED'
-      | 'FORBIDDEN'
-      | 'NOT_FOUND'
-      | 'INPUT_TOO_LONG'
-      | 'RATE_LIMITED'
-      | 'LLM_TIMEOUT'
-      | 'LLM_UNAVAILABLE'
-      | 'LLM_INVALID_OUTPUT'
-      | 'DB_ERROR';
-    message: string; // Pesan berbahasa Indonesia, siap ditampilkan ke pengguna
-    details?: Record<string, unknown>;
+    code: string;
+    message: string;
+    retryable: boolean;
   };
 }
 ```
@@ -190,9 +180,9 @@ interface ApiFailure {
 
 | Method | Endpoint | Dipakai di Halaman | Catatan Penting |
 | --- | --- | --- | --- |
-| `GET` | `/api/health` | Opsional / cek koneksi | Publik, tanpa auth |
-| `POST` | `/api/generate` | Halaman Buat | Body: `{ title, text, mapType }` (`mapType`: `'summary' \| 'brainstorming' \| 'planning'`). **Tidak menyimpan ke DB.** Mengembalikan `{ root, nodes, edges, meta }`. |
-| `POST` | `/api/expand` | Editor (Panel Expand) | Body: `{ node: { label, description }, parentContext, instruction, existingChildLabels, currentDepth }`. Mengembalikan `{ children, meta }` ber-ID `tmp_...` (hanya pratinjau). |
+| `GET` | `/api/health` | Opsional / cek koneksi | Publik, tanpa auth; `configuration.mocked` menunjukkan mode fixture |
+| `POST` | `/api/generate` | Halaman Buat | Body: `{ title?, text, type? }` (`type`: `'summary' \| 'brainstorm' \| 'plan'`). Envelope `{ ok, data }`; tidak menyimpan ke DB. Mengembalikan flat `nodes` dengan `parent_id`, tanpa `edges`. |
+| `POST` | `/api/expand` | Editor (Panel Expand) | Body: `{ node: { id, label, description }, ancestors, existingChildren, instruction?, avoidLabels?, mapTitle? }`. Mengembalikan `{ suggestions, meta }` dengan ID sementara `s1`, `s2`, ...; hanya pratinjau. |
 | `GET` | `/api/projects` | Dashboard | Mendukung query `?q=kata`. Mengembalikan `{ projects: ProjectSummary[] }` urut `updatedAt` terbaru. |
 | `POST` | `/api/projects` | Editor (Save pertama kali) | Body: `{ title, description?, sourceText?, mapType, nodes, edges }`. Mengembalikan `201` `{ projectId, title, createdAt, updatedAt }`. |
 | `GET` | `/api/projects/[id]` | Editor (buka proyek) | Mengembalikan `{ projectId, title, description, mapType, createdAt, updatedAt, root, nodes, edges }`. |
@@ -201,18 +191,19 @@ interface ApiFailure {
 | `DELETE` | `/api/projects/[id]` | Dashboard | Menghapus proyek beserta seluruh node & edge. |
 
 ### 4.4 Sinkronisasi dengan `ai-engineer/FRONTEND_GUIDE.md`
-Jika Anda membaca [`ai-engineer/FRONTEND_GUIDE.md`](../ai-engineer/FRONTEND_GUIDE.md), perhatikan penyesuaian berikut agar cocok dengan [`backend/`](../backend/README.md) yang sudah jadi:
-1. **Tidak perlu membuat `/api/dev/generate`** jika menjalankan server `backend/` lokal (`http://localhost:3001`). Untuk mode hemat kuota tanpa API key LLM, cukup set `LLM_FALLBACK_ENABLED=true` di `backend/.env.local`.
-2. **Gunakan `mapType`: `'summary' | 'brainstorming' | 'planning'`** (bukan `'brainstorm'` / `'plan'`).
-3. **Format node backend memakai camelCase** (`id`, `parentId`, `nodeType`, `position: { x, y }`, `orderIndex`) dan sudah menyediakan array `edges` secara langsung.
-4. **UUID wajib untuk simpan proyek:** Saat membuat node baru secara manual atau menekan **Apply** dari hasil `/api/expand` (yang ber-ID `tmp_...`), ubah ID node menjadi `crypto.randomUUID()` sebelum dikirim ke `POST /api/projects` atau `PUT /api/projects/[id]`.
+Integrasi langsung memakai [`@mindmap-ai/ai-layer`](../ai-engineer/lib/ai/README.md) di backend. Untuk pengembangan tanpa API key, set `MOCK_AI=true` di `backend/.env.local`; endpoint menggunakan fixture dan `meta.mocked` bernilai `true`.
+
+1. UI memakai `MapType` `'summary' | 'brainstorming' | 'planning'`, lalu klien memetakannya menjadi tipe API `'summary' | 'brainstorm' | 'plan'`.
+2. Generate mengembalikan `FlatNode` snake_case; klien mengganti ID sementara menjadi UUID, memetakan ke tipe node editor, dan membuat edge dari `parent_id`.
+3. Expand hanya mengembalikan `suggestions` sebagai pratinjau. Regenerate mengirim `avoidLabels`; Apply membuat UUID baru dan Cancel tidak mengubah kanvas.
+4. Hasil Generate dan Expand menyertakan metadata `mocked`. Saat mock aktif, teks tidak dikirim ke penyedia eksternal.
 
 ---
 
 ## 5. Batas Validasi & Penanganan Error di UI
 
 Batas nilai default di [`backend/src/config/limits.ts`](../backend/src/config/limits.ts):
-- **Judul proyek:** wajib, `1–100` karakter.
+- **Judul Generate:** opsional, maks `100` karakter; UI dapat mengambil judul dari topik utama.
 - **Input teks sumber:** wajib, `1–8.000` karakter.
 - **Label node:** wajib, `1–120` karakter.
 - **Deskripsi node:** opsional, maks `500` karakter.
@@ -220,11 +211,11 @@ Batas nilai default di [`backend/src/config/limits.ts`](../backend/src/config/li
 - **Hasil generasi AI:** maks `50` node dan kedalaman `4` tingkat (`root` = tingkat `1`).
 
 Penanganan error wajib di UI:
-- **`400 VALIDATION_ERROR` / `413 INPUT_TOO_LONG`:** Tampilkan pesan di kolom terkait; cegah di form sebelum request terkirim.
+- **AI `400 INPUT_EMPTY` / `400 TITLE_TOO_LONG` / `413 INPUT_TOO_LONG`:** Tampilkan pesan di kolom terkait; cegah di form sebelum request terkirim.
 - **`401 UNAUTHORIZED`:** *"Sesi berakhir. Masuk lagi untuk menyimpan."* Pertahankan state editor di browser/localStorage sampai pengguna masuk lagi.
 - **`403 FORBIDDEN` / `404 NOT_FOUND`:** *"Proyek tidak ditemukan atau Anda tidak punya akses."* + tombol kembali ke Dashboard.
-- **`429 RATE_LIMITED`:** Tampilkan `error.message` dan hormati header `Retry-After`.
-- **`502` / `504` (`LLM_TIMEOUT`, `LLM_UNAVAILABLE`, `LLM_INVALID_OUTPUT`):** *"Gagal menyusun mind map. Teks Anda masih aman."* + tombol `Coba lagi` dan `Kembali ke form`.
+- **AI `429 AI_RATE_LIMIT`:** Tampilkan `error.message`, hormati header `Retry-After`, dan gunakan `retryable`.
+- **AI `502` / `504` (`AI_TIMEOUT`, `AI_UNAVAILABLE`, `AI_EMPTY_RESPONSE`, `AI_INVALID_OUTPUT`):** tampilkan `error.message`; sediakan `Coba lagi` hanya bila `retryable` bernilai `true`.
 - **Gagal simpan / koneksi putus:** Indikator tetap `Belum tersimpan`, pertahankan state di layar + simpan salinan sementara di `localStorage`, sediakan tombol `Coba lagi`.
 
 ---
