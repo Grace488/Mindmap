@@ -32,6 +32,7 @@ interface NodeDetailPanelProps {
   hasChildren: boolean;
   isCollapsed: boolean;
   hiddenChildCount: number;
+  mapTitle: string;
   onClose: () => void;
   onStartEdit: () => void;
   onUpdateNode: (id: string, patch: Partial<Pick<FlatMindMapNode, 'label' | 'description'>>) => void;
@@ -55,6 +56,7 @@ export function NodeDetailPanel({
   hasChildren,
   isCollapsed,
   hiddenChildCount,
+  mapTitle,
   onClose,
   onStartEdit,
   onUpdateNode,
@@ -81,8 +83,16 @@ export function NodeDetailPanel({
   const isMaxDepth = depth >= APP_LIMITS.maxTreeDepth - 1; // depth 0..3 -> tingkat 4 adalah depth === 3
   const triesExhausted = aiTries >= APP_LIMITS.maxExpandAttemptsPerNode;
 
-  const fetchSuggestions = async () => {
-    if (aiRequestInFlightRef.current || aiTries >= APP_LIMITS.maxExpandAttemptsPerNode) return;
+  const fetchSuggestions = async (
+    avoidPrevious = true,
+    enforceAttemptLimit = true,
+  ) => {
+    if (
+      aiRequestInFlightRef.current ||
+      (enforceAttemptLimit && aiTries >= APP_LIMITS.maxExpandAttemptsPerNode)
+    ) {
+      return;
+    }
     aiRequestInFlightRef.current = true;
     setAiLoading(true);
     setAiError(null);
@@ -95,13 +105,18 @@ export function NodeDetailPanel({
 
       const res = await expandMindMapNode({
         node: {
+          id: node.id,
           label: node.label.trim() || 'Topik',
           description: node.description,
         },
-        parentContext,
-        instruction: instruction.trim(),
-        existingChildLabels,
-        currentDepth: depth + 1,
+        ancestors: parentContext,
+        instruction: instruction.trim() || undefined,
+        existingChildren: existingChildLabels,
+        avoidLabels:
+          avoidPrevious && suggestions.length > 0
+            ? suggestions.map((suggestion) => suggestion.label)
+            : undefined,
+        mapTitle,
       });
 
       setSuggestions(
@@ -129,7 +144,7 @@ export function NodeDetailPanel({
     setAiError(null);
     setAiTries(0);
     setSuggestions([]);
-    void fetchSuggestions();
+    void fetchSuggestions(false, false);
   };
 
   return (
@@ -367,7 +382,7 @@ export function NodeDetailPanel({
             <button
               type="button"
               disabled={aiLoading || triesExhausted}
-              onClick={() => void fetchSuggestions()}
+              onClick={() => void fetchSuggestions(true)}
               className={`${UI_CLASSES.btnSecondary} shrink-0`}
             >
               {tr('Buat saran')}
@@ -391,7 +406,7 @@ export function NodeDetailPanel({
               <button
                 type="button"
                 disabled={triesExhausted}
-                onClick={() => void fetchSuggestions()}
+                onClick={() => void fetchSuggestions(true)}
                 className={`${UI_CLASSES.btnSecondary} mt-2 !min-h-[36px] text-sm`}
               >
                 {tr('Coba lagi')}
@@ -448,7 +463,7 @@ export function NodeDetailPanel({
             <button
               type="button"
               disabled={aiLoading || triesExhausted}
-              onClick={() => void fetchSuggestions()}
+              onClick={() => void fetchSuggestions(true)}
               className={UI_CLASSES.btnSecondary}
             >
               {tr('Buat ulang')}

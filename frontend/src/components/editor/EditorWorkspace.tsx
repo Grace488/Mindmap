@@ -2220,6 +2220,7 @@ function EditorWorkspaceInner({
             hasChildren={nodes.some((n) => n.parentId === selectedNode.id)}
             isCollapsed={collapsedIds.has(selectedNode.id)}
             hiddenChildCount={getDescendantIds(nodes, selectedNode.id).length}
+            mapTitle={title}
             onClose={() => {
               setSelectedId(null);
               setSelectedNodeIds(new Set());
