@@ -8,6 +8,10 @@ export interface GenerationLogEntry {
   status: 'success' | 'repaired' | 'fallback' | 'failed';
   errorCode?: string | null;
   latencyMs: number;
+  repaired?: boolean;
+  mocked?: boolean;
+  nodeCount?: number | null;
+  depth?: number | null;
 }
 
 /**
@@ -27,6 +31,10 @@ export async function recordGenerationLog(
       status: entry.status,
       error_code: entry.errorCode ?? null,
       latency_ms: Math.max(0, Math.round(entry.latencyMs)),
+      repaired: entry.repaired ?? false,
+      mocked: entry.mocked ?? false,
+      node_count: entry.nodeCount ?? null,
+      depth: entry.depth ?? null,
     });
 
     if (error) {

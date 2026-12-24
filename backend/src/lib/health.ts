@@ -1,13 +1,9 @@
 export function getHealthConfiguration(env: Record<string, string | undefined> = process.env) {
   const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? '';
   const supabaseAnonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? '';
-  const aiProvider = env.LLM_PROVIDER?.trim().toLowerCase() || 'openai';
-  const aiKey =
-    aiProvider === 'anthropic'
-      ? env.ANTHROPIC_API_KEY?.trim()
-      : aiProvider === 'openai'
-        ? env.OPENAI_API_KEY?.trim()
-        : undefined;
+  const mocked = env.MOCK_AI?.trim().toLowerCase() === 'true';
+  const aiProvider = mocked ? 'mock' : env.LLM_PROVIDER?.trim().toLowerCase() || 'openai-compatible';
+  const aiKey = env.LLM_API_KEY?.trim() ?? '';
 
   return {
     supabase:
@@ -16,6 +12,7 @@ export function getHealthConfiguration(env: Record<string, string | undefined> =
       !supabaseUrl.includes('your-project-id') &&
       !supabaseAnonKey.includes('your-supabase-anon-key'),
     aiProvider,
-    ai: Boolean(aiKey),
+    ai: mocked || aiKey.length > 0,
+    mocked,
   };
 }

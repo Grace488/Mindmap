@@ -135,18 +135,24 @@ describe('Stage 1 Setup — limits, errors, response, health', () => {
           NEXT_PUBLIC_SUPABASE_URL: 'https://project.supabase.co',
           NEXT_PUBLIC_SUPABASE_ANON_KEY: 'public-anon-key',
           LLM_PROVIDER: 'anthropic',
-          ANTHROPIC_API_KEY: 'private-api-key',
+          LLM_API_KEY: 'private-api-key',
         }),
-      ).toEqual({ supabase: true, aiProvider: 'anthropic', ai: true });
+      ).toEqual({ supabase: true, aiProvider: 'anthropic', ai: true, mocked: false });
 
       expect(
         getHealthConfiguration({
           NEXT_PUBLIC_SUPABASE_URL: 'https://your-project-id.supabase.co',
           NEXT_PUBLIC_SUPABASE_ANON_KEY: 'your-supabase-anon-key',
           LLM_PROVIDER: 'openai',
-          OPENAI_API_KEY: '',
+          LLM_API_KEY: '',
         }),
-      ).toEqual({ supabase: false, aiProvider: 'openai', ai: false });
+      ).toEqual({ supabase: false, aiProvider: 'openai', ai: false, mocked: false });
+
+      expect(getHealthConfiguration({ MOCK_AI: 'true' })).toMatchObject({
+        aiProvider: 'mock',
+        ai: true,
+        mocked: true,
+      });
     });
   });
 });

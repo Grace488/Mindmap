@@ -12,6 +12,7 @@ export interface HealthData {
     supabase: boolean;
     aiProvider: string;
     ai: boolean;
+    mocked: boolean;
   };
 }
 
