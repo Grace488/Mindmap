@@ -3,6 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "types": "./index.ts",
+  "exports": {
+    ".": {
+      "types": "./index.ts",
+      "default": "./index.ts"
+    },
+    "./fixtures": {
+      "types": "./fixtures/index.ts",
+      "default": "./fixtures/index.ts"
+    }
+  },
   "scripts": {
     "test": "vitest run",
     "test:ai": "vitest run --coverage",

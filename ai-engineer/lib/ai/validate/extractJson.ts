@@ -3,7 +3,8 @@ import { ParseFailure } from "./errors";
 function stripMarkdownFence(raw: string): string {
   const trimmed = raw.trim().replace(/^\uFEFF/, "").trim();
   const fenceMatch = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
-  return fenceMatch ? fenceMatch[1].trim() : trimmed;
+  const fencedContent = fenceMatch?.[1];
+  return fencedContent === undefined ? trimmed : fencedContent.trim();
 }
 
 function findBalancedObject(raw: string): string | undefined {

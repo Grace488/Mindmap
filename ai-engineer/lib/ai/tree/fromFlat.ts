@@ -82,6 +82,9 @@ export function flatNodesToTree(nodes: FlatNodeInput[]): MindMapTree {
   };
 
   const root = roots[0];
+  if (!root) {
+    throw new TreeIntegrityError("BR-04: root mind map tidak ditemukan.");
+  }
   attach(root);
 
   // Pastikan tak ada komponen terpisah yang tidak terjangkau dari satu-satunya root.

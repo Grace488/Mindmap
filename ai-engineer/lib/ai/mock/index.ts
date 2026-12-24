@@ -50,6 +50,9 @@ export function getMockExpand(input: ExpandInput): ExpandResult {
   }
 
   const standard = entries.find((entry) => entry.variant === "default") ?? entries[0];
+  if (!standard) {
+    throw new Error(`Fixture expansion tidak tersedia untuk node "${input.node.label}".`);
+  }
   const regenerate = entries.find((entry) => entry.variant === "regenerate");
   const avoid = new Set(
     [...input.existingChildren, ...(input.avoidLabels ?? [])]
@@ -57,7 +60,7 @@ export function getMockExpand(input: ExpandInput): ExpandResult {
   );
   const standardLabels = standard.suggestions.map((suggestion) => suggestion.label.toLocaleLowerCase("id-ID"));
   const shouldRegenerate = regenerate && standardLabels.some((label) => avoid.has(label));
-  const selected = shouldRegenerate ? regenerate : standard;
+  const selected = shouldRegenerate && regenerate ? regenerate : standard;
   const suggestions = normalizeSuggestions(
     selected.suggestions,
     [input.node.label, ...input.ancestors, ...input.existingChildren],

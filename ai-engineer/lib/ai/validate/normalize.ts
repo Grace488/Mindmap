@@ -189,6 +189,9 @@ export function normalizeTree(input: unknown): {
     const collect = (node: TreeNode, depth: number): void => {
       for (let index = 0; index < node.children.length; index += 1) {
         const child = node.children[index];
+        if (!child) {
+          throw new NormalizeFailure("Pohon berisi indeks anak yang tidak valid.");
+        }
         if (depth + 1 === targetDepth) deepest.push({ parent: node, index });
         collect(child, depth + 1);
       }
@@ -197,6 +200,7 @@ export function normalizeTree(input: unknown): {
 
     if (deepest.length === 0) throw new NormalizeFailure("Pohon tidak dapat dipangkas ke batas maksimum.");
     const last = deepest[deepest.length - 1];
+    if (!last) throw new NormalizeFailure("Pohon tidak dapat dipangkas ke batas maksimum.");
     last.parent.children.splice(last.index, 1);
     repaired = true;
     warnings.push("Pohon dipangkas agar tidak melebihi jumlah node maksimum.");

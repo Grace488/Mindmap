@@ -35,7 +35,12 @@ export function layoutTree(
       nextLeafY += leafVerticalSpacing;
     } else {
       const childYs = node.children.map((child) => place(child, depth + 1));
-      y = (childYs[0] + childYs[childYs.length - 1]) / 2;
+      const firstChildY = childYs[0];
+      const lastChildY = childYs.at(-1);
+      if (firstChildY === undefined || lastChildY === undefined) {
+        throw new Error("Tidak dapat menghitung posisi node tanpa posisi anak.");
+      }
+      y = (firstChildY + lastChildY) / 2;
     }
 
     positions.set(node.id, { x: depth * horizontalSpacing, y });
