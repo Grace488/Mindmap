@@ -281,6 +281,10 @@ const EN_DICT: Record<string, string> = {
   'Susun tujuan, langkah, dan risiko.': 'Lay out goals, steps, and risks.',
   'Teks Anda diproses oleh layanan AI eksternal. Hindari data pribadi sensitif.':
     'Your text is processed by an external AI service. Avoid sensitive personal data.',
+  'Mode mock aktif: teks tidak dikirim ke penyedia AI eksternal.':
+    'Mock mode is active: your text is not sent to an external AI provider.',
+  'Mode pengembangan aktif. Hasil contoh dibuat tanpa panggilan ke AI eksternal.':
+    'Development mode is active. Sample results are generated without calling an external AI provider.',
   'Membaca teks': 'Reading the text',
   'Menyusun cabang': 'Building branches',
   'Menata tampilan': 'Arranging the layout',

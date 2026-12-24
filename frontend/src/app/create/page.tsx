@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { sampleTexts } from '@mindmap-ai/ai-layer/fixtures';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -415,7 +416,9 @@ export default function CreateMindMapPage() {
                       ? tr('Tambahkan API key {provider} di backend/.env.local untuk memakai AI.', {
                           provider: backendHealth.configuration.aiProvider,
                         })
-                      : tr('Backend dan konfigurasi AI sudah siap.')}
+                      : backendHealth.configuration.mocked
+                        ? tr('Mode pengembangan aktif. Hasil contoh dibuat tanpa panggilan ke AI eksternal.')
+                        : tr('Backend dan konfigurasi AI sudah siap.')}
             </span>
           </div>
 
@@ -465,7 +468,13 @@ export default function CreateMindMapPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setText(getSampleSourceText(lang));
+                    const sampleType =
+                      mapType === 'brainstorming'
+                        ? 'brainstorm'
+                        : mapType === 'planning'
+                          ? 'plan'
+                          : 'summary';
+                    setText(lang === 'en' ? getSampleSourceText(lang) : sampleTexts[sampleType]);
                     setTries(0);
                     setValidationMsg(null);
                   }}
@@ -572,7 +581,9 @@ export default function CreateMindMapPage() {
 
           <p className="flex items-start gap-1.5 text-sm font-semibold text-[#6B675F]">
             <Lock size={14} className="mt-1 shrink-0" aria-hidden="true" />
-            {tr('Teks Anda diproses oleh layanan AI eksternal. Hindari data pribadi sensitif.')}
+            {backendHealth?.configuration.mocked
+              ? tr('Mode mock aktif: teks tidak dikirim ke penyedia AI eksternal.')
+              : tr('Teks Anda diproses oleh layanan AI eksternal. Hindari data pribadi sensitif.')}
           </p>
 
           <button
