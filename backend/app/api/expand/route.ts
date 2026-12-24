@@ -1,15 +1,33 @@
 import { NextRequest } from 'next/server';
+import { expandNode, isAiError } from '@mindmap-ai/ai-layer';
+import { z } from 'zod';
 import { requireAuth } from '@/lib/auth';
-import { toAppError } from '@/lib/errors';
+import { aiFailure, aiSuccess } from '@/lib/ai-response';
+import { AppError } from '@/lib/errors';
 import { checkAiRateLimit } from '@/lib/rate-limit';
 import { parseJsonBody } from '@/lib/request';
-import { fail, ok } from '@/lib/response';
-import { parseExpandInput } from '@/schemas/expand';
-import { getLLMProvider } from '@/services/llm';
-import { expandMindMapNode } from '@/services/llm/mindmap-generator';
 import { recordGenerationLog } from '@/services/logs.service';
 
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+export const maxDuration = 60;
+
+const ExpandRequestSchema = z
+  .object({
+    node: z
+      .object({
+        id: z.string(),
+        label: z.string(),
+        description: z.string(),
+      })
+      .strict(),
+    ancestors: z.array(z.string()),
+    existingChildren: z.array(z.string()),
+    instruction: z.string().optional(),
+    avoidLabels: z.array(z.string()).optional(),
+    mapTitle: z.string().optional(),
+  })
+  .strict();
 
 /**
  * POST /api/expand — Menghasilkan 3-6 node anak baru sebagai pratinjau tanpa menulis ke DB.
@@ -17,7 +35,6 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: NextRequest) {
   const startedAt = Date.now();
   let userId: string | null = null;
-  let modelName = process.env.LLM_PROVIDER ?? 'openai';
   let authSupabase: Awaited<ReturnType<typeof requireAuth>>['supabase'] | null = null;
   let aiInvoked = false;
 
@@ -28,40 +45,38 @@ export async function POST(req: NextRequest) {
     await checkAiRateLimit(auth.userId);
 
     const rawBody = await parseJsonBody(req);
-    const input = parseExpandInput(rawBody);
-
-    const provider = getLLMProvider();
-    modelName = provider.modelName;
+    const parsedInput = ExpandRequestSchema.safeParse(rawBody);
+    if (!parsedInput.success) {
+      throw new AppError('VALIDATION_ERROR', 'Format permintaan Expand tidak sesuai kontrak AI.');
+    }
+    const input = parsedInput.data;
 
     aiInvoked = true;
-    const result = await expandMindMapNode(input, provider);
+    const result = await expandNode(input);
 
     await recordGenerationLog(auth.supabase, {
       userId: auth.userId,
       operationType: 'expand',
       modelName: result.meta.model,
-      status: result.logStatus,
-      latencyMs: Date.now() - startedAt,
+      status: result.meta.repaired ? 'repaired' : 'success',
+      latencyMs: result.meta.durationMs,
+      repaired: result.meta.repaired,
+      mocked: result.meta.mocked,
     });
 
-    return ok({
-      children: result.children,
-      meta: result.meta,
-    });
+    return aiSuccess(result);
   } catch (err) {
-    const appError = toAppError(err);
-
     if (aiInvoked && authSupabase && userId) {
       await recordGenerationLog(authSupabase, {
         userId,
         operationType: 'expand',
-        modelName,
+        modelName: process.env.MOCK_AI === 'true' ? 'mock' : process.env.LLM_MODEL ?? 'unknown',
         status: 'failed',
-        errorCode: appError.code,
+        errorCode: isAiError(err) ? err.code : 'AI_UNAVAILABLE',
         latencyMs: Date.now() - startedAt,
       });
     }
 
-    return fail(appError);
+    return aiFailure(err);
   }
 }
