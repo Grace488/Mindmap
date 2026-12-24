@@ -1,6 +1,12 @@
 @import 'tailwindcss';
 @import '@xyflow/react/dist/style.css';
 
+:root {
+  --font-sans: 'Plus Jakarta Sans Variable';
+  --font-serif: 'Fraunces Variable';
+  --font-hand: 'Caveat Variable';
+}
+
 @layer base {
   body {
     background-color: #f5f3ee;
