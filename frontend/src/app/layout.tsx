@@ -12,6 +12,13 @@ export const metadata: Metadata = {
   title: 'MindMap AI — Turn Your Thoughts Into Clarity',
   description:
     'Tempel catatan berantakan, dapatkan peta ide yang rapi dalam hitungan detik.',
+  icons: {
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/favicon-32x32.png', type: 'image/png', sizes: '32x32' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
+  },
 };
 
 export default async function RootLayout({
