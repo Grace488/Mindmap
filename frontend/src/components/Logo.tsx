@@ -8,7 +8,6 @@ export function Logo({ className = '' }: { className?: string }) {
       aria-hidden="true"
     >
       <rect width="64" height="64" rx="16" fill="#F5F3EE" />
-      <circle cx="32" cy="34" r="24" fill="#C7C6FA" opacity=".55" />
       <circle cx="50" cy="13" r="6" fill="#5E60E8" />
       <circle cx="13" cy="16" r="4" fill="#9B9CF6" />
       <path d="M18 24L23 22M46 24L41 22" fill="none" stroke="#5E60E8" strokeWidth="1.8" strokeLinecap="round" />
