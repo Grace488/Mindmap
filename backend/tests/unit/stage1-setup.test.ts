@@ -119,14 +119,13 @@ describe('Stage 1 Setup — limits, errors, response, health', () => {
 
   describe('GET /api/health', () => {
     it('mengembalikan status ok 200', async () => {
-      const res = await healthGET();
+      const res = await healthGET(new Request('http://localhost/api/health'));
       expect(res.status).toBe(200);
       const body = await res.json();
-      expect(body.success).toBe(true);
+      expect(body.ok).toBe(true);
       expect(body.data.status).toBe('ok');
-      expect(body.data.service).toBe('mindmap-ai-backend');
-      expect(typeof body.data.timestamp).toBe('string');
-      expect(body.data.configuration).toEqual(getHealthConfiguration());
+      expect(body.data).toEqual({ status: 'ok' });
+      expect(res.headers.get('X-Request-Id')).toBeTruthy();
     });
 
     it('melaporkan dependency yang sudah atau belum dikonfigurasi tanpa mengembalikan secret', () => {
