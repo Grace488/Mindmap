@@ -6,7 +6,7 @@
 
 ### *Turn Your Thoughts Into Clarity*
 
-Ubah catatan dan ide mentah menjadi **mind map interaktif** dengan AI. Edit hasilnya, kembangkan cabang, simpan proyek, lalu ekspor sebagai gambar.
+Turn scattered notes and rough ideas into **interactive mind maps** with AI. Edit the map, expand branches, save your work, and export it as an image.
 
 <br />
 
@@ -17,10 +17,10 @@ Ubah catatan dan ide mentah menjadi **mind map interaktif** dengan AI. Edit hasi
 
 <br />
 
-[🌐 Buka MindMap AI](https://mindmapp-ai.vercel.app) &nbsp;&bull;&nbsp;
-[📖 Panduan Frontend](./frontend/README.md) &nbsp;&bull;&nbsp;
-[⚙️ Referensi API](./backend/API.md) &nbsp;&bull;&nbsp;
-[🚀 Mulai Menjalankan Lokal](#cara-menjalankan-backend-secara-lokal-untuk-tim)
+[🌐 Open MindMap AI](https://mindmapp-ai.vercel.app) &nbsp;&bull;&nbsp;
+[📖 Frontend Guide](./frontend/README.md) &nbsp;&bull;&nbsp;
+[⚙️ API Reference](./backend/API.md) &nbsp;&bull;&nbsp;
+[🚀 Local Setup](#cara-menjalankan-backend-secara-lokal-untuk-tim)
 
 </div>
 
