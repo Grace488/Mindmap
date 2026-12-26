@@ -7,7 +7,6 @@ export const ERROR_CODES = [
   'NOT_FOUND',
   'INPUT_TOO_LONG',
   'RATE_LIMITED',
-  'RATE_LIMIT_UNAVAILABLE',
   'LLM_TIMEOUT',
   'LLM_UNAVAILABLE',
   'LLM_INVALID_OUTPUT',
@@ -24,7 +23,6 @@ export const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
   NOT_FOUND: 404,
   INPUT_TOO_LONG: 413,
   RATE_LIMITED: 429,
-  RATE_LIMIT_UNAVAILABLE: 503,
   LLM_TIMEOUT: 504,
   LLM_UNAVAILABLE: 502,
   LLM_INVALID_OUTPUT: 502,
@@ -41,8 +39,6 @@ export const DEFAULT_ERROR_MESSAGES: Record<ErrorCode, string> = {
   INPUT_TOO_LONG:
     'Panjang input melebihi batas maksimal yang diizinkan. Ringkas teks Anda lalu coba lagi.',
   RATE_LIMITED: 'Batas pemakaian sementara tercapai. Silakan tunggu beberapa saat lalu coba lagi.',
-  RATE_LIMIT_UNAVAILABLE:
-    'Layanan pembatasan permintaan sedang tidak tersedia. Silakan coba lagi sebentar lagi.',
   LLM_TIMEOUT: 'Layanan AI melebihi batas waktu pemrosesan. Silakan coba lagi.',
   LLM_UNAVAILABLE: 'Layanan AI sedang tidak tersedia. Silakan coba lagi beberapa saat lagi.',
   LLM_INVALID_OUTPUT:

@@ -27,12 +27,12 @@ client dan tidak memakai prefix `NEXT_PUBLIC_`.
 | `SUPABASE_SERVICE_ROLE_KEY`     | Service-role key; **rahasia server**                                   |
 | `ALLOW_GUEST_AI`                | `true` atau `false`; sebaiknya `false` kecuali guest memang diaktifkan |
 | `RATE_HASH_SALT`                | **Rahasia** acak; wajib di production                                  |
-| `RATE_AI_USER_PER_MIN`          | Opsional, default 10                                                   |
-| `RATE_AI_USER_PER_DAY`          | Opsional, default 100                                                  |
-| `RATE_AI_GUEST_PER_MIN`         | Opsional, default 3                                                    |
-| `RATE_AI_GUEST_PER_DAY`         | Opsional, default 10                                                   |
+| `RATE_AI_USER_PER_MIN`          | Opsional, default 10; jendela tetap per menit UTC                     |
+| `RATE_AI_USER_PER_DAY`          | Opsional, default 100; jendela tetap per hari UTC                     |
+| `RATE_AI_GUEST_PER_MIN`         | Opsional, default 3; jendela tetap per menit UTC                      |
+| `RATE_AI_GUEST_PER_DAY`          | Opsional, default 10; jendela tetap per hari UTC                      |
 | `RATE_AI_MAX_INFLIGHT`          | Opsional, default 2 per instans                                        |
-| `RATE_PROJECT_WRITE_PER_MIN`    | Opsional, default 30 per instans                                       |
+| `RATE_PROJECT_WRITE_PER_MIN`    | Opsional, default 30 per akun, dihitung atomik di Supabase              |
 | `ALLOWED_ORIGINS`               | Daftar origin frontend yang diizinkan, pisahkan koma; tanpa wildcard   |
 | `MOCK_AI`                       | `false` untuk provider LLM production                                  |
 | `LLM_PROVIDER`                  | `openai-compatible` (default), `openai`, atau `anthropic`              |
@@ -45,12 +45,6 @@ client dan tidak memakai prefix `NEXT_PUBLIC_`.
 | `ANTHROPIC_MODEL`               | Opsional untuk provider Anthropic; default `claude-3-5-haiku-latest`   |
 | `LLM_TIMEOUT_MS`                | Batas waktu provider dalam ms, default 30000                           |
 | `LLM_JSON_MODE`                 | Mode JSON provider, default `auto`                                     |
-| `UPSTASH_REDIS_REST_URL`        | URL Upstash Redis REST; wajib di production untuk rate limiting        |
-| `UPSTASH_REDIS_REST_TOKEN`      | Token Upstash Redis REST; **rahasia server**, wajib di production      |
-| `RATE_LIMIT_AI_PER_MINUTE`      | Opsional, default 10                                                   |
-| `RATE_LIMIT_AI_DAILY`           | Opsional, default 100                                                  |
-| `RATE_LIMIT_GENERAL_PER_MINUTE` | Opsional, default 60                                                   |
-
 `NODE_ENV=production` biasanya ditetapkan otomatis oleh framework/platform;
 cek dokumentasi platform. Jangan mengatur `MOCK_AI=true` untuk production
 tanpa keputusan eksplisit.
@@ -70,9 +64,11 @@ Pertahankan URL development hanya pada proyek development.
 ## Database dan verifikasi pascadeploy
 
 1. Backup database dan pastikan migrasi sebelumnya sudah diterapkan.
-2. Terapkan `supabase/migrations/0004_api_contract.sql` pada proyek production
-   melalui proses migrasi yang ditinjau. Jangan menganggap migration berhasil
-   hanya karena aplikasi berhasil dibuild.
+2. Terapkan migrasi secara berurutan sampai `supabase/migrations/0005_atomic_rate_limits.sql`
+   pada proyek production melalui proses migrasi yang ditinjau. Migrasi 0005
+   membuat counter rate limit dan RPC atomik yang hanya dapat dipanggil service
+   role. Jangan menganggap migration berhasil hanya karena aplikasi berhasil
+   dibuild.
 3. Jalankan `supabase/tests/verify.sql` dengan UUID pengguna uji dan tinjau
    seluruh hasilnya. Verifikasi manual harus dilakukan dengan akun berizin
    sebelum melepas fitur ke pengguna.

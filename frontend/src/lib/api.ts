@@ -60,7 +60,6 @@ const API_ERROR_TRANSLATIONS: Record<string, string> = {
   NOT_FOUND: 'Proyek tidak ditemukan atau Anda tidak punya akses.',
   FORBIDDEN: 'Proyek tidak ditemukan atau Anda tidak punya akses.',
   RATE_LIMITED: 'Batas penggunaan tercapai. Coba lagi nanti.',
-  RATE_LIMIT_UNAVAILABLE: 'Layanan pembatasan permintaan sedang tidak tersedia. Coba lagi sebentar lagi.',
   AI_RATE_LIMIT: 'Batas penggunaan tercapai. Coba lagi nanti.',
   LLM_TIMEOUT: 'Layanan AI terlalu lama merespons. Coba lagi sebentar lagi.',
   AI_TIMEOUT: 'Layanan AI terlalu lama merespons. Coba lagi sebentar lagi.',

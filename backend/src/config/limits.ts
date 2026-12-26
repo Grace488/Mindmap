@@ -65,9 +65,6 @@ const LimitsSchema = z.object({
 
   // Batas keamanan & rate limiting
   maxRequestBodyBytes: positiveIntFromEnv(1048576), // 1 MB
-  rateLimitAiPerMinute: positiveIntFromEnv(10),
-  rateLimitAiDaily: positiveIntFromEnv(100),
-  rateLimitGeneralPerMinute: positiveIntFromEnv(60),
   allowedOrigins: originsFromEnv(['http://localhost:3000']),
 });
 
@@ -90,9 +87,6 @@ export function parseLimits(env: Record<string, string | undefined> = process.en
     llmMaxRepairAttempts: env.LLM_MAX_REPAIR_ATTEMPTS,
     llmFallbackEnabled: env.LLM_FALLBACK_ENABLED,
     maxRequestBodyBytes: env.MAX_REQUEST_BODY_BYTES,
-    rateLimitAiPerMinute: env.RATE_LIMIT_AI_PER_MINUTE,
-    rateLimitAiDaily: env.RATE_LIMIT_AI_DAILY,
-    rateLimitGeneralPerMinute: env.RATE_LIMIT_GENERAL_PER_MINUTE,
     allowedOrigins: env.ALLOWED_ORIGINS,
   });
 

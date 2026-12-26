@@ -11,7 +11,7 @@ Panduan ini menyiapkan backend lokal dari awal. Jalankan perintah dari
    Service-role key hanya untuk server dan tidak boleh memakai prefix
    `NEXT_PUBLIC_`.
 3. Jalankan SQL migrasi berurutan dari `supabase/migrations/0001_init.sql`
-   sampai `0004_api_contract.sql` pada proyek development. Jangan jalankan
+   sampai `0005_atomic_rate_limits.sql` pada proyek development. Jangan jalankan
    migrasi di production sebelum diuji dan di-backup.
 4. Jalankan `supabase/tests/verify.sql` pada proyek tersebut setelah
    mengganti placeholder `USER_A` dan `USER_B` dengan UUID akun uji. Periksa

@@ -1,7 +1,6 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AiError } from '@mindmap-ai/ai-layer';
-import { __resetRateLimitForTests } from '@/lib/rate-limit';
 
 const aiMocks = vi.hoisted(() => ({
   generateMindMap: vi.fn(),
@@ -474,7 +473,6 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
     mockDb.logs = [];
     currentUser = { id: '00000000-0000-4000-8000-000000000001', is_anonymous: false };
     currentAuthError = null;
-    __resetRateLimitForTests();
     serverMocks.checkAiRateLimit.mockReset().mockResolvedValue(undefined);
     serverMocks.acquireInFlight.mockReset().mockImplementation(() => () => undefined);
     aiMocks.generateMindMap.mockReset().mockResolvedValue(makeGenerateResult());

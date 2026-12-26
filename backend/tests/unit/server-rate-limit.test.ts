@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
   env: {
+    RATE_HASH_SALT: 'test-rate-limit-salt',
     RATE_AI_USER_PER_MIN: 2,
     RATE_AI_USER_PER_DAY: 3,
     RATE_AI_GUEST_PER_MIN: 1,
@@ -9,13 +10,14 @@ const state = vi.hoisted(() => ({
     RATE_AI_MAX_INFLIGHT: 2,
     RATE_PROJECT_WRITE_PER_MIN: 2,
   },
-  logs: [] as Array<{ user_id?: string; client_key?: string; created_at: string }>,
+  counters: new Map<string, number>(),
   inserted: [] as Array<Record<string, unknown>>,
-  insertError: null as { message: string } | null,
+  rpcError: null as { message: string } | null,
   throwOnAdmin: false,
 }));
 
 const adminClient = vi.hoisted(() => ({
+  rpc: vi.fn(),
   from: vi.fn(),
 }));
 
@@ -39,105 +41,103 @@ import {
   checkProjectWriteLimit,
 } from '@/lib/server/rate-limit';
 
-function createDatabaseQuery() {
-  const filters: Record<string, string> = {};
-  let headOnly = false;
-  let rowLimit = Number.POSITIVE_INFINITY;
-  const query: {
-    select: ReturnType<typeof vi.fn>;
-    eq: ReturnType<typeof vi.fn>;
-    gte: ReturnType<typeof vi.fn>;
-    order: ReturnType<typeof vi.fn>;
-    limit: ReturnType<typeof vi.fn>;
-    insert: ReturnType<typeof vi.fn>;
-    then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) => unknown;
-  } = {
-    select: vi.fn((_columns: string, options?: { head?: boolean }) => {
-      headOnly = options?.head === true;
-      return query;
-    }),
-    eq: vi.fn((column: string, value: string) => {
-      filters[column] = value;
-      return query;
-    }),
-    gte: vi.fn((column: string, value: string) => {
-      filters[column] = value;
-      return query;
-    }),
-    order: vi.fn(() => query),
-    limit: vi.fn((value: number) => {
-      rowLimit = value;
-      return query;
-    }),
-    insert: vi.fn((value: Record<string, unknown>) => {
-      state.inserted.push(value);
-      return Promise.resolve({ error: state.insertError });
-    }),
-    then: (resolve, reject) => {
-      const rows = state.logs.filter((row) => {
-          const createdAfter = filters.created_at ? Date.parse(filters.created_at) : -Infinity;
-          const identityColumn = filters.user_id ? 'user_id' : 'client_key';
-          return (
-            Date.parse(row.created_at) >= createdAfter &&
-            (!filters[identityColumn] || row[identityColumn] === filters[identityColumn])
-          );
-      });
-      return Promise.resolve({
-        data: headOnly ? null : rows.slice(0, rowLimit),
-        count: rows.length,
-        error: null,
-      }).then(resolve, reject);
-    },
-  };
-  return query;
-}
-
 describe('server rate limits and generation log', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-01T12:00:00.000Z'));
-    state.logs = [];
+    state.env.RATE_AI_GUEST_PER_MIN = 1;
+    state.counters.clear();
     state.inserted = [];
-    state.insertError = null;
+    state.rpcError = null;
     state.throwOnAdmin = false;
-    adminClient.from.mockReset().mockImplementation(() => createDatabaseQuery());
+    adminClient.rpc.mockReset().mockImplementation(
+      async (
+        _functionName: string,
+        args: {
+          p_identity_hash: string;
+          p_scope: string;
+          p_max_requests: number;
+          p_window_seconds: number;
+        },
+      ) => {
+        const bucket = Math.floor(Date.now() / (args.p_window_seconds * 1000));
+        const counterKey = `${args.p_identity_hash}:${args.p_scope}:${bucket}`;
+        const count = (state.counters.get(counterKey) ?? 0) + 1;
+        state.counters.set(counterKey, count);
+        return {
+          data: [{
+            allowed: count <= args.p_max_requests,
+            retry_after_seconds: Math.max(
+              1,
+              Math.ceil(
+                ((bucket + 1) * args.p_window_seconds * 1000 - Date.now()) / 1000,
+              ),
+            ),
+          }],
+          error: state.rpcError,
+        };
+      },
+    );
+    adminClient.from.mockImplementation(() => ({
+      insert: vi.fn((entry: Record<string, unknown>) => {
+        state.inserted.push(entry);
+        return Promise.resolve({ error: null });
+      }),
+    }));
     __resetRateLimitsForTests();
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   });
 
-  it('counts failed operations for user and guest limits and returns window retry time', async () => {
-    const now = Date.now();
-    state.logs = [
-      { user_id: 'user-1', created_at: new Date(now - 30_000).toISOString() },
-      { user_id: 'user-1', created_at: new Date(now - 10_000).toISOString() },
-      { user_id: 'user-1', created_at: new Date(now - 5 * 60 * 60_000).toISOString() },
-    ];
+  it('uses atomic RPC windows and hashes account and guest identities', async () => {
+    const user = { id: 'private-user-id' } as never;
+    await checkAiRateLimit({ user }, 'guest-client-hash');
+    await checkAiRateLimit({ user }, 'guest-client-hash');
 
-    await expect(
-      checkAiRateLimit({ user: { id: 'user-1' } as never }, 'guest-hash'),
-    ).rejects.toMatchObject({ code: 'RATE_LIMITED', extra: { retryAfterSeconds: 30 } });
-
-    state.logs = [
-      { client_key: 'guest-hash', created_at: new Date(now - 5_000).toISOString() },
-      { client_key: 'guest-hash', created_at: new Date(now - 2 * 60 * 60_000).toISOString() },
-    ];
-    await expect(checkAiRateLimit({ user: null }, 'guest-hash')).rejects.toMatchObject({
+    await expect(checkAiRateLimit({ user }, 'guest-client-hash')).rejects.toMatchObject({
       code: 'RATE_LIMITED',
-      extra: { retryAfterSeconds: 55 },
+      extra: { retryAfterSeconds: 60 },
+    });
+    await checkAiRateLimit({ user: null }, 'guest-client-hash');
+
+    const calls = adminClient.rpc.mock.calls;
+    expect(calls).toHaveLength(7);
+    expect(calls[0]?.[0]).toBe('consume_api_rate_limit');
+    expect(calls[0]?.[1]).toMatchObject({
+      p_scope: 'ai_minute',
+      p_max_requests: 2,
+      p_window_seconds: 60,
+    });
+    expect(calls[0]?.[1].p_identity_hash).toMatch(/^[a-f0-9]{64}$/);
+    expect(calls[0]?.[1].p_identity_hash).not.toContain('private-user-id');
+    expect(calls[5]?.[1].p_identity_hash).not.toBe(calls[0]?.[1].p_identity_hash);
+    expect(calls[5]?.[1].p_identity_hash).not.toContain('guest-client-hash');
+  });
+
+  it('enforces guest daily limits with the stored retry interval', async () => {
+    state.env.RATE_AI_GUEST_PER_MIN = 10;
+    const guest = { user: null };
+    await checkAiRateLimit(guest, 'guest-hash');
+    await checkAiRateLimit(guest, 'guest-hash');
+
+    await expect(checkAiRateLimit(guest, 'guest-hash')).rejects.toMatchObject({
+      code: 'RATE_LIMITED',
+      extra: { retryAfterSeconds: 43200 },
     });
   });
 
-  it('applies the daily limit with a 24-hour retry interval', async () => {
-    const now = Date.now();
-    state.logs = [
-      { user_id: 'user-2', created_at: new Date(now - 22 * 60 * 60_000).toISOString() },
-      { user_id: 'user-2', created_at: new Date(now - 5 * 60 * 60_000).toISOString() },
-      { user_id: 'user-2', created_at: new Date(now - 4 * 60 * 60_000).toISOString() },
-    ];
+  it('limits project writes across calls and fails closed on RPC errors', async () => {
+    await checkProjectWriteLimit('user-4');
+    await checkProjectWriteLimit('user-4');
+    await expect(checkProjectWriteLimit('user-4')).rejects.toMatchObject({
+      code: 'RATE_LIMITED',
+      extra: { retryAfterSeconds: 60 },
+    });
 
-    await expect(
-      checkAiRateLimit({ user: { id: 'user-2' } as never }, 'unused'),
-    ).rejects.toMatchObject({ code: 'RATE_LIMITED', extra: { retryAfterSeconds: 7200 } });
+    state.rpcError = { message: 'database internals must stay private' };
+    await expect(checkProjectWriteLimit('user-5')).rejects.toMatchObject({
+      code: 'INTERNAL_ERROR',
+      status: 500,
+    });
   });
 
   it('limits in-flight work and always permits release only once', () => {
@@ -150,26 +150,15 @@ describe('server rate limits and generation log', () => {
     releaseTwo();
   });
 
-  it('limits project writes per user in a rolling minute', () => {
-    checkProjectWriteLimit('user-4');
-    checkProjectWriteLimit('user-4');
-    expect(() => checkProjectWriteLimit('user-4')).toThrow(
-      expect.objectContaining({ code: 'RATE_LIMITED' }),
-    );
-    vi.advanceTimersByTime(60_001);
-    expect(() => checkProjectWriteLimit('user-4')).not.toThrow();
-  });
-
   it('writes only whitelisted log fields, ignoring text and prompt properties', async () => {
     const inputWithUntrustedFields = {
-      operation: 'generate' as const,
-      status: 'success' as const,
+      operation: 'generate',
+      status: 'success',
       userId: 'user-5',
       meta: { model: 'mock', durationMs: 12, nodeCount: 3 },
       text: 'private user text',
       prompt: 'private prompt',
-    };
-
+    } as const;
     await logOperation(inputWithUntrustedFields);
 
     expect(state.inserted).toHaveLength(1);

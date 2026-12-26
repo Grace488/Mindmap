@@ -48,13 +48,13 @@ Semua variabel yang dibaca oleh `src/lib/server/env.ts` dan konfigurasi
 | `NODE_ENV`                                       | Pemilihan mode aplikasi; production memerlukan salt | Dikelola platform; local opsional            | Bukan rahasia      |
 | `NEXT_PUBLIC_SUPABASE_URL`                       | URL proyek Supabase                                 | Wajib                                        | Publik             |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY`                  | Klien Supabase browser/server                       | Wajib                                        | Publik             |
-| `SUPABASE_SERVICE_ROLE_KEY`                      | Tulis generation logs administratif                 | Wajib untuk backend                          | **Rahasia server** |
+| `SUPABASE_SERVICE_ROLE_KEY`                      | Tulis log dan update counter rate limit              | Wajib untuk backend                          | **Rahasia server** |
 | `ALLOW_GUEST_AI`                                 | Mengizinkan AI tanpa login                          | Opsional, default `false`                    | Bukan rahasia      |
 | `RATE_HASH_SALT`                                 | Hash identitas guest; wajib pada production         | Opsional local, wajib production             | **Rahasia server** |
-| `RATE_AI_USER_PER_MIN`, `RATE_AI_USER_PER_DAY`   | Kuota AI akun                                       | Opsional, default 10/100                     | Bukan rahasia      |
-| `RATE_AI_GUEST_PER_MIN`, `RATE_AI_GUEST_PER_DAY` | Kuota AI tamu                                       | Opsional, default 3/10                       | Bukan rahasia      |
+| `RATE_AI_USER_PER_MIN`, `RATE_AI_USER_PER_DAY`   | Kuota AI akun (jendela tetap UTC)                  | Opsional, default 10/100                     | Bukan rahasia      |
+| `RATE_AI_GUEST_PER_MIN`, `RATE_AI_GUEST_PER_DAY` | Kuota AI tamu (jendela tetap UTC)                  | Opsional, default 3/10                       | Bukan rahasia      |
 | `RATE_AI_MAX_INFLIGHT`                           | Batas AI serentak per instans                       | Opsional, default 2                          | Bukan rahasia      |
-| `RATE_PROJECT_WRITE_PER_MIN`                     | Batas penulisan proyek per instans                  | Opsional, default 30                         | Bukan rahasia      |
+| `RATE_PROJECT_WRITE_PER_MIN`                     | Batas tulis proyek per akun, atomik di Supabase    | Opsional, default 30                         | Bukan rahasia      |
 | `ALLOWED_ORIGINS`                                | Allowlist origin mutation cookie                    | Opsional; kosong default                     | Publik             |
 | `MOCK_AI`                                        | Mengaktifkan fixture alih-alih provider             | Opsional, default `false` di modul AI        | Bukan rahasia      |
 | `LLM_PROVIDER`                                   | Adapter provider AI                                 | Opsional di mock; diperlukan untuk LLM nyata | Bukan rahasia      |
@@ -64,9 +64,9 @@ Semua variabel yang dibaca oleh `src/lib/server/env.ts` dan konfigurasi
 | `LLM_TIMEOUT_MS`                                 | Timeout provider                                    | Opsional, default 30000                      | Bukan rahasia      |
 | `LLM_JSON_MODE`                                  | Mode respons JSON adapter                           | Opsional, default `auto`                     | Bukan rahasia      |
 
-Variabel tambahan pada `.env.example` seperti batas ukuran request/teks dan
-Upstash masih bagian dari konfigurasi contoh yang sudah ada; tabel ini
-dibatasi pada `env.ts` dan modul AI sesuai pemeriksaan B10.
+Batas ukuran request/teks juga dapat diatur melalui `.env.example`. Rate limit
+persisten memakai RPC Supabase `consume_api_rate_limit` dari migrasi 0005.
+Batas in-flight AI tetap per instans; tidak diperlukan layanan Redis.
 
 ## Pemeriksaan yang dijalankan
 
@@ -75,7 +75,7 @@ dibatasi pada `env.ts` dan modul AI sesuai pemeriksaan B10.
 | `npm ci`                               | Lulus                                                      | Memasang 415 packages; install audit 0 vulnerabilities. npm menampilkan peringatan deprecated `eslint`/`tsconfck`.                  |
 | `npm run lint`                         | Lulus                                                      | ESLint selesai tanpa error atau warning setelah folder coverage hasil generate dikecualikan.                                        |
 | `npm run typecheck`                    | Lulus                                                      | Termasuk `scripts/api-smoke.ts` dan contoh klien TypeScript.                                                                        |
-| `npm run test:api`                     | Lulus: 74 tes                                              | 90.07% line coverage gabungan; `src/lib/server` 89.74%. Ambang global dan `src/lib/server/**` adalah 85%; tes memakai mock/fixture. |
+| `npm run test:api`                     | Lulus: 73 tes                                              | 89.92% line coverage gabungan; `src/lib/server` 89.52%. Ambang global dan `src/lib/server/**` adalah 85%; tes memakai mock/fixture. |
 | `npm run test:ai`                      | Lulus: 134 tes                                             | 93.73% line coverage; dijalankan terpisah pada `ai-engineer/lib/ai`.                                                                |
 | `npm run build`                        | Lulus                                                      | Next.js production build berhasil pada pemeriksaan terakhir.                                                                        |
 | `npx tsx scripts/api-check-secrets.ts` | Lulus                                                      | Pemindaian tracked files setelah penambahan docs/scripts.                                                                           |
@@ -88,12 +88,12 @@ dibatasi pada `env.ts` dan modul AI sesuai pemeriksaan B10.
 
 ## Keterbatasan dan langkah manual
 
-- In-flight AI dan pembatas tulis proyek hanya berlaku per instans; kuota AI
-  persisten memakai tabel database.
+- In-flight AI hanya berlaku per instans; kuota AI dan pembatas tulis proyek
+  persisten memakai counter atomik di Supabase PostgreSQL.
 - Tidak ada autosave; frontend menentukan kapan POST/PUT dipanggil.
 - Pagination memakai cursor sederhana berdasarkan `updated_at` dan ID proyek.
 - Tidak tersedia pemulihan versi proyek.
 - RPC graf atomik dan RLS perlu diverifikasi pada Supabase yang sesungguhnya.
-- Pengguna harus menerapkan migrasi 0004, menjalankan `verify.sql`, membuat dua
+- Pengguna harus menerapkan migrasi sampai 0005, menjalankan `verify.sql`, membuat dua
   akun uji, menjalankan smoke test dengan mock, menjalankan `--real` setelah
   konfigurasi provider siap, lalu deploy mengikuti [DEPLOY.md](./DEPLOY.md).

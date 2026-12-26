@@ -55,7 +55,6 @@ describe('Stage 1 Setup — limits, errors, response, health', () => {
       expect(ERROR_STATUS_MAP.NOT_FOUND).toBe(404);
       expect(ERROR_STATUS_MAP.INPUT_TOO_LONG).toBe(413);
       expect(ERROR_STATUS_MAP.RATE_LIMITED).toBe(429);
-      expect(ERROR_STATUS_MAP.RATE_LIMIT_UNAVAILABLE).toBe(503);
       expect(ERROR_STATUS_MAP.LLM_TIMEOUT).toBe(504);
       expect(ERROR_STATUS_MAP.LLM_UNAVAILABLE).toBe(502);
       expect(ERROR_STATUS_MAP.LLM_INVALID_OUTPUT).toBe(502);

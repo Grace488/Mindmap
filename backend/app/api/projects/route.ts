@@ -24,7 +24,7 @@ export const GET = withApi(async (request) => {
 
 export const POST = withApi(async (request) => {
   const { db, user } = await requireUser(request);
-  checkProjectWriteLimit(user.id);
+  await checkProjectWriteLimit(user.id);
   const raw = await readJson(request, 1024 * 1024);
   const input = createProjectSchema.parse(raw);
   const graph = validateGraph({ nodes: input.nodes, edges: input.edges ?? [] });

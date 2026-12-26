@@ -29,7 +29,7 @@ export const GET = withApi(async (request) => {
 
 export const PUT = withApi(async (request) => {
   const { db, user } = await requireUser(request);
-  checkProjectWriteLimit(user.id);
+  await checkProjectWriteLimit(user.id);
   const projectId = projectIdFromRequest(request);
   const raw = await readJson(request, 1024 * 1024);
   const input = updateProjectSchema.parse(raw);
@@ -47,7 +47,7 @@ export const PUT = withApi(async (request) => {
 
 export const PATCH = withApi(async (request) => {
   const { db, user } = await requireUser(request);
-  checkProjectWriteLimit(user.id);
+  await checkProjectWriteLimit(user.id);
   const raw = await readJson(request, 1024 * 1024);
   const input = renameProjectSchema.parse(raw);
   const updated = await renameProject(
@@ -67,7 +67,7 @@ export const PATCH = withApi(async (request) => {
 
 export const DELETE = withApi(async (request) => {
   const { db, user } = await requireUser(request);
-  checkProjectWriteLimit(user.id);
+  await checkProjectWriteLimit(user.id);
   const deleted = await deleteProject(db, projectIdFromRequest(request));
   return ok(deleted);
 });

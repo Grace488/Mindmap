@@ -8,11 +8,11 @@
 | `POST /api/generate`        | Guest sesuai `ALLOW_GUEST_AI` | Zod + batas body 64 KiB       | Tidak menyimpan proyek                       | DB per menit/hari + in-flight lokal | Lulus    | Lulus; log berdaftar-putih           |
 | `POST /api/expand`          | Guest sesuai `ALLOW_GUEST_AI` | Zod + batas body 64 KiB       | Proyek opsional diperiksa via klien pengguna | DB per menit/hari + in-flight lokal | Lulus    | Lulus; isi prompt tidak dicatat      |
 | `GET /api/projects`         | Wajib login                   | Query dan cursor divalidasi   | Klien pengguna + RLS                         | Tidak perlu                         | Lulus    | Lulus                                |
-| `POST /api/projects`        | Wajib login                   | Zod + batas body 1 MiB + graf | RPC invoker + RLS                            | In-memory per user                  | Lulus    | Lulus                                |
+| `POST /api/projects`        | Wajib login                   | Zod + batas body 1 MiB + graf | RPC invoker + RLS                            | Supabase RPC per akun               | Lulus    | Lulus                                |
 | `GET /api/projects/{id}`    | Wajib login                   | UUID dan kepemilikan          | Klien pengguna + RLS                         | Tidak perlu                         | Lulus    | Lulus; 404 untuk proyek tak terlihat |
-| `PUT /api/projects/{id}`    | Wajib login                   | Zod + batas body 1 MiB + graf | RPC invoker + RLS                            | In-memory per user                  | Lulus    | Lulus; konflik tanpa pesan SQL       |
-| `PATCH /api/projects/{id}`  | Wajib login                   | Zod + batas body 1 MiB        | Klien pengguna + RLS                         | In-memory per user                  | Lulus    | Lulus                                |
-| `DELETE /api/projects/{id}` | Wajib login                   | UUID dan kepemilikan          | Klien pengguna + RLS                         | In-memory per user                  | Lulus    | Lulus                                |
+| `PUT /api/projects/{id}`    | Wajib login                   | Zod + batas body 1 MiB + graf | RPC invoker + RLS                            | Supabase RPC per akun               | Lulus    | Lulus; konflik tanpa pesan SQL       |
+| `PATCH /api/projects/{id}`  | Wajib login                   | Zod + batas body 1 MiB        | Klien pengguna + RLS                         | Supabase RPC per akun               | Lulus    | Lulus                                |
+| `DELETE /api/projects/{id}` | Wajib login                   | UUID dan kepemilikan          | Klien pengguna + RLS                         | Supabase RPC per akun               | Lulus    | Lulus                                |
 
 Semua route memakai `withApi`, amplop respons konsisten, `X-Request-Id`, dan
 header `Cache-Control: no-store`. Mutasi berbasis cookie menolak `Origin`
@@ -26,7 +26,7 @@ direktori `backend/`. Pemindaian `scripts/api-check-secrets.ts` lulus setelah
 penambahan docs/scripts. Pemeriksaan nilai secret yang terkonfigurasi pada
 hasil build `.next` menemukan 0 kebocoran; nilainya tidak dicetak.
 
-`npm run test:api`: 74 tes lulus; line coverage `src/lib/server` 89.74%,
+`npm run test:api`: 73 tes lulus; line coverage `src/lib/server` 89.52%,
 dengan ambang 85%. Tes keamanan memeriksa Origin cookie asing, pengecualian
 Bearer, dan Content-Type JSON. `GET /api/health` pada server lokal menjawab
 HTTP 200 dengan `status: "ok"`.
@@ -38,11 +38,11 @@ terverifikasi.
 
 ## Risiko dan langkah manual
 
-- Batas kuota AI dari `generation_logs` konsisten antar-instans; in-flight AI
-  dan pembatas tulis proyek hanya berlaku per instans serverless.
-- `supabase/migrations/0004_api_contract.sql` belum dijalankan pada database
-  Supabase. Sampai migrasi dan `supabase/tests/verify.sql` lulus, RLS dan fungsi
-  graf atomik belum diverifikasi terhadap database nyata.
+- Kuota AI dan pembatas tulis proyek memakai RPC atomik Supabase; in-flight AI
+  masih berlaku per instans serverless.
+- Migrasi 0005 belum diterapkan atau diverifikasi pada database Supabase.
+  Terapkan migrasi berurutan dan jalankan `supabase/tests/verify.sql` sebelum
+  deployment agar perubahan skema dan fungsi database diverifikasi.
 - Target yang dikonfirmasi adalah production, tetapi backup belum tersedia;
   migrasi sengaja ditahan. Ambil backup/aktifkan point-in-time recovery sebelum
   meminta migrasi ulang.

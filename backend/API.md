@@ -31,7 +31,8 @@ Endpoint proyek menggunakan amplop `{ success, data | error }`. Endpoint AI mema
 - Untuk mode guest, frontend melakukan **Supabase Anonymous Sign-In** sehingga `auth.uid()` tetap valid dan Row Level Security (RLS) aktif.
 - Proyek guest terikat ke identitas guest saat ini. Buat akun dari sesi guest tersebut untuk mempertahankan akses; beralih ke akun lain tidak memindahkan proyek.
 - Permintaan dengan body JSON wajib menyertakan `Content-Type: application/json` (maksimal `1 MB`).
-- Untuk production, konfigurasi `UPSTASH_REDIS_REST_URL` dan `UPSTASH_REDIS_REST_TOKEN` wajib tersedia. Jika limiter terdistribusi tidak dapat dipakai, API mengembalikan `503 RATE_LIMIT_UNAVAILABLE` alih-alih memakai batas per-instance yang tidak konsisten.
+- Batas AI dan penulisan proyek disimpan secara atomik di Supabase PostgreSQL melalui `consume_api_rate_limit`; terapkan migrasi `0005_atomic_rate_limits.sql`. Akses counter hanya tersedia untuk service role. Jika RPC gagal, permintaan gagal tertutup dengan error server, bukan melewati limiter.
+- Batas permintaan AI serentak tetap per instans serverless dan bukan kuota lintas instans.
 
 ## Daftar Kode Error
 
@@ -43,7 +44,6 @@ Endpoint proyek menggunakan amplop `{ success, data | error }`. Endpoint AI mema
 | `NOT_FOUND`          | 404  | Proyek atau node tidak ditemukan                                       |
 | `INPUT_TOO_LONG`     | 413  | Judul > 100 karakter, teks > 8.000 karakter, atau body > 1 MB          |
 | `RATE_LIMITED`       | 429  | Batas permintaan/kuota tercapai (menyertakan header `Retry-After`)     |
-| `RATE_LIMIT_UNAVAILABLE` | 503 | Rate limiter terdistribusi belum dikonfigurasi atau tidak tersedia |
 | `LLM_TIMEOUT`        | 504  | Pemanggilan AI melebihi batas waktu (`30 detik`)                       |
 | `LLM_UNAVAILABLE`    | 502  | Layanan AI tidak tersedia / gangguan jaringan                          |
 | `LLM_INVALID_OUTPUT` | 502  | JSON AI tetap tidak valid setelah maks 1x perbaikan otomatis           |

@@ -39,16 +39,6 @@ function normalizeAiError(error: unknown): { payload: AiApiError; status: number
         status: 429,
       };
     }
-    if (error.code === 'RATE_LIMIT_UNAVAILABLE') {
-      return {
-        payload: {
-          code: 'AI_UNAVAILABLE',
-          message: error.message,
-          retryable: true,
-        },
-        status: 503,
-      };
-    }
     if (error.code === 'UNAUTHORIZED') {
       return {
         payload: { code: 'UNAUTHORIZED', message: error.message, retryable: false },

@@ -31,7 +31,8 @@ dan auth, validasi graf, rate limit dan generation logs, generate/expand,
 CRUD proyek atomik, pemeriksaan Origin/Content-Type, security headers,
 secret-checker, tests, smoke script, dan dokumen API/setup.
 
-Belum diverifikasi terhadap Supabase nyata: migrasi `0004_api_contract.sql`,
+Belum diverifikasi terhadap Supabase nyata: migrasi sampai
+`0005_atomic_rate_limits.sql`,
 `supabase/tests/verify.sql`, dua akun nyata, smoke test database end-to-end,
 dan panggilan LLM nyata. Jangan deploy sebelum langkah manual pada
 [BACKEND_SETUP.md](./BACKEND_SETUP.md) dan [DEPLOY.md](./DEPLOY.md) selesai.

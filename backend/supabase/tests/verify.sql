@@ -12,6 +12,29 @@ DECLARE
   v_found boolean;
   v_node_count integer;
 BEGIN
+  IF has_table_privilege(
+    'authenticated',
+    'public.api_rate_limit_counters',
+    'SELECT'
+  ) THEN
+    RAISE EXCEPTION 'GAGAL: authenticated dapat membaca counter rate limit.';
+  END IF;
+  IF has_function_privilege(
+    'authenticated',
+    'public.consume_api_rate_limit(text,text,integer,integer)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'GAGAL: authenticated dapat menjalankan RPC rate limit.';
+  END IF;
+  IF NOT has_function_privilege(
+    'service_role',
+    'public.consume_api_rate_limit(text,text,integer,integer)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'GAGAL: service_role tidak dapat menjalankan RPC rate limit.';
+  END IF;
+  RAISE NOTICE 'LULUS: counter/RPC rate limit hanya tersedia untuk server.';
+
   PERFORM set_config(
     'request.jwt.claims',
     jsonb_build_object('sub', v_user_a::text, 'role', 'authenticated')::text,

@@ -9,6 +9,9 @@
   sama.
 - `generation_logs`: metadata operasi AI dan hash client opsional; tidak
   menyimpan teks sumber, prompt, atau isi node.
+- `api_rate_limit_counters`: satu counter per hash identitas dan kuota; tabel
+  tidak dapat diakses role browser, dan RPC server memperbarui nilainya atomik
+  pada jendela tetap UTC.
 
 Semua tabel mengaktifkan RLS. Proyek, node, dan edge dibatasi ke pemiliknya.
 Pengguna terautentikasi hanya dapat membaca log miliknya; penulisan log memakai
@@ -18,14 +21,16 @@ adalah `SECURITY INVOKER` dan menyimpan proyek beserta graf dalam satu transaksi
 ## Migrasi
 
 Migrasi awal yang sudah ada tidak diubah karena mungkin telah dijalankan pada
-database aktif. Jalankan `supabase/migrations/0004_api_contract.sql` setelah
-migrasi sebelumnya selesai. Migrasi ini mengonversi ID node dan edge dari UUID
-menjadi teks sambil mempertahankan nilai yang sudah ada.
+database aktif. Jalankan migrasi berurutan sampai
+`supabase/migrations/0005_atomic_rate_limits.sql`. Migrasi 0004 mengonversi ID
+node dan edge dari UUID menjadi teks sambil mempertahankan nilai yang sudah ada;
+migrasi 0005 membuat counter rate limit dan RPC atomik yang hanya dapat
+dijalankan service role.
 
 Untuk SQL Editor Supabase:
 
 1. Pastikan database yang dipilih adalah proyek uji.
-2. Jalankan seluruh isi `supabase/migrations/0004_api_contract.sql`.
+2. Jalankan migrasi 0004 lalu 0005 secara berurutan.
 3. Ganti placeholder `USER_A` dan `USER_B` pada
    `supabase/tests/verify.sql` dengan UUID pengguna uji, lalu jalankan skrip.
 4. Tinjau pesan `LULUS` dan `GAGAL` di hasil SQL Editor.
@@ -43,6 +48,6 @@ sebelum menjalankannya.
 
 ## Catatan validasi
 
-Migrasi ini belum dijalankan pada database Supabase dari workspace ini. Bagian
-paling berisiko adalah konversi primary/foreign key node-edge dan privilege
-database; jalankan pada proyek uji dan periksa `verify.sql` sebelum deploy.
+Migrasi baru belum dijalankan pada database Supabase dari workspace ini.
+Jalankan pada proyek uji dan periksa hasil `verify.sql`, termasuk akses terbatas
+pada tabel counter dan RPC, sebelum deploy.
