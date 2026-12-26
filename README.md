@@ -20,121 +20,121 @@ Turn scattered notes and rough ideas into **interactive mind maps** with AI. Edi
 [🌐 Open MindMap AI](https://mindmapp-ai.vercel.app) &nbsp;&bull;&nbsp;
 [📖 Frontend Guide](./frontend/README.md) &nbsp;&bull;&nbsp;
 [⚙️ API Reference](./backend/API.md) &nbsp;&bull;&nbsp;
-[🚀 Local Setup](#cara-menjalankan-backend-secara-lokal-untuk-tim)
+[🚀 Local Setup](#running-the-backend-locally-for-the-team)
 
 </div>
 
 ---
 
-## Masalah yang Dipecahkan
+## The Problem
 
-Pelajar, mahasiswa, pekerja, hingga peneliti sering menghadapi informasi dalam bentuk paragraf panjang atau catatan yang belum terstruktur. Memilah gagasan utama, menentukan subtopik, dan memetakan hubungan antaride secara manual memakan banyak waktu dan energi. Akibatnya, orang sering menunda merangkum atau kewalahan saat memulai dari kanvas kosong.
+Students, professionals, and researchers often work with information buried in long paragraphs or unstructured notes. Identifying key ideas, choosing subtopics, and mapping relationships between ideas manually takes time and effort. As a result, people may put off summarizing or feel overwhelmed when starting with a blank canvas.
 
-## Solusi & Inovasi
+## The Solution
 
-MindMap AI memangkas proses tersebut menjadi satu alur pendek: **Tempel teks → Generate → Edit → Simpan / Ekspor**.
+MindMap AI streamlines the process into a few steps: **Paste text → Generate → Edit → Save / Export**.
 
-- **AI sebagai penyusun draf, manusia sebagai editor:** AI menghasilkan struktur data tervalidasi (JSON), bukan gambar statis. Semua node dan cabang dirender di kanvas interaktif (**React Flow**) sehingga pengguna bebas mengubah label, menambah/menghapus node, melipat cabang, dan menata ulang posisi.
-- **Pratinjau AI Expansion (Human-in-the-Loop):** Pengguna dapat memperluas satu node terpilih menjadi 3–6 subtopik baru dengan instruksi opsional. Hasil selalu tampil sebagai **pratinjau** (Apply / Regenerate / Cancel) sehingga kanvas tidak pernah berubah tanpa persetujuan pengguna.
-- **Tiga Mode Berpikir:** Mendukung tipe hasil **Ringkasan** (`summary`), **Brainstorming** (`brainstorming`), dan **Perencanaan** (`planning`).
-- **Akses Cepat tanpa Hambatan:** Mendukung mode *guest* (Supabase Anonymous Sign-In) sehingga pengguna baru dapat langsung mencoba dan melihat hasil dalam hitungan detik.
-
----
-
-## Struktur Repositori
-
-- `frontend/` — UI Next.js (App Router), TypeScript, Tailwind CSS, React Flow (`@xyflow/react`), dan `html-to-image` (**dalam pengembangan**)
-- `backend/` — REST API Next.js Route Handlers, Supabase (PostgreSQL + Auth + RLS), dan layanan AI terabstraksi (**selesai diimplementasikan sesuai SKPL**)
-- `ai-engineer/` — Modul eksplorasi AI, kontrak, dan *fixtures* contoh data
+- **AI drafts, people edit:** AI generates validated structured data (JSON), not a static image. Nodes and branches are rendered on an interactive canvas (**React Flow**), where users can edit labels, add or delete nodes, collapse branches, and rearrange positions.
+- **Human-in-the-loop AI expansion:** Expand a selected node into 3–6 new subtopics, with optional instructions. Results always appear as a **preview** (Apply / Regenerate / Cancel), so the canvas never changes without the user's approval.
+- **Three mind map modes:** Create **Summary** (`summary`), **Brainstorming** (`brainstorming`), or **Planning** (`planning`) maps.
+- **Easy guest access:** Supabase Anonymous Sign-In lets new users try the app and see results in seconds.
 
 ---
 
-## Ringkasan Pekerjaan Backend
+## Repository Structure
 
-Berikut seluruh modul dan fitur backend yang telah dikerjakan di folder `backend/`:
+- `frontend/` — Next.js (App Router) UI, TypeScript, Tailwind CSS, React Flow (`@xyflow/react`), and `html-to-image` (**in development**)
+- `backend/` — Next.js Route Handler REST API, Supabase (PostgreSQL + Auth + RLS), and an abstracted AI service (**implemented according to the requirements specification**)
+- `ai-engineer/` — AI exploration module, contracts, and sample data fixtures
+
+---
+
+## Backend Overview
+
+The following modules and features are implemented in `backend/`:
 
 ### 1. REST API Endpoints (`backend/app/api/**`)
 
-Semua endpoint memakai format respons terstandar:
-- **Sukses:** `{ "success": true, "data": { ... } }`
-- **Gagal:** `{ "success": false, "error": { "code": "...", "message": "Pesan bahasa Indonesia", "details": {} } }`
+All endpoints use a standardized response format:
+- **Success:** `{ "success": true, "data": { ... } }`
+- **Error:** `{ "success": false, "error": { "code": "...", "message": "Indonesian-language message", "details": {} } }`
 
-| Method | Endpoint | Fungsi | Catatan Penting |
+| Method | Endpoint | Purpose | Notes |
 |---|---|---|---|
-| `GET` | `/api/health` | Cek status server | Publik (tanpa auth) |
-| `POST` | `/api/generate` | Mengubah `{ title, text, mapType }` menjadi mind map siap render (`root`, `nodes`, `edges`) | Tidak menyimpan ke DB; ada auto-layout & deduplikasi klik ganda |
-| `POST` | `/api/expand` | Mengembangkan 1 node menjadi 3–6 subtopik baru | Hanya pratinjau (ID berawalan `tmp_`), tidak mengubah DB |
-| `GET` | `/api/projects` | Daftar proyek milik pengguna (`?q=` untuk pencarian judul) | Urut `updatedAt` terbaru |
-| `POST` | `/api/projects` | Membuat proyek baru + menyimpan graph awal | Satu transaksi atomik di PostgreSQL |
-| `GET` | `/api/projects/[id]` | Membuka detail proyek + `nodes` + `edges` + `root` | Pohon `root` dirakit ulang dari `parentId` |
-| `PUT` | `/api/projects/[id]` | Menyimpan perubahan editor (judul, node, edge, posisi) | Satu transaksi atomik (`save_project_graph`) |
-| `PATCH` | `/api/projects/[id]` | Mengganti nama / deskripsi proyek | — |
-| `DELETE` | `/api/projects/[id]` | Menghapus proyek beserta seluruh node & edge | Cascade otomatis di DB |
+| `GET` | `/api/health` | Check server health | Public (no authentication) |
+| `POST` | `/api/generate` | Convert `{ title, text, mapType }` into a render-ready mind map (`root`, `nodes`, `edges`) | Does not save to the database; includes auto-layout and duplicate-click protection |
+| `POST` | `/api/expand` | Expand one node into 3–6 new subtopics | Preview only (IDs start with `tmp_`); does not change the database |
+| `GET` | `/api/projects` | List the user's projects (`?q=` searches titles) | Sorted by most recently updated |
+| `POST` | `/api/projects` | Create a project and save its initial graph | Single atomic PostgreSQL transaction |
+| `GET` | `/api/projects/[id]` | Open project details with `nodes`, `edges`, and `root` | Rebuilds the `root` tree from `parentId` |
+| `PUT` | `/api/projects/[id]` | Save editor changes (title, nodes, edges, and positions) | Single atomic transaction (`save_project_graph`) |
+| `PATCH` | `/api/projects/[id]` | Update the project name or description | — |
+| `DELETE` | `/api/projects/[id]` | Delete a project and all its nodes and edges | Automatic database cascade |
 
-> Dokumentasi payload lengkap & contoh tiap endpoint tersedia di [backend/API.md](backend/API.md), dan koleksi request siap coba ada di [backend/api-requests.http](backend/api-requests.http).
-
----
-
-### 2. Database, RLS, & Transaksi Atomik (`backend/supabase/migrations/0001_init.sql`)
-
-Skema PostgreSQL/Supabase yang dibuat:
-- `projects`: data proyek milik pengguna (`user_id`, `title`, `description`, `source_text`, `map_type`, `created_at`, `updated_at` dengan trigger auto-update).
-- `mindmap_nodes`: node hierarkis (`parent_id` bernilai `NULL` hanya untuk root, `position_x`, `position_y`, `order_index`, `node_type`: `root | branch | leaf`). Dilengkapi constraint anti-self-parent, maksimal 1 root per proyek, dan `ON DELETE CASCADE` (menghapus induk ikut menghapus turunan).
-- `mindmap_edges`: relasi antar node dengan validasi tanpa self-loop.
-- `generation_logs`: log pemanggilan AI (`operation_type`, `model_name`, `status`, `error_code`, `latency_ms`) — **tanpa menyimpan teks sumber pengguna** demi privasi.
-- `api_rate_limit_counters`: penghitung kuota AI dan tulis proyek, diubah secara atomik oleh RPC server-only.
-- **Row Level Security (RLS):** Aktif di seluruh tabel agar pengguna hanya bisa mengakses data miliknya sendiri (`auth.uid() = user_id`).
-- **RPC Transaksi Tunggal:** `create_project_with_graph` dan `save_project_graph` memastikan penyimpanan proyek dan seluruh node/edge berjalan atomik (gagal simpan tidak merusak data lama).
-- **Dekorasi Editor:** migrasi `0002_editor_decorations.sql` menambah penyimpanan sticky notes, section, label, stiker, warna node, gambar, dan tema kanvas sebagai bagian dari dokumen proyek. Terapkan seluruh SQL pada `backend/supabase/migrations/` sebelum menjalankan versi backend ini.
+> Full payload documentation and endpoint examples are in [backend/API.md](backend/API.md). Ready-to-use requests are in [backend/api-requests.http](backend/api-requests.http).
 
 ---
 
-### 3. Layanan AI & Validasi Aturan Bisnis (`backend/src/services/**`)
+### 2. Database, RLS, and Atomic Transactions (`backend/supabase/migrations/0001_init.sql`)
 
-- **Abstraksi LLM (`LLMProvider`):** Mendukung OpenAI (`openai.ts`) dan Anthropic (`anthropic.ts`) yang dapat ditukar lewat ENV `LLM_PROVIDER`, lengkap dengan JSON mode dan timeout (`30 detik` default).
-- **3 Tipe Mind Map:** `summary` (default), `brainstorming`, dan `planning` dengan instruksi prompt berbeda.
-- **Keamanan Prompt Injection:** Teks pengguna dibungkus tag `<source_text>...</source_text>` dan diinstruksikan sebagai **data mentah**, bukan perintah.
-- **Penanganan Output AI Buruk:**
-  - Membersihkan pembungkus markdown (` ```json ... ``` `).
-  - Validasi skema tunggal Zod `{ root: { id, label, description, children } }`.
-  - Maksimal **1x perbaikan otomatis (repair)** bila JSON/skema gagal; jika tetap gagal mengembalikan error terstruktur `502 LLM_INVALID_OUTPUT`.
-  - Mode cadangan demo opsional (`LLM_FALLBACK_ENABLED=true`) memakai [backend/fixtures/sample-mindmap.json](backend/fixtures/sample-mindmap.json).
-- **Aturan Bisnis & Graph:**
-  - Validasi awal sebelum memanggil AI: judul wajib ≤ 100 karakter, teks wajib ≤ 8.000 karakter (teks kosong ditolak `400`, terlalu panjang ditolak `413` tanpa memanggil LLM).
-  - Label node ≤ 120 karakter, deskripsi ≤ 500 karakter.
-  - Maksimal **50 node** dan **4 tingkat kedalaman** (pemangkasan deterministik + flag `truncated: true` bila berlebih).
-  - Backend membuat ulang UUID unik, mendeteksi siklus, menghapus duplikasi label saudara, menghitung posisi awal (`layout.ts`), dan merakit ulang pohon (`reassemble.ts`).
+The PostgreSQL/Supabase schema includes:
+- `projects`: user-owned project data (`user_id`, `title`, `description`, `source_text`, `map_type`, `created_at`, and `updated_at`, with an auto-update trigger).
+- `mindmap_nodes`: hierarchical nodes (`parent_id` is `NULL` only for the root, plus `position_x`, `position_y`, `order_index`, and `node_type`: `root | branch | leaf`). Constraints prevent self-parenting, allow at most one root per project, and use `ON DELETE CASCADE` so deleting a parent also deletes its descendants.
+- `mindmap_edges`: relationships between nodes, validated to prevent self-loops.
+- `generation_logs`: AI request logs (`operation_type`, `model_name`, `status`, `error_code`, `latency_ms`) — **user source text is never stored** for privacy.
+- `api_rate_limit_counters`: AI and project-write quota counters, updated atomically through a server-only RPC.
+- **Row Level Security (RLS):** Enabled on all tables so users can access only their own data (`auth.uid() = user_id`).
+- **Single-transaction RPCs:** `create_project_with_graph` and `save_project_graph` atomically save a project and all its nodes and edges, so a failed save does not corrupt existing data.
+- **Editor decorations:** The `0002_editor_decorations.sql` migration adds sticky notes, sections, labels, stickers, node colors, images, and canvas themes to project documents. Apply all SQL files in `backend/supabase/migrations/` before running this backend version.
 
 ---
 
-### 4. Keamanan, Rate Limit, & Pengujian (`backend/src/lib/**` & `backend/tests/**`)
+### 3. AI Service and Business-Rule Validation (`backend/src/services/**`)
 
-- **Autentikasi & Guest:** Memverifikasi sesi Supabase dari cookie SSR atau header `Authorization: Bearer <token>`, termasuk membedakan token kedaluwarsa (`401`). Mode guest didukung lewat Supabase Anonymous Sign-In agar RLS tetap aktif.
-- **Rate Limiting & Anti Klik Ganda:** Kuota AI dan penulisan proyek disimpan atomik di Supabase PostgreSQL, dilengkapi header `Retry-After`. Pembatasan request AI serentak masih per instans serverless.
-- **Rate Limiter Production:** Terapkan migrasi `backend/supabase/migrations/0005_atomic_rate_limits.sql`; counter hanya dapat diakses melalui service role server. Tidak diperlukan Redis atau layanan rate-limit tambahan.
-- **Sanitasi & CORS:** Pembersihan tag HTML/script berbahaya & karakter kontrol (`sanitize.ts`), pembatasan ukuran body `1 MB` (`request.ts`), serta middleware CORS (`middleware.ts`) sesuai `ALLOWED_ORIGINS`.
-- **Testing:** Tersedia unit test & integration test (dengan mock Supabase & mock LLM) di `backend/tests/` mencakup seluruh skenario inti SKPL (`TC-01` s.d. `TC-11`).
+- **LLM abstraction (`LLMProvider`):** Supports OpenAI (`openai.ts`) and Anthropic (`anthropic.ts`), selectable through the `LLM_PROVIDER` environment variable, with JSON mode and a 30-second default timeout.
+- **Three mind map types:** `summary` (default), `brainstorming`, and `planning`, each with different prompt instructions.
+- **Prompt-injection protection:** User text is wrapped in `<source_text>...</source_text>` tags and treated as **raw data**, not instructions.
+- **Handling invalid AI output:**
+  - Strips Markdown code fences from generated responses.
+  - Validates against the Zod schema `{ root: { id, label, description, children } }`.
+  - Attempts at most **one automatic repair** if the JSON or schema is invalid; if it still fails, returns the structured `502 LLM_INVALID_OUTPUT` error.
+  - Optional demo fallback mode (`LLM_FALLBACK_ENABLED=true`) uses [backend/fixtures/sample-mindmap.json](backend/fixtures/sample-mindmap.json).
+- **Business rules and graph handling:**
+  - Validates input before calling AI: title is limited to 100 characters and text to 8,000 characters (empty text returns `400`; text over the limit returns `413` without calling the LLM).
+  - Node labels are limited to 120 characters and descriptions to 500 characters.
+  - Supports at most **50 nodes** and **4 levels of depth** (deterministic pruning with `truncated: true` when exceeded).
+  - The backend generates new unique UUIDs, detects cycles, removes duplicate sibling labels, calculates initial positions (`layout.ts`), and rebuilds the tree (`reassemble.ts`).
 
 ---
 
-## Cara Menjalankan Backend Secara Lokal (Untuk Tim)
+### 4. Security, Rate Limiting, and Tests (`backend/src/lib/**` and `backend/tests/**`)
 
-1. **Masuk ke folder backend dan install dependensi:**
+- **Authentication and guests:** Verifies Supabase sessions from SSR cookies or the `Authorization: Bearer <token>` header, including expired-token handling (`401`). Guest mode uses Supabase Anonymous Sign-In so RLS remains active.
+- **Rate limiting and duplicate-request protection:** AI and project-write quotas are stored atomically in Supabase PostgreSQL, with a `Retry-After` header. Concurrent AI request limits are still per serverless instance.
+- **Production rate limiter:** Apply `backend/supabase/migrations/0005_atomic_rate_limits.sql`. Counters are accessible only through the server's service role. Redis or another rate-limiting service is not required.
+- **Sanitization and CORS:** Removes unsafe HTML/script tags and control characters (`sanitize.ts`), limits request bodies to `1 MB` (`request.ts`), and applies CORS through `middleware.ts` according to `ALLOWED_ORIGINS`.
+- **Testing:** Unit and integration tests in `backend/tests/` use Supabase and LLM mocks to cover the core requirements test cases (`TC-01` through `TC-11`).
+
+---
+
+## Running the Backend Locally (For the Team)
+
+1. **Go to the backend directory and install dependencies:**
    ```bash
    cd backend
    npm install
    ```
-2. **Siapkan Environment Variables:**
-   Salin `backend/.env.example` menjadi `backend/.env.local` (atau `backend/.env`), lalu isi kredensial Supabase dan API key LLM.
-   > **Penting:** Jangan pernah menaruh secret key (`SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`) dengan prefix `NEXT_PUBLIC_` dan jangan pernah meng-commit file `.env*`.
-3. **Pastikan migrasi SQL sudah dijalankan di Supabase:**
-   Jalankan seluruh file pada `backend/supabase/migrations/` secara berurutan di **SQL Editor** proyek Supabase tim, termasuk migrasi counter rate limit 0005; aktifkan **Allow anonymous sign-ins** bila menggunakan mode guest.
-4. **Jalankan server development:**
+2. **Set up environment variables:**
+   Copy `backend/.env.example` to `backend/.env.local` (or `backend/.env`) and add your Supabase credentials and LLM API key.
+   > **Important:** Never put secret keys (`SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`) in variables prefixed with `NEXT_PUBLIC_`, and never commit `.env*` files.
+3. **Make sure the Supabase SQL migrations have been applied:**
+   Run every file in `backend/supabase/migrations/` in order using the team's Supabase project's **SQL Editor**, including migration `0005` for rate-limit counters. Enable **Allow anonymous sign-ins** if you plan to use guest mode.
+4. **Start the development server:**
    ```bash
    npm run dev
    ```
-   Server backend berjalan di **`http://localhost:3001`** (cek status lewat `GET http://localhost:3001/api/health`).
-5. **Jalankan pemeriksaan kualitas & test:**
+   The backend runs at **`http://localhost:3001`**. Check it with `GET http://localhost:3001/api/health`.
+5. **Run quality checks and tests:**
    ```bash
    npm run typecheck
    npm run lint
@@ -143,14 +143,14 @@ Skema PostgreSQL/Supabase yang dibuat:
 
 ---
 
-## Catatan Integrasi untuk Tim Frontend
+## Frontend Integration Notes
 
-1. **Base URL lokal:** `http://localhost:3001`
-2. **CORS:** Default mengizinkan `http://localhost:3000`. Jika frontend berjalan di port lain (misalnya Vite `http://localhost:5173`), tambahkan di `backend/.env.local`:
+1. **Local base URL:** `http://localhost:3001`
+2. **CORS:** By default, `http://localhost:3000` is allowed. If the frontend runs on another port (for example, Vite at `http://localhost:5173`), add it to `backend/.env.local`:
    ```env
    ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173
    ```
-3. **Header wajib pada request terproteksi:**
-   - `Content-Type: application/json` (untuk `POST`/`PUT`/`PATCH`)
-   - `Authorization: Bearer <supabase_access_token>` (atau cookie session Supabase)
-4. **Mode demo hemat kuota AI:** Set `LLM_FALLBACK_ENABLED=true` di `.env.local` jika ingin menguji UI tanpa API key LLM aktif.
+3. **Required headers for protected requests:**
+   - `Content-Type: application/json` (for `POST`/`PUT`/`PATCH`)
+   - `Authorization: Bearer <supabase_access_token>` (or a Supabase session cookie)
+4. **AI-quota-saving demo mode:** Set `LLM_FALLBACK_ENABLED=true` in `.env.local` to test the UI without an active LLM API key.
