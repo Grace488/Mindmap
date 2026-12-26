@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./frontend/public/icon-192.png" width="112" alt="Logo MindMap AI" />
+<img src="./frontend/public/icon-192.png" width="112" alt="MindMap AI logo" />
 
 # MindMap AI
 
@@ -11,146 +11,218 @@ Turn scattered notes and rough ideas into **interactive mind maps** with AI. Edi
 <br />
 
 [![Frontend](https://img.shields.io/badge/Frontend-Next.js%2015-000000?style=flat-square&logo=next.js)](./frontend/README.md)
-[![Backend](https://img.shields.io/badge/Backend-Next.js%20API-000000?style=flat-square&logo=next.js)](./backend/API.md)
 [![Database](https://img.shields.io/badge/Database-Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white)](./backend/docs/DATABASE.md)
-[![Hosting](https://img.shields.io/badge/Hosting-Vercel-000000?style=flat-square&logo=vercel)](https://mindmapp-ai.vercel.app)
+[![Hosting](https://img.shields.io/badge/Hosting-Vercel-000000?style=flat-square&logo=vercel)](./backend/docs/DEPLOY.md)
 
 <br />
 
-[🌐 Open MindMap AI](https://mindmapp-ai.vercel.app) &nbsp;&bull;&nbsp;
+[🌐 Live App](https://mindmapp-ai.vercel.app) &nbsp;&bull;&nbsp;
 [📖 Frontend Guide](./frontend/README.md) &nbsp;&bull;&nbsp;
 [⚙️ API Reference](./backend/API.md) &nbsp;&bull;&nbsp;
-[🚀 Local Setup](#running-the-backend-locally-for-the-team)
+[🚀 Quickstart](#quickstart)
 
 </div>
 
 ---
 
-## The Problem
+## Table of Contents
 
-Students, professionals, and researchers often work with information buried in long paragraphs or unstructured notes. Identifying key ideas, choosing subtopics, and mapping relationships between ideas manually takes time and effort. As a result, people may put off summarizing or feel overwhelmed when starting with a blank canvas.
-
-## The Solution
-
-MindMap AI streamlines the process into a few steps: **Paste text → Generate → Edit → Save / Export**.
-
-- **AI drafts, people edit:** AI generates validated structured data (JSON), not a static image. Nodes and branches are rendered on an interactive canvas (**React Flow**), where users can edit labels, add or delete nodes, collapse branches, and rearrange positions.
-- **Human-in-the-loop AI expansion:** Expand a selected node into 3–6 new subtopics, with optional instructions. Results always appear as a **preview** (Apply / Regenerate / Cancel), so the canvas never changes without the user's approval.
-- **Three mind map modes:** Create **Summary** (`summary`), **Brainstorming** (`brainstorming`), or **Planning** (`planning`) maps.
-- **Easy guest access:** Supabase Anonymous Sign-In lets new users try the app and see results in seconds.
+- [The Pitch](#the-pitch)
+- [What's Live](#whats-live)
+- [Key Features](#key-features)
+- [Tech Stack](#tech-stack)
+- [How It Works (Mechanism)](#how-it-works-mechanism)
+- [Architecture](#architecture)
+- [Backend API & AI Agents](#backend-api--ai-agents)
+- [Audit Posture](#audit-posture)
+- [Security Model](#security-model)
+- [On-Chain (BNB Smart Chain Testnet, Chain 97)](#on-chain-bnb-smart-chain-testnet-chain-97)
+- [Quickstart](#quickstart)
+- [Deployment & CI/CD](#deployment--cicd)
+- [Repository Structure](#repository-structure)
+- [Hackathon](#hackathon)
+- [Team](#team)
+- [License](#license)
 
 ---
+
+## The Pitch
+
+Long notes and unstructured ideas are hard to review, summarize, and share. MindMap AI turns text into a structured, editable mind map so people can move from a blank canvas to a useful first draft quickly.
+
+The AI creates a draft; the user stays in control. Nodes remain editable, AI expansions are previewed before they are applied, and projects can be saved and exported.
+
+## What's Live
+
+- **Web app:** [mindmapp-ai.vercel.app](https://mindmapp-ai.vercel.app)
+- **Backend health check:** [mindmap-backend-mocha.vercel.app/api/health](https://mindmap-backend-mocha.vercel.app/api/health)
+- **Production services:** Frontend and backend are deployed on Vercel; Supabase provides authentication and PostgreSQL storage.
+
+The health endpoint confirms that the backend health route responds. It does **not** by itself verify an authenticated generate, expand, or project-save flow.
+
+## Key Features
+
+- **Generate a mind map from text:** Turn notes, meeting minutes, or rough ideas into a structured map.
+- **Choose a thinking mode:** Create summary, brainstorming, or planning maps.
+- **Expand with AI:** Get 3–6 suggested subtopics for a selected node. Suggestions are a preview; Apply changes the canvas, while Regenerate and Cancel do not apply the preview.
+- **Edit the canvas:** Add, remove, rename, move, and reorganize nodes and branches.
+- **Save projects:** Store and reopen a user's mind maps through the backend and Supabase.
+- **Export as PNG:** Download an image of the canvas from the browser.
+- **Try guest access:** Supabase Anonymous Sign-In can enable guest sessions when configured by the deployment.
+
+## Tech Stack
+
+| Area | Technology |
+|---|---|
+| Frontend | Next.js 15 App Router, React 19, TypeScript |
+| Styling and canvas | Tailwind CSS, React Flow (`@xyflow/react`) |
+| Image export | `html-to-image` |
+| Backend | Next.js Route Handlers, TypeScript |
+| Authentication and database | Supabase Auth, PostgreSQL, Row Level Security (RLS) |
+| AI layer | Shared `@mindmap-ai/ai-layer` package; mock and server-side LLM providers |
+| Hosting | Vercel |
+
+## How It Works (Mechanism)
+
+1. The user enters a title, text, and optional map type in the web app.
+2. The frontend sends the request to the backend API. The browser does not call the LLM directly.
+3. The backend validates the request and asks the configured server-side AI provider to generate or expand the map.
+4. Generated data is returned as structured nodes. The frontend renders those nodes on the interactive canvas.
+5. The user reviews and edits the result. AI expansion remains a preview until the user applies it.
+6. When the user saves, the backend writes the project graph to Supabase. PNG export is performed in the browser.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[User] --> FE[Next.js frontend]
+    FE -->|Auth/session| SA[Supabase Auth]
+    FE -->|REST API| BE[Next.js backend]
+    BE -->|Generate or expand| LLM[External AI provider]
+    BE -->|Projects, nodes, rate limits| DB[(Supabase PostgreSQL)]
+    FE -->|Export canvas| PNG[PNG download]
+```
+
+The frontend and backend are separate Vercel projects. The backend uses Supabase server credentials for privileged operations; browser requests use the public Supabase configuration and authenticated sessions.
+
+## Backend API & AI Agents
+
+The API is designed for the MindMap AI web client. All routes except `GET /api/health` require a Supabase session; guest access to AI routes depends on server configuration.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/health` | Public backend health check |
+| `POST` | `/api/generate` | Generate a mind map from text; returns structured tree and flat nodes |
+| `POST` | `/api/expand` | Preview suggested child nodes for a selected node |
+| `GET` | `/api/projects` | List the signed-in user's projects; supports `?q=` title search |
+| `POST` | `/api/projects` | Create a project and save its graph |
+| `GET` | `/api/projects/[id]` | Load a project and rebuild its tree |
+| `PUT` | `/api/projects/[id]` | Save project graph and editor state |
+| `PATCH` | `/api/projects/[id]` | Update project details |
+| `DELETE` | `/api/projects/[id]` | Delete a project and its graph |
+
+Project endpoints return `{ "success": true, "data": ... }` or `{ "success": false, "error": ... }`. AI endpoints return `{ "ok": true, "data": ... }` or `{ "ok": false, "error": ... }`.
+
+**AI agent integration:** This repository does not include an MCP server or a dedicated autonomous-agent gateway. AI generation is exposed through the authenticated REST API and is intended to be called by the application; API details are in [backend/API.md](./backend/API.md).
+
+## Audit Posture
+
+- No independent third-party security audit is documented for this project.
+- Automated unit and integration tests, linting, type checks, and builds are available in the repository. Passing these checks is not equivalent to a security audit.
+- GitHub Actions checks and Vercel deployment checks are separate. Review the latest Actions run before treating a release as CI-verified.
+- The production health check is not an end-to-end test of authentication, AI generation, or project persistence.
+
+## Security Model
+
+- **Authentication and ownership:** Supabase sessions identify users. Row Level Security restricts project data to its owner.
+- **Server-only secrets:** The service-role key and LLM credentials must remain in server environment variables and must never use a `NEXT_PUBLIC_` prefix.
+- **AI request handling:** The backend validates inputs and calls the configured AI provider. User text is processed by that external provider; do not submit sensitive personal information.
+- **Privacy-conscious logs:** Generation logs store operation metadata, not the user's source text or prompt contents.
+- **Rate limiting:** AI and project-write counters are updated atomically in Supabase PostgreSQL through a server-only RPC. Concurrent AI request limits remain per serverless instance.
+- **Input limits:** Text, titles, node labels, descriptions, and request bodies have configured size limits. See [backend/API.md](./backend/API.md) for API behavior.
+- **Database changes:** Apply migrations in order and verify access controls before deploying schema changes. See [backend/docs/DEPLOY.md](./backend/docs/DEPLOY.md).
+
+## On-Chain (BNB Smart Chain Testnet, Chain 97)
+
+**Not applicable to MindMap AI.** This project does not include BNB Smart Chain integration, smart contracts, wallets, or on-chain transactions. Its persistence and authentication are provided by Supabase.
+
+## Quickstart
+
+### Prerequisites
+
+- Node.js 22
+- npm
+- A Supabase project for authentication and database-backed features
+
+### 1. Configure and run the backend
+
+```bash
+cd backend
+npm install
+cp .env.example .env.local
+```
+
+Fill in the required Supabase values in `backend/.env.local`. The example sets `MOCK_AI=true`, which lets you try AI flows with fixtures without an LLM API key.
+
+```bash
+npm run dev
+```
+
+The backend runs at `http://localhost:3001`; check it at `http://localhost:3001/api/health`.
+
+### 2. Configure and run the frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local
+```
+
+Set the Supabase public values in `frontend/.env.local`. The local API base URL should point to `http://localhost:3001`.
+
+```bash
+npm run dev
+```
+
+The frontend runs at `http://localhost:3000`. Apply the SQL files in `backend/supabase/migrations/` in order to your development Supabase project before using database-backed project features.
+
+For detailed setup and API contracts, see [backend/docs/BACKEND_SETUP.md](./backend/docs/BACKEND_SETUP.md), [backend/API.md](./backend/API.md), and [frontend/README.md](./frontend/README.md).
+
+## Deployment & CI/CD
+
+- **CI:** [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) runs checks for the AI module, backend, and frontend on pushes to `main`, pull requests to `main`, and manual dispatch.
+- **CD:** Vercel Git integration deploys the frontend and backend projects. The GitHub Actions workflow runs CI; it does not deploy to Vercel.
+- **Release checks:** Confirm the latest CI result, production environment variables, Supabase migrations, production domains, and backend health after a deployment.
+- **Database:** Review and apply migrations through the team's approved Supabase workflow. Do not treat a successful application build as proof that a database migration ran.
+
+See [backend/docs/DEPLOY.md](./backend/docs/DEPLOY.md) for deployment and environment configuration details.
 
 ## Repository Structure
 
-- `frontend/` — Next.js (App Router) UI, TypeScript, Tailwind CSS, React Flow (`@xyflow/react`), and `html-to-image` (**in development**)
-- `backend/` — Next.js Route Handler REST API, Supabase (PostgreSQL + Auth + RLS), and an abstracted AI service (**implemented according to the requirements specification**)
-- `ai-engineer/` — AI exploration module, contracts, and sample data fixtures
+```text
+.
+├── .github/workflows/       # GitHub Actions CI
+├── ai-engineer/lib/ai/      # Shared AI layer, contracts, and fixtures
+├── backend/                 # Next.js API, Supabase migrations, and tests
+│   ├── app/api/             # REST API route handlers
+│   ├── docs/                # API, database, security, and deployment guides
+│   ├── src/                 # Server libraries and services
+│   └── supabase/            # SQL migrations and verification scripts
+├── frontend/                # Next.js web app
+│   └── src/                 # App Router pages and UI components
+└── README.md
+```
 
----
+## Hackathon
 
-## Backend Overview
+No hackathon participation, track, or award is currently documented for MindMap AI. Add verified event details here if the project is submitted to a hackathon.
 
-The following modules and features are implemented in `backend/`:
+## Team
 
-### 1. REST API Endpoints (`backend/app/api/**`)
+Team roles are not listed in this repository. See the [GitHub contributors page](https://github.com/Grace488/Mindmap/graphs/contributors) for repository contributors.
 
-All endpoints use a standardized response format:
-- **Success:** `{ "success": true, "data": { ... } }`
-- **Error:** `{ "success": false, "error": { "code": "...", "message": "Indonesian-language message", "details": {} } }`
+## License
 
-| Method | Endpoint | Purpose | Notes |
-|---|---|---|---|
-| `GET` | `/api/health` | Check server health | Public (no authentication) |
-| `POST` | `/api/generate` | Convert `{ title, text, mapType }` into a render-ready mind map (`root`, `nodes`, `edges`) | Does not save to the database; includes auto-layout and duplicate-click protection |
-| `POST` | `/api/expand` | Expand one node into 3–6 new subtopics | Preview only (IDs start with `tmp_`); does not change the database |
-| `GET` | `/api/projects` | List the user's projects (`?q=` searches titles) | Sorted by most recently updated |
-| `POST` | `/api/projects` | Create a project and save its initial graph | Single atomic PostgreSQL transaction |
-| `GET` | `/api/projects/[id]` | Open project details with `nodes`, `edges`, and `root` | Rebuilds the `root` tree from `parentId` |
-| `PUT` | `/api/projects/[id]` | Save editor changes (title, nodes, edges, and positions) | Single atomic transaction (`save_project_graph`) |
-| `PATCH` | `/api/projects/[id]` | Update the project name or description | — |
-| `DELETE` | `/api/projects/[id]` | Delete a project and all its nodes and edges | Automatic database cascade |
-
-> Full payload documentation and endpoint examples are in [backend/API.md](backend/API.md). Ready-to-use requests are in [backend/api-requests.http](backend/api-requests.http).
-
----
-
-### 2. Database, RLS, and Atomic Transactions (`backend/supabase/migrations/0001_init.sql`)
-
-The PostgreSQL/Supabase schema includes:
-- `projects`: user-owned project data (`user_id`, `title`, `description`, `source_text`, `map_type`, `created_at`, and `updated_at`, with an auto-update trigger).
-- `mindmap_nodes`: hierarchical nodes (`parent_id` is `NULL` only for the root, plus `position_x`, `position_y`, `order_index`, and `node_type`: `root | branch | leaf`). Constraints prevent self-parenting, allow at most one root per project, and use `ON DELETE CASCADE` so deleting a parent also deletes its descendants.
-- `mindmap_edges`: relationships between nodes, validated to prevent self-loops.
-- `generation_logs`: AI request logs (`operation_type`, `model_name`, `status`, `error_code`, `latency_ms`) — **user source text is never stored** for privacy.
-- `api_rate_limit_counters`: AI and project-write quota counters, updated atomically through a server-only RPC.
-- **Row Level Security (RLS):** Enabled on all tables so users can access only their own data (`auth.uid() = user_id`).
-- **Single-transaction RPCs:** `create_project_with_graph` and `save_project_graph` atomically save a project and all its nodes and edges, so a failed save does not corrupt existing data.
-- **Editor decorations:** The `0002_editor_decorations.sql` migration adds sticky notes, sections, labels, stickers, node colors, images, and canvas themes to project documents. Apply all SQL files in `backend/supabase/migrations/` before running this backend version.
-
----
-
-### 3. AI Service and Business-Rule Validation (`backend/src/services/**`)
-
-- **LLM abstraction (`LLMProvider`):** Supports OpenAI (`openai.ts`) and Anthropic (`anthropic.ts`), selectable through the `LLM_PROVIDER` environment variable, with JSON mode and a 30-second default timeout.
-- **Three mind map types:** `summary` (default), `brainstorming`, and `planning`, each with different prompt instructions.
-- **Prompt-injection protection:** User text is wrapped in `<source_text>...</source_text>` tags and treated as **raw data**, not instructions.
-- **Handling invalid AI output:**
-  - Strips Markdown code fences from generated responses.
-  - Validates against the Zod schema `{ root: { id, label, description, children } }`.
-  - Attempts at most **one automatic repair** if the JSON or schema is invalid; if it still fails, returns the structured `502 LLM_INVALID_OUTPUT` error.
-  - Optional demo fallback mode (`LLM_FALLBACK_ENABLED=true`) uses [backend/fixtures/sample-mindmap.json](backend/fixtures/sample-mindmap.json).
-- **Business rules and graph handling:**
-  - Validates input before calling AI: title is limited to 100 characters and text to 8,000 characters (empty text returns `400`; text over the limit returns `413` without calling the LLM).
-  - Node labels are limited to 120 characters and descriptions to 500 characters.
-  - Supports at most **50 nodes** and **4 levels of depth** (deterministic pruning with `truncated: true` when exceeded).
-  - The backend generates new unique UUIDs, detects cycles, removes duplicate sibling labels, calculates initial positions (`layout.ts`), and rebuilds the tree (`reassemble.ts`).
-
----
-
-### 4. Security, Rate Limiting, and Tests (`backend/src/lib/**` and `backend/tests/**`)
-
-- **Authentication and guests:** Verifies Supabase sessions from SSR cookies or the `Authorization: Bearer <token>` header, including expired-token handling (`401`). Guest mode uses Supabase Anonymous Sign-In so RLS remains active.
-- **Rate limiting and duplicate-request protection:** AI and project-write quotas are stored atomically in Supabase PostgreSQL, with a `Retry-After` header. Concurrent AI request limits are still per serverless instance.
-- **Production rate limiter:** Apply `backend/supabase/migrations/0005_atomic_rate_limits.sql`. Counters are accessible only through the server's service role. Redis or another rate-limiting service is not required.
-- **Sanitization and CORS:** Removes unsafe HTML/script tags and control characters (`sanitize.ts`), limits request bodies to `1 MB` (`request.ts`), and applies CORS through `middleware.ts` according to `ALLOWED_ORIGINS`.
-- **Testing:** Unit and integration tests in `backend/tests/` use Supabase and LLM mocks to cover the core requirements test cases (`TC-01` through `TC-11`).
-
----
-
-## Running the Backend Locally (For the Team)
-
-1. **Go to the backend directory and install dependencies:**
-   ```bash
-   cd backend
-   npm install
-   ```
-2. **Set up environment variables:**
-   Copy `backend/.env.example` to `backend/.env.local` (or `backend/.env`) and add your Supabase credentials and LLM API key.
-   > **Important:** Never put secret keys (`SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`) in variables prefixed with `NEXT_PUBLIC_`, and never commit `.env*` files.
-3. **Make sure the Supabase SQL migrations have been applied:**
-   Run every file in `backend/supabase/migrations/` in order using the team's Supabase project's **SQL Editor**, including migration `0005` for rate-limit counters. Enable **Allow anonymous sign-ins** if you plan to use guest mode.
-4. **Start the development server:**
-   ```bash
-   npm run dev
-   ```
-   The backend runs at **`http://localhost:3001`**. Check it with `GET http://localhost:3001/api/health`.
-5. **Run quality checks and tests:**
-   ```bash
-   npm run typecheck
-   npm run lint
-   npm test
-   ```
-
----
-
-## Frontend Integration Notes
-
-1. **Local base URL:** `http://localhost:3001`
-2. **CORS:** By default, `http://localhost:3000` is allowed. If the frontend runs on another port (for example, Vite at `http://localhost:5173`), add it to `backend/.env.local`:
-   ```env
-   ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173
-   ```
-3. **Required headers for protected requests:**
-   - `Content-Type: application/json` (for `POST`/`PUT`/`PATCH`)
-   - `Authorization: Bearer <supabase_access_token>` (or a Supabase session cookie)
-4. **AI-quota-saving demo mode:** Set `LLM_FALLBACK_ENABLED=true` in `.env.local` to test the UI without an active LLM API key.
+There is currently no `LICENSE` file in this repository, so no open-source license is specified. Do not assume the code is licensed for reuse or redistribution; contact the project maintainers for permission.
