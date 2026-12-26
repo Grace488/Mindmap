@@ -1,44 +1,43 @@
-import { NextRequest } from 'next/server';
-import { requireAuth } from '@/lib/auth';
-import { checkGeneralRateLimit } from '@/lib/rate-limit';
-import { parseJsonBody } from '@/lib/request';
-import { fail, ok } from '@/lib/response';
-import { parseCreateProjectInput } from '@/schemas/project';
-import { createProject, listProjects } from '@/services/projects.service';
+import { requireUser } from '@/lib/server/auth';
+import { createProject, listProjects } from '@/lib/server/projects';
+import { ok } from '@/lib/server/http';
+import { checkProjectWriteLimit } from '@/lib/server/rate-limit';
+import { createProjectSchema, validateGraph } from '@/lib/server/schemas';
+import { readJson } from '@/lib/server/validate';
+import { withApi } from '@/lib/server/with-api';
 
+export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/**
- * GET /api/projects — Mengambil daftar proyek milik pengguna yang sedang masuk.
- */
-export async function GET(req: NextRequest) {
-  try {
-    const auth = await requireAuth(req);
-    await checkGeneralRateLimit(auth.userId);
+export const GET = withApi(async (request) => {
+  const { db } = await requireUser(request);
+  const url = new URL(request.url);
+  return ok(
+    await listProjects(
+      db,
+      url.searchParams.get('q'),
+      url.searchParams.get('limit'),
+      url.searchParams.get('cursor'),
+    ),
+  );
+});
 
-    const search = req.nextUrl.searchParams.get('q') ?? undefined;
-    const projects = await listProjects(auth.supabase, auth.userId, search);
-
-    return ok({ projects });
-  } catch (err) {
-    return fail(err);
-  }
-}
-
-/**
- * POST /api/projects — Membuat proyek baru beserta graph awal secara atomik.
- */
-export async function POST(req: NextRequest) {
-  try {
-    const auth = await requireAuth(req);
-    await checkGeneralRateLimit(auth.userId);
-
-    const rawBody = await parseJsonBody(req);
-    const input = parseCreateProjectInput(rawBody);
-    const created = await createProject(auth.supabase, input);
-
-    return ok(created, 201);
-  } catch (err) {
-    return fail(err);
-  }
-}
+export const POST = withApi(async (request) => {
+  const { db, user } = await requireUser(request);
+  checkProjectWriteLimit(user.id);
+  const raw = await readJson(request, 1024 * 1024);
+  const input = createProjectSchema.parse(raw);
+  const graph = validateGraph({ nodes: input.nodes, edges: input.edges ?? [] });
+  const project = await createProject(db, input.title, graph);
+  return ok(
+    {
+      project: {
+        project_id: project.project_id,
+        title: project.title,
+        created_at: project.created_at,
+        updated_at: project.updated_at,
+      },
+    },
+    { status: 201 },
+  );
+});

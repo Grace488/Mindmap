@@ -13,16 +13,30 @@ const serverMocks = vi.hoisted(() => ({
   acquireInFlight: vi.fn(() => () => undefined),
 }));
 
-vi.mock('@/lib/server/auth', () => ({
-  requireUserOrGuest: vi.fn(async () => ({
-    user: currentAuthError ? null : currentUser,
-    db: createMockSupabaseForUser(currentAuthError ? null : (currentUser?.id ?? null)),
-  })),
-  clientKey: vi.fn(() => 'hashed-test-client-key'),
-  getOwnedProject: vi.fn(async () => {
-    throw new Error('Unexpected project ownership lookup in this test.');
-  }),
-}));
+vi.mock('@/lib/server/auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/server/auth')>();
+  return {
+    ...actual,
+    requireUserOrGuest: vi.fn(async () => ({
+      user: currentAuthError ? null : currentUser,
+      db: createMockSupabaseForUser(currentAuthError ? null : (currentUser?.id ?? null)),
+    })),
+    requireUser: vi.fn(async () => {
+      if (currentAuthError || !currentUser) {
+        const { ApiError } = await import('@/lib/server/errors');
+        throw new ApiError('UNAUTHORIZED', 401, 'Silakan masuk.', false);
+      }
+      return {
+        user: currentUser,
+        db: createMockSupabaseForUser(currentUser.id),
+      };
+    }),
+    clientKey: vi.fn(() => 'hashed-test-client-key'),
+    getOwnedProject: vi.fn(async () => {
+      throw new Error('Unexpected project ownership lookup in this test.');
+    }),
+  };
+});
 
 vi.mock('@/lib/server/rate-limit', () => ({
   checkAiRateLimit: serverMocks.checkAiRateLimit,
@@ -174,14 +188,21 @@ function createMockSupabaseForUser(userId: string | null) {
         let includeNodeCount = false;
 
         const runSelect = () => {
-          let rows = mockDb.projects.filter((r) => filters.every((fn) => fn(r)));
+          let rows = mockDb.projects.filter(
+            (r) => r.user_id === userId && filters.every((fn) => fn(r)),
+          );
           if (ilikeTitle !== null) {
             const needle = ilikeTitle.toLowerCase();
             rows = rows.filter((r) => r.title.toLowerCase().includes(needle));
           }
-          const sortedRows = [...rows].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+          const sortedRows = [...rows].sort(
+            (a, b) =>
+              b.updated_at.localeCompare(a.updated_at) ||
+              a.project_id.localeCompare(b.project_id),
+          );
+          const selected = sortedRows.slice(0, rowLimit);
           return includeNodeCount
-            ? sortedRows.map((row) => ({
+            ? selected.map((row) => ({
                 ...row,
                 node_count: [
                   {
@@ -190,9 +211,10 @@ function createMockSupabaseForUser(userId: string | null) {
                   },
                 ],
               }))
-            : sortedRows;
+            : selected;
         };
 
+        let rowLimit = Number.POSITIVE_INFINITY;
         const builder = {
           select(columns?: string) {
             includeNodeCount = Boolean(columns?.includes('node_count:mindmap_nodes(count)'));
@@ -206,8 +228,15 @@ function createMockSupabaseForUser(userId: string | null) {
             ilikeTitle = pattern.replace(/^%|%$/g, '').replace(/\\([%_\\])/g, '$1');
             return builder;
           },
+          or() {
+            return builder;
+          },
+          limit(value: number) {
+            rowLimit = value;
+            return builder;
+          },
           order() {
-            return Promise.resolve({ data: runSelect(), error: null });
+            return builder;
           },
           then(resolve: (val: { data: MockProjectRow[]; error: null }) => void) {
             return Promise.resolve({ data: runSelect(), error: null }).then(resolve);
@@ -316,7 +345,11 @@ function createMockSupabaseForUser(userId: string | null) {
         return { data: null, error: { code: '42501', message: 'Autentikasi diperlukan' } };
       }
 
-      if (fnName === 'create_project_with_graph' || fnName === 'create_project_with_document') {
+      if (
+        fnName === 'create_project_graph' ||
+        fnName === 'create_project_with_graph' ||
+        fnName === 'create_project_with_document'
+      ) {
         const now = new Date().toISOString();
         const projectId = crypto.randomUUID();
         const project: MockProjectRow = {
@@ -342,17 +375,29 @@ function createMockSupabaseForUser(userId: string | null) {
         }
 
         return {
-          data: [{ project_id: projectId, created_at: now, updated_at: now }],
+          data:
+            fnName === 'create_project_graph'
+              ? project
+              : [{ project_id: projectId, created_at: now, updated_at: now }],
           error: null,
         };
       }
 
-      if (fnName === 'save_project_graph' || fnName === 'save_project_document') {
+      if (
+        fnName === 'save_project_graph' ||
+        fnName === 'save_project_document'
+      ) {
         const projectId = String(params.p_project_id);
         const project = mockDb.projects.find((p) => p.project_id === projectId);
         if (!project) return { data: null, error: { code: 'P0002', message: 'Not found' } };
         if (project.user_id !== userId) {
           return { data: null, error: { code: '42501', message: 'Forbidden' } };
+        }
+        if (
+          typeof params.p_expected_updated_at === 'string' &&
+          params.p_expected_updated_at !== project.updated_at
+        ) {
+          return { data: null, error: { code: 'P0001', message: 'CONFLICT' } };
         }
 
         const now = new Date().toISOString();
@@ -375,7 +420,12 @@ function createMockSupabaseForUser(userId: string | null) {
           project.decorations = params.p_decorations;
         }
         project.updated_at = now;
-        return { data: now, error: null };
+        return {
+          data: fnName === 'save_project_graph' && 'p_expected_updated_at' in params
+            ? project
+            : now,
+          error: null,
+        };
       }
 
       throw new Error(`RPC mock tidak dikenal: ${fnName}`);
@@ -524,137 +574,149 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
   });
 
   it('TC-07 & TC-11: CRUD proyek + simpan atomic PUT + buka kembali + tolak akses user lain', async () => {
-    const rootId = '11111111-1111-4111-8111-111111111111';
-    const childId = '22222222-2222-4222-8222-222222222222';
-    const edgeId = '33333333-3333-4333-8333-333333333333';
+    const rootId = 'root';
+    const childId = 'n1';
+    const secondChildId = 'n2';
+    const edgeId = 'e1';
 
     const createRes = await projectsPOST(
       jsonReq('http://localhost:3001/api/projects', 'POST', {
         title: 'Proyek Awal',
         nodes: [
           {
-            id: rootId,
-            parentId: null,
+            node_id: rootId,
+            parent_id: null,
             label: 'Utama',
             description: '',
-            nodeType: 'root',
-            position: { x: 0, y: 0 },
-            orderIndex: 0,
+            node_type: 'root',
+            position_x: 0,
+            position_y: 0,
+            order_index: 0,
           },
           {
-            id: childId,
-            parentId: rootId,
+            node_id: childId,
+            parent_id: rootId,
             label: 'Cabang 1',
             description: 'Ket',
-            nodeType: 'leaf',
-            position: { x: 280, y: 40 },
-            orderIndex: 0,
+            node_type: 'leaf',
+            position_x: 280,
+            position_y: 40,
+            order_index: 0,
+          },
+          {
+            node_id: secondChildId,
+            parent_id: rootId,
+            label: 'Cabang 2',
+            description: '',
+            node_type: 'leaf',
+            position_x: 280,
+            position_y: 90,
+            order_index: 1,
           },
         ],
-        edges: [{ id: edgeId, source: rootId, target: childId, relationLabel: '' }],
-        decorations: {
-          stickies: [],
-          stickers: [],
-          nodeColors: { [rootId]: 'lavender' },
-          bgTheme: 'grid',
-          labels: [],
-          sections: [
-            {
-              id: 'section-1',
-              title: 'Riset',
-              color: 'mint',
-              position: { x: 20, y: 30 },
-              width: 420,
-              height: 300,
-            },
-          ],
-          tapes: [],
-          drawings: [],
-        },
+        edges: [{ edge_id: edgeId, source_node_id: rootId, target_node_id: childId, relation_label: '' }],
       }),
     );
     expect(createRes.status).toBe(201);
     const createdBody = await createRes.json();
-    const projectId = createdBody.data.projectId as string;
+    const projectId = createdBody.data.project.project_id as string;
 
-    // Update posisi & label lewat PUT /api/projects/[id]
+    // Update posisi dan label lewat PUT /api/projects/[id].
     const putRes = await projectPUT(
       jsonReq(`http://localhost:3001/api/projects/${projectId}`, 'PUT', {
         title: 'Proyek Diedit',
         nodes: [
           {
-            id: rootId,
-            parentId: null,
+            node_id: rootId,
+            parent_id: null,
             label: 'Utama Baru',
             description: '',
-            position: { x: 10, y: 20 },
-            orderIndex: 0,
+            position_x: 10,
+            position_y: 20,
+            order_index: 0,
           },
           {
-            id: childId,
-            parentId: rootId,
+            node_id: childId,
+            parent_id: rootId,
             label: 'Cabang 1',
             description: 'Ket',
-            position: { x: 350, y: 120 },
-            orderIndex: 0,
+            position_x: 350,
+            position_y: 120,
+            order_index: 0,
+          },
+          {
+            node_id: secondChildId,
+            parent_id: rootId,
+            label: 'Cabang 2',
+            description: '',
+            position_x: 350,
+            position_y: 200,
+            order_index: 1,
           },
         ],
-        edges: [{ id: edgeId, source: rootId, target: childId, relationLabel: 'terhubung' }],
-        decorations: {
-          stickies: [],
-          stickers: [],
-          nodeColors: { [rootId]: 'peach' },
-          bgTheme: 'plain',
-          labels: [],
-          sections: [],
-          tapes: [],
-          drawings: [],
-        },
+        edges: [{ edge_id: edgeId, source_node_id: rootId, target_node_id: childId, relation_label: 'terhubung' }],
       }),
-      { params: Promise.resolve({ id: projectId }) },
     );
     expect(putRes.status).toBe(200);
     const putBody = await putRes.json();
-    expect(typeof putBody.data.updatedAt).toBe('string');
+    expect(typeof putBody.data.project.updated_at).toBe('string');
 
-    // Buka kembali & pastikan struktur pohon & posisi identik
+    // Buka kembali dan pastikan urutan serta posisi tersimpan.
     const getRes = await projectGET(
       new NextRequest(`http://localhost:3001/api/projects/${projectId}`),
-      { params: Promise.resolve({ id: projectId }) },
     );
     expect(getRes.status).toBe(200);
     const getBody = await getRes.json();
-    expect(getBody.data.title).toBe('Proyek Diedit');
-    expect(getBody.data.root.label).toBe('Utama Baru');
-    expect(getBody.data.root.children[0].position).toEqual({ x: 350, y: 120 });
-    expect(getBody.data.decorations.bgTheme).toBe('plain');
-    expect(getBody.data.decorations.nodeColors[rootId]).toBe('peach');
+    expect(getBody.data.project.title).toBe('Proyek Diedit');
+    expect(getBody.data.tree.root.label).toBe('Utama Baru');
+    expect(getBody.data.nodes[1].position_x).toBe(350);
+    expect(getBody.data.tree.root.children[0].label).toBe('Cabang 1');
+    expect(getBody.data.tree.root.children[1].label).toBe('Cabang 2');
 
-    // List & PATCH
+    const conflictRes = await projectPUT(
+      jsonReq(`http://localhost:3001/api/projects/${projectId}`, 'PUT', {
+        nodes: [
+          {
+            node_id: rootId,
+            parent_id: null,
+            label: 'Utama',
+            description: '',
+            order_index: 0,
+            position_x: 0,
+            position_y: 0,
+          },
+        ],
+        expected_updated_at: '2020-01-01T00:00:00.000Z',
+      }),
+    );
+    expect(conflictRes.status).toBe(409);
+    expect((await conflictRes.json()).error.code).toBe('CONFLICT');
+
+    const invalidIdRes = await projectGET(new NextRequest('http://localhost:3001/api/projects/not-a-uuid'));
+    expect(invalidIdRes.status).toBe(404);
+
+    // Daftar dan PATCH.
     const listRes = await projectsGET(
       new NextRequest('http://localhost:3001/api/projects?q=Diedit'),
     );
     const listBody = await listRes.json();
     expect(listBody.data.projects).toHaveLength(1);
-    expect(listBody.data.projects[0].nodeCount).toBe(2);
+    expect(listBody.data.projects[0].node_count).toBe(3);
 
     const patchRes = await projectPATCH(
       jsonReq(`http://localhost:3001/api/projects/${projectId}`, 'PATCH', {
         title: 'Nama Final',
       }),
-      { params: Promise.resolve({ id: projectId }) },
     );
     const patchBody = await patchRes.json();
-    expect(patchBody.data.title).toBe('Nama Final');
-    expect(patchBody.data.nodeCount).toBe(2);
+    expect(patchBody.data.project.title).toBe('Nama Final');
 
-    // TC-11: Akses lintas pengguna ditolak
+    // TC-11: akses lintas pengguna tidak membocorkan keberadaan proyek.
     currentUser = { id: '00000000-0000-4000-8000-000000000002' };
     const forbiddenRes = await projectGET(
       new NextRequest(`http://localhost:3001/api/projects/${projectId}`),
-      { params: Promise.resolve({ id: projectId }) },
     );
-    expect([403, 404]).toContain(forbiddenRes.status);
+    expect(forbiddenRes.status).toBe(404);
 
     // Sesi berakhir -> 401 UNAUTHORIZED
     currentAuthError = { message: 'JWT expired', status: 401 };
@@ -667,7 +729,6 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
     currentUser = { id: '00000000-0000-4000-8000-000000000001' };
     const delRes = await projectDELETE(
       new NextRequest(`http://localhost:3001/api/projects/${projectId}`, { method: 'DELETE' }),
-      { params: Promise.resolve({ id: projectId }) },
     );
     expect(delRes.status).toBe(200);
     expect(mockDb.projects).toHaveLength(0);

@@ -1,101 +1,73 @@
-import { NextRequest } from 'next/server';
-import { requireAuth } from '@/lib/auth';
-import { AppError } from '@/lib/errors';
-import { checkGeneralRateLimit } from '@/lib/rate-limit';
-import { parseJsonBody } from '@/lib/request';
-import { fail, ok } from '@/lib/response';
-import { UuidSchema } from '@/schemas/common';
-import { parseRenameProjectInput, parseUpdateProjectGraphInput } from '@/schemas/project';
+import { requireUser } from '@/lib/server/auth';
+import { ok } from '@/lib/server/http';
 import {
   deleteProject,
-  getProjectById,
+  getProject,
   renameProject,
-  saveProjectGraph,
-} from '@/services/projects.service';
+  saveProject,
+} from '@/lib/server/projects';
+import { checkProjectWriteLimit } from '@/lib/server/rate-limit';
+import {
+  renameProjectSchema,
+  updateProjectSchema,
+  validateGraph,
+} from '@/lib/server/schemas';
+import { readJson } from '@/lib/server/validate';
+import { withApi } from '@/lib/server/with-api';
 
+export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-interface RouteContext {
-  params: Promise<{ id: string }>;
+function projectIdFromRequest(request: Request): string {
+  return new URL(request.url).pathname.split('/').at(-1) ?? '';
 }
 
-async function parseProjectId(context: RouteContext): Promise<string> {
-  const { id } = await context.params;
-  const parsed = UuidSchema.safeParse(id);
-  if (!parsed.success) {
-    throw new AppError('VALIDATION_ERROR', 'Format ID proyek tidak valid.', {
-      details: { field: 'id' },
-    });
-  }
-  return parsed.data;
-}
+export const GET = withApi(async (request) => {
+  const { db } = await requireUser(request);
+  return ok(await getProject(db, projectIdFromRequest(request)));
+});
 
-/**
- * GET /api/projects/[id] — Membuka detail proyek beserta pohon, node, dan edge.
- */
-export async function GET(req: NextRequest, context: RouteContext) {
-  try {
-    const auth = await requireAuth(req);
-    await checkGeneralRateLimit(auth.userId);
-    const projectId = await parseProjectId(context);
+export const PUT = withApi(async (request) => {
+  const { db, user } = await requireUser(request);
+  checkProjectWriteLimit(user.id);
+  const projectId = projectIdFromRequest(request);
+  const raw = await readJson(request, 1024 * 1024);
+  const input = updateProjectSchema.parse(raw);
+  const graph = validateGraph({ nodes: input.nodes, edges: input.edges ?? [] });
+  return ok({
+    project: await saveProject(
+      db,
+      projectId,
+      input.title ?? null,
+      graph,
+      input.expected_updated_at ?? null,
+    ),
+  });
+});
 
-    const project = await getProjectById(auth.supabase, auth.userId, projectId);
-    return ok(project);
-  } catch (err) {
-    return fail(err);
-  }
-}
+export const PATCH = withApi(async (request) => {
+  const { db, user } = await requireUser(request);
+  checkProjectWriteLimit(user.id);
+  const raw = await readJson(request, 1024 * 1024);
+  const input = renameProjectSchema.parse(raw);
+  const updated = await renameProject(
+    db,
+    projectIdFromRequest(request),
+    input.title,
+  );
+  return ok({
+    project: {
+      project_id: updated.project_id,
+      title: updated.title,
+      created_at: updated.created_at,
+      updated_at: updated.updated_at,
+    },
+  });
+});
 
-/**
- * PUT /api/projects/[id] — Menyimpan seluruh perubahan editor (judul, node, edge, posisi) secara atomik.
- */
-export async function PUT(req: NextRequest, context: RouteContext) {
-  try {
-    const auth = await requireAuth(req);
-    await checkGeneralRateLimit(auth.userId);
-    const projectId = await parseProjectId(context);
-
-    const rawBody = await parseJsonBody(req);
-    const input = parseUpdateProjectGraphInput(rawBody);
-    const result = await saveProjectGraph(auth.supabase, auth.userId, projectId, input);
-
-    return ok(result);
-  } catch (err) {
-    return fail(err);
-  }
-}
-
-/**
- * PATCH /api/projects/[id] — Mengganti nama atau deskripsi proyek.
- */
-export async function PATCH(req: NextRequest, context: RouteContext) {
-  try {
-    const auth = await requireAuth(req);
-    await checkGeneralRateLimit(auth.userId);
-    const projectId = await parseProjectId(context);
-
-    const rawBody = await parseJsonBody(req);
-    const input = parseRenameProjectInput(rawBody);
-    const updated = await renameProject(auth.supabase, auth.userId, projectId, input);
-
-    return ok(updated);
-  } catch (err) {
-    return fail(err);
-  }
-}
-
-/**
- * DELETE /api/projects/[id] — Menghapus proyek milik pengguna beserta seluruh node & edge.
- */
-export async function DELETE(req: NextRequest, context: RouteContext) {
-  try {
-    const auth = await requireAuth(req);
-    await checkGeneralRateLimit(auth.userId);
-    const projectId = await parseProjectId(context);
-
-    const deleted = await deleteProject(auth.supabase, auth.userId, projectId);
-    return ok(deleted);
-  } catch (err) {
-    return fail(err);
-  }
-}
+export const DELETE = withApi(async (request) => {
+  const { db, user } = await requireUser(request);
+  checkProjectWriteLimit(user.id);
+  const deleted = await deleteProject(db, projectIdFromRequest(request));
+  return ok(deleted);
+});
