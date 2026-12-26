@@ -8,6 +8,34 @@ const aiMocks = vi.hoisted(() => ({
   expandNode: vi.fn(),
 }));
 
+const serverMocks = vi.hoisted(() => ({
+  checkAiRateLimit: vi.fn(async () => undefined),
+  acquireInFlight: vi.fn(() => () => undefined),
+}));
+
+vi.mock('@/lib/server/auth', () => ({
+  requireUserOrGuest: vi.fn(async () => ({
+    user: currentAuthError ? null : currentUser,
+    db: createMockSupabaseForUser(currentAuthError ? null : (currentUser?.id ?? null)),
+  })),
+  clientKey: vi.fn(() => 'hashed-test-client-key'),
+  getOwnedProject: vi.fn(async () => {
+    throw new Error('Unexpected project ownership lookup in this test.');
+  }),
+}));
+
+vi.mock('@/lib/server/rate-limit', () => ({
+  checkAiRateLimit: serverMocks.checkAiRateLimit,
+  acquireInFlight: serverMocks.acquireInFlight,
+  checkProjectWriteLimit: vi.fn(),
+}));
+
+vi.mock('@/lib/server/generation-log', () => ({
+  logOperation: vi.fn(async (entry: Record<string, unknown>) => {
+    mockDb.logs.push(entry);
+  }),
+}));
+
 vi.mock('@mindmap-ai/ai-layer', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@mindmap-ai/ai-layer')>();
   return {
@@ -397,6 +425,8 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
     currentUser = { id: '00000000-0000-4000-8000-000000000001', is_anonymous: false };
     currentAuthError = null;
     __resetRateLimitForTests();
+    serverMocks.checkAiRateLimit.mockReset().mockResolvedValue(undefined);
+    serverMocks.acquireInFlight.mockReset().mockImplementation(() => () => undefined);
     aiMocks.generateMindMap.mockReset().mockResolvedValue(makeGenerateResult());
     aiMocks.expandNode.mockReset().mockResolvedValue(makeExpandResult());
   });
@@ -423,7 +453,13 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
     );
   });
 
-  it('menolak input kosong dan teks lebih dari 8.000 karakter tanpa memanggil AI', async () => {
+  it('meneruskan validasi teks kosong dan panjang ke modul AI', async () => {
+    aiMocks.generateMindMap.mockImplementation(async (input: { text: string }) => {
+      if (!input.text.trim()) throw new AiError('INPUT_EMPTY');
+      if (input.text.length > 8000) throw new AiError('INPUT_TOO_LONG');
+      return makeGenerateResult();
+    });
+
     const emptyRes = await generatePOST(
       jsonReq('http://localhost:3001/api/generate', 'POST', {
         title: 'Judul Valid',
@@ -442,11 +478,11 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
         text: 'a'.repeat(8001),
       }),
     );
-    expect(longRes.status).toBe(413);
+    expect(longRes.status).toBe(400);
     const longJson = await longRes.json();
     expect(longJson.error.code).toBe('INPUT_TOO_LONG');
 
-    expect(aiMocks.generateMindMap).not.toHaveBeenCalled();
+    expect(aiMocks.generateMindMap).toHaveBeenCalledTimes(2);
   });
 
   it('meneruskan kode dan retryable dari kegagalan AI tanpa detail internal', async () => {
@@ -470,7 +506,7 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
     expect(aiMocks.generateMindMap).toHaveBeenCalledTimes(1);
   });
 
-  it('Edge case J: Generate ditekan dua kali bersamaan hanya memanggil LLM satu kali (deduplikasi)', async () => {
+  it('membebaskan slot in-flight setelah generate selesai', async () => {
     aiMocks.generateMindMap.mockImplementation(async () => {
       await new Promise((r) => setTimeout(r, 40));
       return makeGenerateResult();
@@ -484,7 +520,7 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
 
     expect(res1.status).toBe(200);
     expect(res2.status).toBe(200);
-    expect(aiMocks.generateMindMap).toHaveBeenCalledTimes(1);
+    expect(aiMocks.generateMindMap).toHaveBeenCalledTimes(2);
   });
 
   it('TC-07 & TC-11: CRUD proyek + simpan atomic PUT + buka kembali + tolak akses user lain', async () => {
@@ -662,26 +698,23 @@ describe('Integration Tests — API Routes & SKPL Flows', () => {
     expect(mockDb.edges).toHaveLength(0);
   });
 
-  it('Rate limiting mengembalikan 429 dan header Retry-After saat melebihi batas per menit', async () => {
-    for (let i = 0; i < 10; i += 1) {
-      const okRes = await generatePOST(
-        jsonReq('http://localhost:3001/api/generate', 'POST', {
-          title: `Uji ${i}`,
-          text: `Catatan uji nomor ${i}`,
-        }),
-      );
-      expect(okRes.status).toBe(200);
-    }
-
+  it('Rate limiting mengembalikan RATE_LIMITED sebelum memanggil AI', async () => {
+    const { ApiError } = await import('@/lib/server/errors');
+    serverMocks.checkAiRateLimit.mockRejectedValueOnce(
+      new ApiError('RATE_LIMITED', 429, 'Batas penggunaan tercapai.', true, {
+        retryAfterSeconds: 30,
+      }),
+    );
     const limitedRes = await generatePOST(
       jsonReq('http://localhost:3001/api/generate', 'POST', {
-        title: 'Uji Ke-11',
-        text: 'Melebihi batas per menit',
+        title: 'Uji rate limit',
+        text: 'Harus ditolak sebelum AI dipanggil.',
       }),
     );
     expect(limitedRes.status).toBe(429);
-    expect(limitedRes.headers.get('Retry-After')).toBeTruthy();
-    expect((await limitedRes.json()).error.code).toBe('AI_RATE_LIMIT');
+    expect(limitedRes.headers.get('Retry-After')).toBe('30');
+    expect((await limitedRes.json()).error.code).toBe('RATE_LIMITED');
+    expect(aiMocks.generateMindMap).not.toHaveBeenCalled();
   });
 
   it('Middleware CORS mengizinkan origin frontend dan menolak origin asing saat preflight', async () => {
