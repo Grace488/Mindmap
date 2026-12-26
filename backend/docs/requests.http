@@ -1,0 +1,112 @@
+@baseUrl = http://localhost:3001
+@token = SET_ACCESS_TOKEN_LOCALLY
+@projectId = {{createProject.response.body.$.data.project.project_id}}
+
+### Health
+GET {{baseUrl}}/api/health
+
+### Generate
+POST {{baseUrl}}/api/generate
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "text": "Buat rencana belajar mingguan dengan sesi fokus dan evaluasi.",
+  "type": "summary"
+}
+
+### Expand
+POST {{baseUrl}}/api/expand
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "node": {
+    "id": "root",
+    "label": "Strategi Belajar",
+    "description": ""
+  },
+  "ancestors": [],
+  "existingChildren": []
+}
+
+### Daftar proyek
+GET {{baseUrl}}/api/projects?limit=20
+Authorization: Bearer {{token}}
+
+### Buat proyek
+# @name createProject
+POST {{baseUrl}}/api/projects
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Strategi Belajar",
+  "nodes": [
+    {
+      "node_id": "root",
+      "parent_id": null,
+      "label": "Strategi Belajar",
+      "description": "",
+      "node_type": "root",
+      "order_index": 0,
+      "position_x": 0,
+      "position_y": 0
+    }
+  ],
+  "edges": []
+}
+
+### Buka proyek
+GET {{baseUrl}}/api/projects/{{projectId}}
+Authorization: Bearer {{token}}
+
+### Simpan graf
+PUT {{baseUrl}}/api/projects/{{projectId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Strategi Belajar",
+  "expected_updated_at": "2026-01-01T00:00:00.000Z",
+  "nodes": [
+    {
+      "node_id": "root",
+      "parent_id": null,
+      "label": "Strategi Belajar diperbarui",
+      "description": "",
+      "node_type": "root",
+      "order_index": 0,
+      "position_x": 0,
+      "position_y": 0
+    }
+  ],
+  "edges": []
+}
+
+### Ganti judul
+PATCH {{baseUrl}}/api/projects/{{projectId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Judul baru"
+}
+
+### Hapus proyek
+DELETE {{baseUrl}}/api/projects/{{projectId}}
+Authorization: Bearer {{token}}
+
+### Kasus error: teks kosong
+POST {{baseUrl}}/api/generate
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "text": "   ",
+  "type": "summary"
+}
+
+### Kasus error: ID bukan UUID
+GET {{baseUrl}}/api/projects/not-a-uuid
+Authorization: Bearer {{token}}

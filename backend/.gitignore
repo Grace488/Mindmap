@@ -1,9 +1,8 @@
 node_modules/
 .next/
 out/
-.env
-.env.local
-.env.*.local
+.env*
+!.env.example
 coverage/
 *.tsbuildinfo
 next-env.d.ts

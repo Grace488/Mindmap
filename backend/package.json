@@ -11,6 +11,9 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:api": "vitest run --coverage",
+    "test:ai": "npm --prefix ../ai-engineer/lib/ai run test:ai",
+    "smoke:api": "tsx scripts/api-smoke.ts",
     "test:watch": "vitest"
   },
   "dependencies": {
@@ -29,6 +32,7 @@
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.3.4",
+    "@vitest/coverage-v8": "4.1.12",
     "eslint": "^9.22.0",
     "eslint-config-next": "^15.3.1",
     "prettier": "^3.5.3",

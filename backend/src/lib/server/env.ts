@@ -7,6 +7,14 @@ const positiveInteger = (defaultValue: number) =>
     z.coerce.number().int().positive().default(defaultValue),
   );
 
+const allowedOrigins = z.preprocess(
+  (value) =>
+    typeof value === 'string'
+      ? value.split(',').map((origin) => origin.trim()).filter(Boolean)
+      : value,
+  z.array(z.string().url()).default([]),
+).transform((origins) => origins.map((origin) => new URL(origin).origin));
+
 const serverEnvSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -21,6 +29,7 @@ const serverEnvSchema = z
     RATE_AI_GUEST_PER_DAY: positiveInteger(10),
     RATE_AI_MAX_INFLIGHT: positiveInteger(2),
     RATE_PROJECT_WRITE_PER_MIN: positiveInteger(30),
+    ALLOWED_ORIGINS: allowedOrigins,
   })
   .superRefine((env, context) => {
     if (env.NODE_ENV === 'production' && !env.RATE_HASH_SALT) {

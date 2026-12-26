@@ -8,5 +8,15 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     setupFiles: ['tests/setup.ts'],
     clearMocks: true,
+    coverage: {
+      include: ['src/lib/server/**/*.ts', 'app/api/**/route.ts'],
+      reporter: ['text', 'lcov'],
+      thresholds: {
+        lines: 85,
+        'src/lib/server/**': {
+          lines: 85,
+        },
+      },
+    },
   },
 });

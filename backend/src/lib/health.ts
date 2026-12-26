@@ -1,3 +1,5 @@
+import 'server-only';
+
 export function getHealthConfiguration(env: Record<string, string | undefined> = process.env) {
   const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? '';
   const supabaseAnonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? '';

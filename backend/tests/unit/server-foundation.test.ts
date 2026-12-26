@@ -41,10 +41,12 @@ describe('server environment', () => {
 
   it('parses the environment lazily and caches the result', () => {
     const original = process.env.ALLOW_GUEST_AI;
+    const originalOrigins = process.env.ALLOWED_ORIGINS;
     process.env.NEXT_PUBLIC_SUPABASE_URL = supabaseEnvironment.NEXT_PUBLIC_SUPABASE_URL;
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = supabaseEnvironment.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     process.env.SUPABASE_SERVICE_ROLE_KEY = supabaseEnvironment.SUPABASE_SERVICE_ROLE_KEY;
     process.env.ALLOW_GUEST_AI = 'true';
+    process.env.ALLOWED_ORIGINS = 'https://frontend.example';
     const first = getServerEnv();
     process.env.ALLOW_GUEST_AI = 'false';
     const second = getServerEnv();
@@ -53,6 +55,8 @@ describe('server environment', () => {
 
     if (original === undefined) delete process.env.ALLOW_GUEST_AI;
     else process.env.ALLOW_GUEST_AI = original;
+    if (originalOrigins === undefined) delete process.env.ALLOWED_ORIGINS;
+    else process.env.ALLOWED_ORIGINS = originalOrigins;
   });
 });
 

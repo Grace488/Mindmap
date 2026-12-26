@@ -6,7 +6,7 @@ Panduan ini untuk frontend developer MindMap AI. Tujuannya: Anda bisa membangun 
 
 - AI engineer menyediakan modul `lib/ai/`. Modul ini punya **mode demo** (`MOCK_AI=true`) yang mengembalikan mind map contoh dengan bentuk data yang **sama persis** dengan AI asli.
 - Saat AI asli diaktifkan, kode frontend Anda **tidak perlu diubah**. Yang berubah hanya isi data, waktu tunggu, dan kemungkinan error.
-- Anda tidak memanggil LLM. Anda memanggil endpoint backend (atau endpoint sementara di bagian 4), lalu menerima data siap render.
+- Anda tidak memanggil LLM. Anda memanggil endpoint backend resmi, lalu menerima data siap render.
 
 ## 2. Tiga hal yang perlu dipahami
 
@@ -48,46 +48,20 @@ import { sampleTrees, sampleTexts, sampleExpansions } from "@/lib/ai/fixtures";
 | `sampleTrees` | Pohon contoh (struktur `TreeNode`) |
 | `sampleExpansions` | Daftar saran untuk panel pratinjau **Expand with AI** |
 
-Cara A tidak memberi Anda loading dan error asli. Untuk itu pakai cara B.
+Cara A tidak memberi Anda loading dan error asli. Untuk itu gunakan endpoint
+backend resmi berikut.
 
-### Cara B: endpoint sementara di Next.js (meniru alur sesungguhnya)
+### Cara B: endpoint resmi backend
 
-Pakai ini bila endpoint `/api/generate` milik backend belum siap. Buat berkas **lokal** berikut dan **jangan di-commit** (backend developer yang akan menyediakan endpoint resminya).
-
-```ts
-// app/api/dev/generate/route.ts   (SEMENTARA, hanya untuk pengembangan)
-import { NextResponse } from "next/server";
-import { generateMindMap, isAiError } from "@/lib/ai"; // bila isAiError belum diekspor, impor dari "@/lib/ai/errors"
-
-const STATUS: Record<string, number> = {
-  INPUT_EMPTY: 400, INPUT_TOO_LONG: 400, TITLE_TOO_LONG: 400,
-  AI_RATE_LIMIT: 429, AI_TIMEOUT: 504,
-};
-
-export async function POST(req: Request) {
-  try {
-    const body = await req.json(); // { title?, text, type? }
-    const data = await generateMindMap(body);
-    return NextResponse.json({ ok: true, data });
-  } catch (e) {
-    if (isAiError(e)) {
-      return NextResponse.json(
-        { ok: false, error: { code: e.code, message: e.userMessage, retryable: e.retryable } },
-        { status: STATUS[e.code] ?? 502 },
-      );
-    }
-    return NextResponse.json(
-      { ok: false, error: { code: "AI_UNAVAILABLE", message: "Terjadi kesalahan. Coba lagi.", retryable: true } },
-      { status: 500 },
-    );
-  }
-}
-```
-
-Memanggilnya dari frontend:
+Backend menyediakan `POST /api/generate` dan `POST /api/expand`; tidak perlu
+membuat route sementara. Lihat [referensi API](../backend/docs/API.md),
+[kontrak](../backend/docs/API_CONTRACT.md), dan
+[panduan setup backend](../backend/docs/BACKEND_SETUP.md). Jalankan backend dari
+folder `backend/` dengan `npm run dev` (default `http://localhost:3001`) dan
+atur origin frontend di `ALLOWED_ORIGINS` bila berjalan pada origin berbeda.
 
 ```ts
-const res = await fetch("/api/dev/generate", {
+const res = await fetch(`${API_BASE_URL}/api/generate`, {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({ title, text, type }), // type: "summary" | "brainstorm" | "plan"
@@ -95,13 +69,14 @@ const res = await fetch("/api/dev/generate", {
 const json = await res.json();
 
 if (!json.ok) {
-  // json.error = { code, message, retryable }  -> tampilkan message; bila retryable, beri tombol "Coba lagi"
+  // Tampilkan json.error.message; hormati retryAfterSeconds untuk RATE_LIMITED.
 } else {
-  const { title, nodes, meta } = json.data;    // nodes = baris datar siap render
+  const { title, nodes, meta } = json.data;
 }
 ```
 
-Bentuk respons `{ ok, data | error }` di atas adalah usulan yang akan dipakai backend. Bila berbeda di versi akhir, hanya fungsi pemanggil ini yang perlu disesuaikan.
+Endpoint proyek membutuhkan login Supabase. Gunakan klien browser dari backend
+`src/lib/supabase/browser.ts`; detail auth dan respons ada di dokumen API.
 
 ## 4.1 Bentuk data yang Anda terima
 
@@ -184,14 +159,19 @@ Setiap error punya `code`, `message` (siap tampil), dan `retryable`.
 
 Dua kode pertama sebenarnya sudah harus dicegah form Anda (validasi di sisi klien), tetapi server tetap memeriksa ulang.
 
-Mode demo tidak menghasilkan error. Untuk menguji tampilan error, buat error tiruan di endpoint sementara Anda, misalnya:
+Mode demo tidak menghasilkan error provider. Uji tampilan validasi dengan teks
+kosong atau lebih dari 8.000 karakter. Untuk error provider, gunakan mock pada
+klien UI atau pengujian komponen alih-alih menambah endpoint sementara:
 
 ```ts
-// di route sementara, untuk uji tampilan saja
-return NextResponse.json(
-  { ok: false, error: { code: "AI_TIMEOUT", message: "Gagal menyusun mind map. Teks Anda masih aman.", retryable: true } },
-  { status: 504 },
-);
+const timeoutExample = {
+  ok: false,
+  error: {
+    code: "AI_TIMEOUT",
+    message: "Gagal menyusun mind map. Teks Anda masih aman.",
+    retryable: true,
+  },
+};
 ```
 
 ## 7. Fitur yang bisa Anda bangun dengan data demo
@@ -229,10 +209,10 @@ Angka ini bisa berubah. Sumbernya `lib/ai/config.ts`; jangan menulis ulang angka
 
 ## 9. Beralih dari demo ke AI asli
 
-Frontend tidak perlu diubah. Backend developer cukup:
+Frontend tidak perlu diubah saat beralih dari mock ke LLM nyata. Operator backend:
 
 1. Menyetel `MOCK_AI=false`, mengisi `LLM_API_KEY`, `LLM_MODEL`, dan `LLM_PROVIDER` di server.
-2. Memasang endpoint resmi (`/api/generate`, nanti `/api/expand`) dan Anda mengganti URL dari `/api/dev/generate`.
+2. Memastikan endpoint resmi `/api/generate` dan `/api/expand` memakai konfigurasi tersebut.
 
 Yang akan terasa berbeda: waktu tunggu lebih lama, isi peta mengikuti teks pengguna (bukan contoh tetap), dan error nyata (timeout, rate limit) bisa muncul. Karena itu uji loading dan error sejak sekarang.
 

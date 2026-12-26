@@ -30,6 +30,7 @@ Sesi Supabase lewat cookie (dipakai browser) atau header
 | `TITLE_TOO_LONG` | 400 | tidak | Judul lebih dari 100 karakter |
 | `EXPAND_INVALID_NODE` | 400 | tidak | Node tidak bisa dikembangkan (termasuk tingkat 4) |
 | `UNAUTHORIZED` | 401 | tidak | Belum login atau sesi berakhir |
+| `FORBIDDEN` | 403 | tidak | Origin permintaan cookie tidak diizinkan |
 | `NOT_FOUND` | 404 | tidak | Proyek tidak ada atau bukan milik pengguna |
 | `CONFLICT` | 409 | tidak | Proyek sudah berubah sejak dibuka |
 | `PAYLOAD_TOO_LARGE` | 413 | tidak | Body terlalu besar |
@@ -160,3 +161,9 @@ Menghapus proyek beserta semua node dan edge.
 
 200: `{ ok: true, data: { status: "ok" } }`. Tanpa login dan tanpa informasi
 rahasia atau konfigurasi.
+
+## Perubahan kontrak
+
+- 26 Desember 2026: ditambahkan `FORBIDDEN` (403) untuk menolak permintaan
+  mutasi berbasis cookie dari `Origin` yang tidak diizinkan. Bearer token
+  dikecualikan karena tidak memakai kredensial otomatis browser.
