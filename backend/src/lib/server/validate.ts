@@ -28,17 +28,21 @@ export async function readJson(req: Request, maxBytes: number): Promise<unknown>
 
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
 
-    totalBytes += value.byteLength;
-    if (totalBytes > maxBytes) {
-      throw payloadTooLarge();
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw payloadTooLarge();
+      }
+      chunks.push(value);
     }
-    chunks.push(value);
+  } finally {
+    reader.releaseLock();
   }
-  reader.releaseLock();
 
   const body = new Uint8Array(totalBytes);
   let offset = 0;

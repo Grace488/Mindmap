@@ -32,6 +32,7 @@
     "eslint": "^9.22.0",
     "eslint-config-next": "^15.3.1",
     "prettier": "^3.5.3",
+    "tsx": "^4.23.16",
     "typescript": "^5.8.2",
     "vite-tsconfig-paths": "^5.1.4",
     "vitest": "^4.1.12"
