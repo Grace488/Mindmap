@@ -32,6 +32,9 @@ Isi `.env.local` menggunakan nilai proyek lokal. Pertahankan `MOCK_AI=true`
 untuk development tanpa panggilan LLM. `LLM_API_KEY` boleh kosong pada mode
 mock. Atur `ALLOW_GUEST_AI` sesuai perilaku yang ingin diuji; production juga
 wajib memiliki `RATE_HASH_SALT` acak yang disimpan sebagai secret server.
+Untuk LLM nyata, `LLM_PROVIDER=openai-compatible` memakai `LLM_API_KEY`,
+`LLM_MODEL`, dan `LLM_BASE_URL` opsional. Provider langsung `openai` dan
+`anthropic` memakai `OPENAI_API_KEY` atau `ANTHROPIC_API_KEY`.
 Jangan pernah mengekspos `SUPABASE_SERVICE_ROLE_KEY` atau `LLM_API_KEY` ke
 client.
 

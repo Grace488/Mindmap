@@ -35,12 +35,21 @@ client dan tidak memakai prefix `NEXT_PUBLIC_`.
 | `RATE_PROJECT_WRITE_PER_MIN`    | Opsional, default 30 per instans                                       |
 | `ALLOWED_ORIGINS`               | Daftar origin frontend yang diizinkan, pisahkan koma; tanpa wildcard   |
 | `MOCK_AI`                       | `false` untuk provider LLM production                                  |
-| `LLM_PROVIDER`                  | Provider yang kompatibel dengan adapter AI, mis. `openai-compatible`   |
+| `LLM_PROVIDER`                  | `openai-compatible` (default), `openai`, atau `anthropic`              |
 | `LLM_API_KEY`                   | **Rahasia server** provider LLM                                        |
 | `LLM_MODEL`                     | Nama model provider                                                    |
-| `LLM_BASE_URL`                  | URL API provider, bila adapter memerlukannya                           |
+| `LLM_BASE_URL`                  | URL API OpenAI-compatible; default API OpenAI                          |
+| `OPENAI_API_KEY`                | **Rahasia server** jika `LLM_PROVIDER=openai`                          |
+| `OPENAI_MODEL`                  | Opsional untuk provider OpenAI; default `gpt-4o-mini`                  |
+| `ANTHROPIC_API_KEY`             | **Rahasia server** jika `LLM_PROVIDER=anthropic`                       |
+| `ANTHROPIC_MODEL`               | Opsional untuk provider Anthropic; default `claude-3-5-haiku-latest`   |
 | `LLM_TIMEOUT_MS`                | Batas waktu provider dalam ms, default 30000                           |
 | `LLM_JSON_MODE`                 | Mode JSON provider, default `auto`                                     |
+| `UPSTASH_REDIS_REST_URL`        | URL Upstash Redis REST; wajib di production untuk rate limiting        |
+| `UPSTASH_REDIS_REST_TOKEN`      | Token Upstash Redis REST; **rahasia server**, wajib di production      |
+| `RATE_LIMIT_AI_PER_MINUTE`      | Opsional, default 10                                                   |
+| `RATE_LIMIT_AI_DAILY`           | Opsional, default 100                                                  |
+| `RATE_LIMIT_GENERAL_PER_MINUTE` | Opsional, default 60                                                   |
 
 `NODE_ENV=production` biasanya ditetapkan otomatis oleh framework/platform;
 cek dokumentasi platform. Jangan mengatur `MOCK_AI=true` untuk production

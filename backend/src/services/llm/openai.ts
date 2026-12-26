@@ -29,7 +29,7 @@ export class OpenAIProvider implements LLMProvider {
 
     this.apiKey = apiKey;
     this.modelName = options?.model ?? process.env.OPENAI_MODEL?.trim() ?? 'gpt-4o-mini';
-    this.baseUrl = options?.baseUrl ?? 'https://api.openai.com/v1';
+    this.baseUrl = (options?.baseUrl ?? 'https://api.openai.com/v1').replace(/\/+$/, '');
   }
 
   public async generateJSON(args: LLMGenerateJSONArgs): Promise<string> {

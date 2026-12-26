@@ -4,8 +4,23 @@ export function getHealthConfiguration(env: Record<string, string | undefined> =
   const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? '';
   const supabaseAnonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? '';
   const mocked = env.MOCK_AI?.trim().toLowerCase() === 'true';
-  const aiProvider = mocked ? 'mock' : env.LLM_PROVIDER?.trim().toLowerCase() || 'openai-compatible';
-  const aiKey = env.LLM_API_KEY?.trim() ?? '';
+  const aiProvider = mocked
+    ? 'mock'
+    : env.LLM_PROVIDER?.trim().toLowerCase() || 'openai-compatible';
+  let aiKey = '';
+  if (!mocked) {
+    switch (aiProvider) {
+      case 'openai':
+        aiKey = env.OPENAI_API_KEY?.trim() ?? '';
+        break;
+      case 'anthropic':
+        aiKey = env.ANTHROPIC_API_KEY?.trim() ?? '';
+        break;
+      case 'openai-compatible':
+        aiKey = env.LLM_API_KEY?.trim() ?? '';
+        break;
+    }
+  }
 
   return {
     supabase:
