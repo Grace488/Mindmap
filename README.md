@@ -1,6 +1,28 @@
-# MindMap AI — *Turn Your Thoughts Into Clarity*
+<div align="center">
 
-**MindMap AI** adalah aplikasi web berbasis Artificial Intelligence yang mengubah teks, catatan kuliah, notulen rapat, atau ide mentah yang berantakan menjadi **mind map interaktif** dalam hitungan detik—lalu membiarkan pengguna mengedit, mengembangkan cabang dengan AI, menyimpan proyek, dan mengekspornya sebagai gambar PNG.
+<img src="./frontend/public/icon-192.png" width="112" alt="Logo MindMap AI" />
+
+# MindMap AI
+
+### *Turn Your Thoughts Into Clarity*
+
+Ubah catatan dan ide mentah menjadi **mind map interaktif** dengan AI. Edit hasilnya, kembangkan cabang, simpan proyek, lalu ekspor sebagai gambar.
+
+<br />
+
+[![Frontend](https://img.shields.io/badge/Frontend-Next.js%2015-000000?style=flat-square&logo=next.js)](./frontend/README.md)
+[![Backend](https://img.shields.io/badge/Backend-Next.js%20API-000000?style=flat-square&logo=next.js)](./backend/API.md)
+[![Database](https://img.shields.io/badge/Database-Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white)](./backend/docs/DATABASE.md)
+[![Hosting](https://img.shields.io/badge/Hosting-Vercel-000000?style=flat-square&logo=vercel)](https://mindmapp-ai.vercel.app)
+
+<br />
+
+[🌐 Buka MindMap AI](https://mindmapp-ai.vercel.app) &nbsp;&bull;&nbsp;
+[📖 Panduan Frontend](./frontend/README.md) &nbsp;&bull;&nbsp;
+[⚙️ Referensi API](./backend/API.md) &nbsp;&bull;&nbsp;
+[🚀 Mulai Menjalankan Lokal](#cara-menjalankan-backend-secara-lokal-untuk-tim)
+
+</div>
 
 ---
 
