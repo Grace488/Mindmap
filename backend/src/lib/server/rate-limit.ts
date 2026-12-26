@@ -8,6 +8,11 @@ interface RateAuth {
   user: User | null;
 }
 
+interface LogWindow {
+  count: number;
+  oldestAt: string | undefined;
+}
+
 const inFlight = new Map<string, number>();
 const projectWrites = new Map<string, number[]>();
 
@@ -20,31 +25,22 @@ export async function checkAiRateLimit(auth: RateAuth, hashedClientKey: string):
   const minuteLimit = auth.user ? env.RATE_AI_USER_PER_MIN : env.RATE_AI_GUEST_PER_MIN;
   const dayLimit = auth.user ? env.RATE_AI_USER_PER_DAY : env.RATE_AI_GUEST_PER_DAY;
   const now = Date.now();
-  const dailySince = new Date(now - 24 * 60 * 60 * 1000).toISOString();
-
-  // Satu query mengambil log sejak sehari; hitungan di memori memeriksa kedua jendela.
-  const { data, error } = await createAdminClient()
-    .from('generation_logs')
-    .select('created_at')
-    .eq(identityColumn, identity)
-    .gte('created_at', dailySince)
-    .order('created_at', { ascending: true });
-  if (error) {
-    throw new ApiError(
-      'INTERNAL_ERROR',
-      API_ERROR_STATUS.INTERNAL_ERROR,
-      'Batas penggunaan tidak dapat diperiksa. Silakan coba lagi.',
-      true,
-    );
+  const minuteWindow = await readLogWindow(
+    identityColumn,
+    identity,
+    new Date(now - 60 * 1000).toISOString(),
+  );
+  if (minuteWindow.count >= minuteLimit) {
+    throw rateLimited(minuteWindow.oldestAt, now, 60_000);
   }
 
-  const rows = data ?? [];
-  const minuteRows = rows.filter((row) => Date.parse(row.created_at) >= now - 60 * 1000);
-  if (minuteRows.length >= minuteLimit) {
-    throw rateLimited(minuteRows[0]?.created_at, now, 60_000);
-  }
-  if (rows.length >= dayLimit) {
-    throw rateLimited(rows[0]?.created_at, now, 24 * 60 * 60 * 1000);
+  const dailyWindow = await readLogWindow(
+    identityColumn,
+    identity,
+    new Date(now - 24 * 60 * 60 * 1000).toISOString(),
+  );
+  if (dailyWindow.count >= dayLimit) {
+    throw rateLimited(dailyWindow.oldestAt, now, 24 * 60 * 60 * 1000);
   }
 }
 
@@ -104,4 +100,43 @@ function rateLimited(
     true,
     { retryAfterSeconds },
   );
+}
+
+async function readLogWindow(
+  identityColumn: 'user_id' | 'client_key',
+  identity: string,
+  since: string,
+): Promise<LogWindow> {
+  const admin = createAdminClient();
+  const { count, error } = await admin
+    .from('generation_logs')
+    .select('created_at', { count: 'exact', head: true })
+    .eq(identityColumn, identity)
+    .gte('created_at', since);
+  if (error || count === null) {
+    throw new ApiError(
+      'INTERNAL_ERROR',
+      API_ERROR_STATUS.INTERNAL_ERROR,
+      'Batas penggunaan tidak dapat diperiksa. Silakan coba lagi.',
+      true,
+    );
+  }
+  if (count === 0) return { count, oldestAt: undefined };
+
+  const { data, error: oldestError } = await admin
+    .from('generation_logs')
+    .select('created_at')
+    .eq(identityColumn, identity)
+    .gte('created_at', since)
+    .order('created_at', { ascending: true })
+    .limit(1);
+  if (oldestError) {
+    throw new ApiError(
+      'INTERNAL_ERROR',
+      API_ERROR_STATUS.INTERNAL_ERROR,
+      'Batas penggunaan tidak dapat diperiksa. Silakan coba lagi.',
+      true,
+    );
+  }
+  return { count, oldestAt: data?.[0]?.created_at };
 }

@@ -41,15 +41,21 @@ import {
 
 function createDatabaseQuery() {
   const filters: Record<string, string> = {};
+  let headOnly = false;
+  let rowLimit = Number.POSITIVE_INFINITY;
   const query: {
     select: ReturnType<typeof vi.fn>;
     eq: ReturnType<typeof vi.fn>;
     gte: ReturnType<typeof vi.fn>;
     order: ReturnType<typeof vi.fn>;
+    limit: ReturnType<typeof vi.fn>;
     insert: ReturnType<typeof vi.fn>;
     then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) => unknown;
   } = {
-    select: vi.fn(() => query),
+    select: vi.fn((_columns: string, options?: { head?: boolean }) => {
+      headOnly = options?.head === true;
+      return query;
+    }),
     eq: vi.fn((column: string, value: string) => {
       filters[column] = value;
       return query;
@@ -59,22 +65,29 @@ function createDatabaseQuery() {
       return query;
     }),
     order: vi.fn(() => query),
+    limit: vi.fn((value: number) => {
+      rowLimit = value;
+      return query;
+    }),
     insert: vi.fn((value: Record<string, unknown>) => {
       state.inserted.push(value);
       return Promise.resolve({ error: state.insertError });
     }),
-    then: (resolve, reject) =>
-      Promise.resolve({
-        data: state.logs.filter((row) => {
+    then: (resolve, reject) => {
+      const rows = state.logs.filter((row) => {
           const createdAfter = filters.created_at ? Date.parse(filters.created_at) : -Infinity;
           const identityColumn = filters.user_id ? 'user_id' : 'client_key';
           return (
             Date.parse(row.created_at) >= createdAfter &&
             (!filters[identityColumn] || row[identityColumn] === filters[identityColumn])
           );
-        }),
+      });
+      return Promise.resolve({
+        data: headOnly ? null : rows.slice(0, rowLimit),
+        count: rows.length,
         error: null,
-      }).then(resolve, reject),
+      }).then(resolve, reject);
+    },
   };
   return query;
 }
