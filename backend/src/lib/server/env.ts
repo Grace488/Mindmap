@@ -1,6 +1,12 @@
 import 'server-only';
 import { z } from 'zod';
 
+const positiveInteger = (defaultValue: number) =>
+  z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.coerce.number().int().positive().default(defaultValue),
+  );
+
 const serverEnvSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -9,6 +15,12 @@ const serverEnvSchema = z
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
     ALLOW_GUEST_AI: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
     RATE_HASH_SALT: z.string().optional(),
+    RATE_AI_USER_PER_MIN: positiveInteger(10),
+    RATE_AI_USER_PER_DAY: positiveInteger(100),
+    RATE_AI_GUEST_PER_MIN: positiveInteger(3),
+    RATE_AI_GUEST_PER_DAY: positiveInteger(10),
+    RATE_AI_MAX_INFLIGHT: positiveInteger(2),
+    RATE_PROJECT_WRITE_PER_MIN: positiveInteger(30),
   })
   .superRefine((env, context) => {
     if (env.NODE_ENV === 'production' && !env.RATE_HASH_SALT) {

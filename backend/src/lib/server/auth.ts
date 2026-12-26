@@ -39,10 +39,8 @@ export async function requireUserOrGuest(request: Request): Promise<AuthContext>
 }
 
 export function clientKey(request: Request): string {
-  const salt = getServerEnv().RATE_HASH_SALT;
-  if (!salt) {
-    throw new Error('RATE_HASH_SALT belum dikonfigurasi.');
-  }
+  const env = getServerEnv();
+  const salt = env.RATE_HASH_SALT ?? 'local-development-rate-hash-salt';
   const forwardedFor = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
   const address = forwardedFor || request.headers.get('x-real-ip')?.trim() || 'unknown';
   return createHash('sha256').update(`${salt}:${address}`).digest('hex');
