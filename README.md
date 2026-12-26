@@ -36,7 +36,6 @@ Turn scattered notes and rough ideas into **interactive mind maps** with AI. Edi
 - [Backend API & AI Agents](#backend-api--ai-agents)
 - [Audit Posture](#audit-posture)
 - [Security Model](#security-model)
-- [On-Chain (BNB Smart Chain Testnet, Chain 97)](#on-chain-bnb-smart-chain-testnet-chain-97)
 - [Quickstart](#quickstart)
 - [Deployment & CI/CD](#deployment--cicd)
 - [Repository Structure](#repository-structure)
@@ -141,10 +140,6 @@ Project endpoints return `{ "success": true, "data": ... }` or `{ "success": fal
 - **Rate limiting:** AI and project-write counters are updated atomically in Supabase PostgreSQL through a server-only RPC. Concurrent AI request limits remain per serverless instance.
 - **Input limits:** Text, titles, node labels, descriptions, and request bodies have configured size limits. See [backend/API.md](./backend/API.md) for API behavior.
 - **Database changes:** Apply migrations in order and verify access controls before deploying schema changes. See [backend/docs/DEPLOY.md](./backend/docs/DEPLOY.md).
-
-## On-Chain (BNB Smart Chain Testnet, Chain 97)
-
-**Not applicable to MindMap AI.** This project does not include BNB Smart Chain integration, smart contracts, wallets, or on-chain transactions. Its persistence and authentication are provided by Supabase.
 
 ## Quickstart
 
