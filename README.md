@@ -216,7 +216,14 @@ No hackathon participation, track, or award is currently documented for MindMap 
 
 ## Team
 
-Team roles are not listed in this repository. See the [GitHub contributors page](https://github.com/Grace488/Mindmap/graphs/contributors) for repository contributors.
+| Name | Role | Focus |
+|---|---|---|
+| Nabilah Aprilia Darwin | Project Manager | Product planning and team coordination |
+| Rotua Paulina | Frontend Engineer | Frontend interface and interactive mind map editor |
+| Renatha Amelia Manggala Putri | AI Engineer | AI generation and node-expansion features |
+| Grace Yoelanda Turnip | Backend Engineer | API, Supabase integration, and server-side services |
+
+See the [GitHub contributors page](https://github.com/Grace488/Mindmap/graphs/contributors) for repository activity.
 
 ## License
 
