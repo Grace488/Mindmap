@@ -4,9 +4,9 @@
 
 # MindMap AI
 
-### *Turn Your Thoughts Into Clarity*
+### *From a wall of text to a map you can act on.*
 
-Turn scattered notes and rough ideas into **interactive mind maps** with AI. Edit the map, expand branches, save your work, and export it as an image.
+Turn scattered notes, meeting minutes, and raw ideas into a clear, interactive mind map. **See the structure. Shape the thinking. Move forward.**
 
 <br />
 
@@ -16,10 +16,10 @@ Turn scattered notes and rough ideas into **interactive mind maps** with AI. Edi
 
 <br />
 
-[🌐 Live App](https://mindmapp-ai.vercel.app) &nbsp;&bull;&nbsp;
+[🌐 Try MindMap AI](https://mindmapp-ai.vercel.app) &nbsp;&bull;&nbsp;
 [📖 Frontend Guide](./frontend/README.md) &nbsp;&bull;&nbsp;
 [⚙️ API Reference](./backend/API.md) &nbsp;&bull;&nbsp;
-[🚀 Quickstart](#quickstart)
+[🚀 Run it locally](#quickstart)
 
 </div>
 
@@ -30,6 +30,7 @@ Turn scattered notes and rough ideas into **interactive mind maps** with AI. Edi
 - [The Pitch](#the-pitch)
 - [What's Live](#whats-live)
 - [Key Features](#key-features)
+- [Business Model & Expansion](#business-model--expansion)
 - [Tech Stack](#tech-stack)
 - [How It Works (Mechanism)](#how-it-works-mechanism)
 - [Architecture](#architecture)
@@ -45,27 +46,55 @@ Turn scattered notes and rough ideas into **interactive mind maps** with AI. Edi
 
 ## The Pitch
 
-Long notes and unstructured ideas are hard to review, summarize, and share. MindMap AI turns text into a structured, editable mind map so people can move from a blank canvas to a useful first draft quickly.
+You have the notes. The meeting transcript. The half-formed idea you do not want to lose. The information is there—but finding the relationships, priorities, and next steps can take longer than capturing it.
 
-The AI creates a draft; the user stays in control. Nodes remain editable, AI expansions are previewed before they are applied, and projects can be saved and exported.
+MindMap AI helps make that hidden structure visible. Paste your text and get an editable visual starting point—not another wall of generated prose. Follow a promising branch, reshape the map, and keep what makes sense to you.
+
+**AI proposes. You decide.** Every generated map is a draft you can edit. Every AI expansion stays in preview until you apply it. Your ideas remain yours to organize, save, and revisit.
+
+> **Less rereading. More seeing the idea.**
 
 ## What's Live
 
 - **Web app:** [mindmapp-ai.vercel.app](https://mindmapp-ai.vercel.app)
 - **Backend health check:** [mindmap-backend-mocha.vercel.app/api/health](https://mindmap-backend-mocha.vercel.app/api/health)
-- **Production services:** Frontend and backend are deployed on Vercel; Supabase provides authentication and PostgreSQL storage.
+- **Production services:** The frontend and backend are deployed on Vercel; Supabase provides authentication and PostgreSQL storage.
 
-The health endpoint confirms that the backend health route responds. It does **not** by itself verify an authenticated generate, expand, or project-save flow.
+The health endpoint confirms that the backend health route responds. It does **not** by itself verify an authenticated generate, expand, or project-save flow. Paid plans and payment processing are not currently implemented.
 
 ## Key Features
 
-- **Generate a mind map from text:** Turn notes, meeting minutes, or rough ideas into a structured map.
-- **Choose a thinking mode:** Create summary, brainstorming, or planning maps.
-- **Expand with AI:** Get 3–6 suggested subtopics for a selected node. Suggestions are a preview; Apply changes the canvas, while Regenerate and Cancel do not apply the preview.
-- **Edit the canvas:** Add, remove, rename, move, and reorganize nodes and branches.
-- **Save projects:** Store and reopen a user's mind maps through the backend and Supabase.
-- **Export as PNG:** Download an image of the canvas from the browser.
-- **Try guest access:** Supabase Anonymous Sign-In can enable guest sessions when configured by the deployment.
+- **Start with what you already have:** Turn notes, meeting minutes, or a rough brief into a structured first map.
+- **Think in the mode you need:** Choose summary, brainstorming, or planning.
+- **Go one level deeper:** Ask AI for 3–6 subtopics under a selected node. Review the suggestions first; Apply, Regenerate, or Cancel keeps you in control.
+- **Make it yours:** Add, remove, rename, move, and reorganize nodes on the interactive canvas.
+- **Pick up where you left off:** Save projects and reopen them from your workspace.
+- **Take the map with you:** Export the canvas as a PNG.
+- **Try before signing up:** Guest access is available when enabled in the deployment.
+
+## Business Model & Expansion
+
+### A business model built around useful thinking
+
+MindMap AI is currently a working product, not a paid subscription service: **pricing, checkout, and payment processing are not implemented yet**. The opportunity is to earn revenue from ongoing value—helping people turn more of their information into work they can use—without putting a paywall in front of the first useful map.
+
+The following is a **proposed expansion model**, not a description of features available today:
+
+| Stage | Offer | Potential revenue model |
+|---|---|---|
+| **Free** | A simple way to create, edit, save, and export personal maps | Free entry tier with a clear, fair AI usage allowance |
+| **Pro** | Higher AI usage and productivity features for frequent individual users | Monthly or annual subscription with included AI credits |
+| **Teams & Education** | Shared workspaces, collaboration, and admin controls for groups, classrooms, and organizations | Per-seat plans or institution licenses |
+| **Platform** | Integrations or API access for products that want visual thinking workflows | Usage-based API or partnership licensing |
+
+### How to expand without outgrowing the product
+
+1. **Prove repeat value:** Measure whether users return, save maps, and use AI expansion—not just whether they try one generation.
+2. **Introduce paid capacity carefully:** Add a transparent usage allowance and a Pro plan only after real usage and AI costs are understood. Avoid promising “unlimited AI” when each request has an operating cost.
+3. **Grow from individual to group use:** Build collaboration and shared workspaces only after users show that maps are part of a recurring team or classroom workflow.
+4. **Open integrations when the core is reliable:** Explore API partnerships after authentication, quotas, documentation, and support expectations are ready.
+
+Useful signals to track include time to a user's first map, maps saved, repeat usage, AI expansion acceptance, cost per successful generation, and free-to-paid conversion once billing exists. This keeps expansion grounded in customer value and sustainable AI economics.
 
 ## Tech Stack
 
@@ -81,12 +110,12 @@ The health endpoint confirms that the backend health route responds. It does **n
 
 ## How It Works (Mechanism)
 
-1. The user enters a title, text, and optional map type in the web app.
-2. The frontend sends the request to the backend API. The browser does not call the LLM directly.
-3. The backend validates the request and asks the configured server-side AI provider to generate or expand the map.
-4. Generated data is returned as structured nodes. The frontend renders those nodes on the interactive canvas.
-5. The user reviews and edits the result. AI expansion remains a preview until the user applies it.
-6. When the user saves, the backend writes the project graph to Supabase. PNG export is performed in the browser.
+1. **Bring the raw material:** Paste notes or a brief and choose summary, brainstorming, or planning.
+2. **Get a visual first draft:** The frontend sends the request to the backend; the browser never calls the LLM directly.
+3. **Follow the idea:** The backend validates the request and asks the configured server-side AI provider to generate or expand the map.
+4. **Stay the editor:** Structured nodes appear on the canvas. Rearrange, rewrite, remove, and add to them.
+5. **Choose what becomes part of the map:** AI expansion is only a preview until you apply it.
+6. **Keep or share the result:** Save the graph to Supabase or export the canvas as a PNG.
 
 ## Architecture
 
