@@ -128,7 +128,7 @@ Project endpoints return `{ "success": true, "data": ... }` or `{ "success": fal
 
 - No independent third-party security audit is documented for this project.
 - Automated unit and integration tests, linting, type checks, and builds are available in the repository. Passing these checks is not equivalent to a security audit.
-- GitHub Actions checks and Vercel deployment checks are separate. Review the latest Actions run before treating a release as CI-verified.
+- No automatic GitHub Actions CI workflow is configured. Run the relevant tests and checks locally before a release; a successful Vercel deployment is not a substitute for them.
 - The production health check is not an end-to-end test of authentication, AI generation, or project persistence.
 
 ## Security Model
@@ -187,9 +187,9 @@ For detailed setup and API contracts, see [backend/docs/BACKEND_SETUP.md](./back
 
 ## Deployment & CI/CD
 
-- **CI:** [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) runs checks for the AI module, backend, and frontend on pushes to `main`, pull requests to `main`, and manual dispatch.
-- **CD:** Vercel Git integration deploys the frontend and backend projects. The GitHub Actions workflow runs CI; it does not deploy to Vercel.
-- **Release checks:** Confirm the latest CI result, production environment variables, Supabase migrations, production domains, and backend health after a deployment.
+- **CI:** Automatic GitHub Actions checks have been removed, so commits no longer start the repository's CI workflow.
+- **CD:** Vercel Git integration continues to deploy the frontend and backend projects from their configured branches.
+- **Release checks:** Run local checks, then confirm production environment variables, Supabase migrations, production domains, and backend health after deployment.
 - **Database:** Review and apply migrations through the team's approved Supabase workflow. Do not treat a successful application build as proof that a database migration ran.
 
 See [backend/docs/DEPLOY.md](./backend/docs/DEPLOY.md) for deployment and environment configuration details.
@@ -198,7 +198,6 @@ See [backend/docs/DEPLOY.md](./backend/docs/DEPLOY.md) for deployment and enviro
 
 ```text
 .
-├── .github/workflows/       # GitHub Actions CI
 ├── ai-engineer/lib/ai/      # Shared AI layer, contracts, and fixtures
 ├── backend/                 # Next.js API, Supabase migrations, and tests
 │   ├── app/api/             # REST API route handlers

@@ -2,17 +2,16 @@
 
 ## CI dan CD
 
-- GitHub Actions menjalankan lint, typecheck, test, dan build untuk AI, backend,
-  dan frontend lewat `.github/workflows/ci.yml` pada pull request menuju `main`
-  dan setiap push ke `main`. Build memakai nilai placeholder, bukan kredensial
-  Supabase atau LLM.
-- Workflow tersebut hanya CI; workflow tidak melakukan deploy.
+- Workflow CI GitHub Actions telah dihapus; push dan pull request tidak lagi
+  menjalankan test otomatis. Jalankan lint, typecheck, test, dan build secara
+  manual sebelum rilis.
 - Vercel Git integration menangani CD setelah perubahan di-push. Status deploy
   Vercel yang sukses belum membuktikan domain production yang benar sudah
   terpasang atau endpoint backend dapat diakses. Verifikasi environment
   Production, domain, dan `/api/health` setelah deploy.
-- CI saat ini belum menjadi gerbang deploy Vercel. Atur required status checks
-  dan perlindungan branch secara terpisah bila deploy harus menunggu CI lulus.
+- Deploy Vercel tidak menunggu hasil CI. Jika CI diaktifkan kembali nanti,
+  atur required status checks dan perlindungan branch secara terpisah bila
+  deploy harus menunggu CI lulus.
 
 ## Environment di hosting
 
