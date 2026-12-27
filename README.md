@@ -39,9 +39,7 @@ Turn scattered notes and rough ideas into **interactive mind maps** with AI. Edi
 - [Quickstart](#quickstart)
 - [Deployment & CI/CD](#deployment--cicd)
 - [Repository Structure](#repository-structure)
-- [Hackathon](#hackathon)
 - [Team](#team)
-- [License](#license)
 
 ---
 
@@ -209,10 +207,6 @@ See [backend/docs/DEPLOY.md](./backend/docs/DEPLOY.md) for deployment and enviro
 └── README.md
 ```
 
-## Hackathon
-
-No hackathon participation, track, or award is currently documented for MindMap AI. Add verified event details here if the project is submitted to a hackathon.
-
 ## Team
 
 | Name | Role | Focus |
@@ -223,7 +217,3 @@ No hackathon participation, track, or award is currently documented for MindMap 
 | Grace Yoelanda Turnip | Backend Engineer | API, Supabase integration, and server-side services |
 
 See the [GitHub contributors page](https://github.com/Grace488/Mindmap/graphs/contributors) for repository activity.
-
-## License
-
-There is currently no `LICENSE` file in this repository, so no open-source license is specified. Do not assume the code is licensed for reuse or redistribution; contact the project maintainers for permission.
