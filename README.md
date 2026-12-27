@@ -46,13 +46,9 @@ Turn scattered notes, meeting minutes, and raw ideas into a clear, interactive m
 
 ## The Pitch
 
-You have the notes. The meeting transcript. The half-formed idea you do not want to lose. The information is there—but finding the relationships, priorities, and next steps can take longer than capturing it.
+You have the notes, meeting transcript, and half-formed idea you do not want to lose. The information is there, but finding the relationships, priorities, and next steps can take longer than capturing it. MindMap AI makes that hidden structure visible by turning your text into an editable visual starting point, not another wall of generated prose. Follow a promising branch, reshape the map, and keep what makes sense to you.
 
-MindMap AI helps make that hidden structure visible. Paste your text and get an editable visual starting point—not another wall of generated prose. Follow a promising branch, reshape the map, and keep what makes sense to you.
-
-**AI proposes. You decide.** Every generated map is a draft you can edit. Every AI expansion stays in preview until you apply it. Your ideas remain yours to organize, save, and revisit.
-
-> **Less rereading. More seeing the idea.**
+**AI proposes, you decide.** Every generated map is editable, and every AI expansion stays in preview until you apply it. Your ideas remain yours to shape, save, and revisit. Less rereading, more seeing the idea.
 
 ## What's Live
 
@@ -66,7 +62,7 @@ The health endpoint confirms that the backend health route responds. It does **n
 
 - **Start with what you already have:** Turn notes, meeting minutes, or a rough brief into a structured first map.
 - **Think in the mode you need:** Choose summary, brainstorming, or planning.
-- **Go one level deeper:** Ask AI for 3–6 subtopics under a selected node. Review the suggestions first; Apply, Regenerate, or Cancel keeps you in control.
+- **Go one level deeper:** Ask AI for 3 to 6 subtopics under a selected node. Review the suggestions first; Apply, Regenerate, or Cancel keeps you in control.
 - **Make it yours:** Add, remove, rename, move, and reorganize nodes on the interactive canvas.
 - **Pick up where you left off:** Save projects and reopen them from your workspace.
 - **Take the map with you:** Export the canvas as a PNG.
@@ -76,9 +72,7 @@ The health endpoint confirms that the backend health route responds. It does **n
 
 ### A business model built around useful thinking
 
-MindMap AI is currently a working product, not a paid subscription service: **pricing, checkout, and payment processing are not implemented yet**. The opportunity is to earn revenue from ongoing value—helping people turn more of their information into work they can use—without putting a paywall in front of the first useful map.
-
-The following is a **proposed expansion model**, not a description of features available today:
+MindMap AI is a working product, not a paid subscription service. **Pricing, checkout, and payment processing are not implemented yet.** The opportunity is to earn revenue from ongoing value by helping people turn more of their information into work they can use, without putting a paywall in front of the first useful map. The model below is a **proposed expansion plan**, not a description of features available today:
 
 | Stage | Offer | Potential revenue model |
 |---|---|---|
@@ -89,7 +83,7 @@ The following is a **proposed expansion model**, not a description of features a
 
 ### How to expand without outgrowing the product
 
-1. **Prove repeat value:** Measure whether users return, save maps, and use AI expansion—not just whether they try one generation.
+1. **Prove repeat value:** Measure whether users return, save maps, and use AI expansion, not just whether they try one generation.
 2. **Introduce paid capacity carefully:** Add a transparent usage allowance and a Pro plan only after real usage and AI costs are understood. Avoid promising “unlimited AI” when each request has an operating cost.
 3. **Grow from individual to group use:** Build collaboration and shared workspaces only after users show that maps are part of a recurring team or classroom workflow.
 4. **Open integrations when the core is reliable:** Explore API partnerships after authentication, quotas, documentation, and support expectations are ready.
